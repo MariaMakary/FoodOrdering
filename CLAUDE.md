@@ -80,6 +80,7 @@ The 6 messages, their fields and JSON examples are in [docs/messages.md](docs/me
 - **Consumers use manual acks** (UNI-16): ack only after the database save succeeded. A failing message is retried 5 times about 200 ms apart, then nacked with `requeue: false` so it goes to its `.error` queue (UNI-17). Never catch an exception just to log it and ack.
 - **Every consumer is idempotent** (UNI-18). `RabbitMqConsumerBase` acks without calling `HandleAsync` when the `MessageId` is already in `ProcessedMessages`; otherwise it adds the row to the scoped `DbContext` so the handler's one `SaveChangesAsync` saves it with the change. A `23505` on the `ProcessedMessages` primary key counts as a duplicate; any other error does not. Each app registers it with `builder.Services.AddProcessedMessages<TContext, ProcessedMessage>()`. A handler also checks its business key (e.g. `OrderId` already exists). Details: "Idempotent consumers" in [docs/messages.md](docs/messages.md).
 - A message is a full snapshot. The receiver never needs to ask the sender for more data.
+- **Every message event is logged** (UNI-19), to the console and to the app's `MessageLogs` table, by the consumer base and the outbox dispatcher, never by hand. Each app registers its `MessageLogWriter` as `IMessageLogWriter` in `ServiceExtensions.cs`. A "Consumed" row is saved with the handler's data, so a handler that throws leaves only a "Failed" row.
 
 ## Order statuses
 

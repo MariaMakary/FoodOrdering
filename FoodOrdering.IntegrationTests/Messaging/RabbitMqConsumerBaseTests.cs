@@ -69,6 +69,7 @@ public class RabbitMqConsumerBaseTests(RabbitMqFixture rabbitMq)
         {
             services.AddSingleton(handled);
             services.AddSingleton(Substitute.For<IProcessedMessageStore>());
+            services.AddSingleton(Substitute.For<IMessageLogWriter>());
             services.AddHostedService<TConsumer>();
         });
         await host.StartAsync();

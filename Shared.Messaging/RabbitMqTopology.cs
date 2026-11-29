@@ -18,6 +18,9 @@ public static class RabbitMqTopology
         new(typeof(MenuItemUpdated), RoutingKeys.MenuItemUpdated, QueueNames.ClientMenuItemUpdated),
     ];
 
+    public static string QueueFor(string messageTypeName) =>
+        Bindings.FirstOrDefault(b => b.MessageType.Name == messageTypeName)?.Queue ?? string.Empty;
+
     public static string RoutingKeyFor(Type messageType) =>
         Bindings.FirstOrDefault(b => b.MessageType == messageType)?.RoutingKey
         ?? throw new ArgumentException($"No routing key is defined for {messageType.Name}.", nameof(messageType));

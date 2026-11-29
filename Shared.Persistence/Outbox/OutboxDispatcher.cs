@@ -48,24 +48,28 @@ public class OutboxDispatcher<TContext>(
         }
 
         IMessagePublisher publisher = scope.ServiceProvider.GetRequiredService<IMessagePublisher>();
+        IMessageLogWriter messageLog = scope.ServiceProvider.GetRequiredService<IMessageLogWriter>();
         int sent = 0;
 
         foreach (OutboxMessage row in pending)
         {
+            string queue = RabbitMqTopology.QueueFor(row.Type);
             try
             {
                 MessageBase message = row.ToMessage();
                 await publisher.PublishAsync(message, ct);
                 row.SentAt = DateTime.UtcNow;
                 row.LastError = null;
+                messageLog.Add(MessageLogEvent.Published, row.Id, row.Type, queue, row.Payload);
                 sent++;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 row.Attempts++;
                 row.LastError = ex.Message;
-                logger.LogWarning(ex, "Outbox: could not publish {MessageType} {MessageId}, attempt {Attempts}",
-                    row.Type, row.Id, row.Attempts);
+                logger.LogWarning(ex, "Outbox: could not publish {MessageType} {MessageId}, attempt {Attempts}: {Error}",
+                    row.Type, row.Id, row.Attempts, ex.Message);
+                messageLog.Add(MessageLogEvent.PublishFailed, row.Id, row.Type, queue, row.Payload, ex.Message);
                 await context.SaveChangesAsync(ct);
                 break;
             }
