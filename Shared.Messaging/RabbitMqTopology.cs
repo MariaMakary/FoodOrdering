@@ -25,8 +25,37 @@ public static class RabbitMqTopology
         Bindings.FirstOrDefault(b => b.MessageType == messageType)?.RoutingKey
         ?? throw new ArgumentException($"No routing key is defined for {messageType.Name}.", nameof(messageType));
 
-    public static async Task DeclareAsync(IChannel channel, string exchangeName, CancellationToken ct = default)
+    public static Task DeclareAsync(IChannel channel, string exchangeName, CancellationToken ct = default) =>
+        DeclareAsync(channel, exchangeName, RabbitMqOptions.DefaultDeadLetterExchangeName, ct);
+
+    public static async Task DeclareAsync(IChannel channel, string exchangeName, string deadLetterExchangeName, CancellationToken ct = default)
     {
+        await channel.ExchangeDeclareAsync(
+            exchange: deadLetterExchangeName,
+            type: ExchangeType.Direct,
+            durable: true,
+            autoDelete: false,
+            arguments: null,
+            cancellationToken: ct);
+
+        foreach (QueueBinding binding in Bindings)
+        {
+            string errorQueue = QueueNames.ErrorQueueFor(binding.Queue);
+            await channel.QueueDeclareAsync(
+                queue: errorQueue,
+                durable: true,
+                exclusive: false,
+                autoDelete: false,
+                arguments: null,
+                cancellationToken: ct);
+
+            await channel.QueueBindAsync(
+                queue: errorQueue,
+                exchange: deadLetterExchangeName,
+                routingKey: binding.Queue,
+                cancellationToken: ct);
+        }
+
         await channel.ExchangeDeclareAsync(
             exchange: exchangeName,
             type: ExchangeType.Topic,
@@ -42,7 +71,7 @@ public static class RabbitMqTopology
                 durable: true,
                 exclusive: false,
                 autoDelete: false,
-                arguments: QueueArguments(),
+                arguments: QueueArguments(deadLetterExchangeName, binding.Queue),
                 cancellationToken: ct);
 
             await channel.QueueBindAsync(
@@ -53,5 +82,9 @@ public static class RabbitMqTopology
         }
     }
 
-    private static Dictionary<string, object?> QueueArguments() => new();
+    public static Dictionary<string, object?> QueueArguments(string deadLetterExchangeName, string queue) => new()
+    {
+        ["x-dead-letter-exchange"] = deadLetterExchangeName,
+        ["x-dead-letter-routing-key"] = queue
+    };
 }

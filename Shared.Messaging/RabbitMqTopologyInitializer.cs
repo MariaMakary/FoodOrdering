@@ -17,7 +17,7 @@ public sealed class RabbitMqTopologyInitializer(
             settings.Host, settings.Port, settings.VirtualHost, settings.ExchangeName, settings.Username);
 
         await using IChannel channel = await connection.CreateChannelAsync(cancellationToken);
-        await RabbitMqTopology.DeclareAsync(channel, settings.ExchangeName, cancellationToken);
+        await RabbitMqTopology.DeclareAsync(channel, settings.ExchangeName, settings.DeadLetterExchangeName, cancellationToken);
 
         logger.LogInformation("RabbitMQ topology declared: exchange {Exchange} with {QueueCount} queues",
             settings.ExchangeName, RabbitMqTopology.Bindings.Count);

@@ -119,6 +119,7 @@ All three scenarios are covered by the rules above.
 - **One exchange, `food.events`, of type `topic`, durable.** Both apps publish every message to it.
 - **One durable queue per message type**, named after the app that reads it (`admin.order-placed`, `client.order-status-changed`, ...).
 - **Routing keys** are `<subject>.<event>` with dots: `order.placed`, `order.status.changed`, `menu.item.updated`.
+- **Dead letters (UNI-17, decided 2026-11-21):** one durable error queue per main queue, `<queue>.error`, behind one **direct** dead-letter exchange `food.dlx`. Each main queue sends its rejected messages there with its own name as routing key, so `admin.order-placed` fails into `admin.order-placed.error`.
 
 ### Why a topic exchange and not a direct one
 
@@ -140,7 +141,20 @@ Today every binding is an exact key, so topic behaves exactly like direct. Choos
 
 - Each consumer handles one message type, so it always knows which class to read and can be tested alone.
 - A problem with one message (for example `DishRated` failing) does not block the others, and the Management UI shows how many of each message are waiting.
-- Failed messages are easy to find per type once dead-lettering is added (UNI-17).
+- Failed messages are easy to find per type: each main queue has its own `.error` queue (UNI-17).
+
+### Why the dead-letter exchange is direct
+
+A rejected message keeps the routing key its main queue gives it (`x-dead-letter-routing-key` = the queue's name), and each `.error` queue is bound with exactly that name. Only an exact match is needed, so `food.dlx` is a **direct** exchange. One `.error` queue per main queue, instead of one shared error queue, keeps failed messages grouped by type and shows at a glance in the Management UI which message type is failing.
+
+| Main queue | Error queue |
+|---|---|
+| `admin.order-placed` | `admin.order-placed.error` |
+| `admin.payment-completed` | `admin.payment-completed.error` |
+| `admin.order-cancelled` | `admin.order-cancelled.error` |
+| `admin.dish-rated` | `admin.dish-rated.error` |
+| `client.order-status-changed` | `client.order-status-changed.error` |
+| `client.menu-item-updated` | `client.menu-item-updated.error` |
 
 ### Messages about the same order can arrive out of order
 
