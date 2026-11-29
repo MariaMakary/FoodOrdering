@@ -13,6 +13,7 @@ public static class MessagingExtensions
             .Validate(o => !string.IsNullOrWhiteSpace(o.Username), "RabbitMq:Username is missing. Set it in appsettings.Development.json.")
             .Validate(o => !string.IsNullOrWhiteSpace(o.Password), "RabbitMq:Password is missing. Set it in appsettings.Development.json.")
             .Validate(o => !string.IsNullOrWhiteSpace(o.ExchangeName), "RabbitMq:ExchangeName is missing.")
+            .Validate(o => o.ConsumerRetryCount >= 1, "RabbitMq:ConsumerRetryCount must be at least 1.")
             .ValidateOnStart();
 
         services.AddSingleton<RabbitMqConnection>();

@@ -47,12 +47,48 @@ public class RabbitMqConsumerBaseTests(RabbitMqFixture rabbitMq)
 
         await host.Services.GetRequiredService<IMessagePublisher>().PublishAsync(CreateDishRated());
 
+        int attempts = new RabbitMqOptions().ConsumerRetryCount;
         await handled.FirstAsync().WaitAsync(Timeout);
+        await WaitUntilAsync(() => handled.Count >= attempts);
         await WaitUntilQueueIsEmptyAsync(host);
         await Task.Delay(TimeSpan.FromSeconds(1));
-        handled.Count.ShouldBe(1);
+        handled.Count.ShouldBe(attempts);
 
         await host.StopAsync();
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldLeaveTheMessageInTheQueue_WhenTheAppStopsWhileHandlingIt()
+    {
+        var handled = new HandledMessages();
+        using (IHost host = await StartHostAsync<BlockingConsumer>(handled))
+        {
+            await host.Services.GetRequiredService<IMessagePublisher>().PublishAsync(CreateDishRated());
+            await handled.FirstAsync().WaitAsync(Timeout);
+            await host.StopAsync();
+        }
+
+        using IHost check = rabbitMq.CreateHost();
+        await check.StartAsync();
+        await using IChannel channel = await check.Services.GetRequiredService<RabbitMqConnection>().CreateChannelAsync();
+        QueueDeclareOk queue = await channel.QueueDeclarePassiveAsync(QueueNames.AdminDishRated);
+        queue.MessageCount.ShouldBe(1u);
+        await channel.QueuePurgeAsync(QueueNames.AdminDishRated);
+        await check.StopAsync();
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        DateTime deadline = DateTime.UtcNow + Timeout;
+        while (!condition())
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                throw new TimeoutException("The condition was not met in time.");
+            }
+
+            await Task.Delay(50);
+        }
     }
 
     private async Task<IHost> StartHostAsync<TConsumer>(HandledMessages handled) where TConsumer : class, IHostedService
@@ -120,6 +156,16 @@ public class RabbitMqConsumerBaseTests(RabbitMqFixture rabbitMq)
         {
             Interlocked.Increment(ref _count);
             _first.TrySetResult(message);
+        }
+    }
+
+    public sealed class BlockingConsumer(RabbitMqConnection connection, IServiceScopeFactory scopeFactory, ILogger<BlockingConsumer> logger)
+        : RabbitMqConsumerBase<DishRated>(connection, scopeFactory, logger)
+    {
+        public override async Task HandleAsync(DishRated message, IServiceProvider services, CancellationToken ct)
+        {
+            services.GetRequiredService<HandledMessages>().Record(message);
+            await Task.Delay(System.Threading.Timeout.Infinite, ct);
         }
     }
 

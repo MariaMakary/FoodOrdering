@@ -46,6 +46,36 @@ public class RabbitMqOptionsTests
         options.RetryCount.ShouldBe(3);
     }
 
+    [Fact]
+    public void Bind_ShouldReadTheConsumerRetrySettings()
+    {
+        IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
+        {
+            ["RabbitMq:ConsumerRetryCount"] = "3",
+            ["RabbitMq:ConsumerRetryDelay"] = "00:00:00.500"
+        });
+
+        RabbitMqOptions options = configuration.GetSection(RabbitMqOptions.SectionName).Get<RabbitMqOptions>()!;
+
+        options.ConsumerRetryCount.ShouldBe(3);
+        options.ConsumerRetryDelay.ShouldBe(TimeSpan.FromMilliseconds(500));
+    }
+
+    [Fact]
+    public void Bind_ShouldRetryFiveTimes200MillisecondsApart_WhenTheConsumerRetrySettingsAreMissing()
+    {
+        IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
+        {
+            ["RabbitMq:Host"] = "localhost"
+        });
+
+        RabbitMqOptions options = configuration.GetSection(RabbitMqOptions.SectionName).Get<RabbitMqOptions>()!;
+
+        options.ConsumerRetryCount.ShouldBe(5);
+        options.ConsumerRetryDelay.ShouldBe(TimeSpan.FromMilliseconds(200));
+        options.RetryCount.ShouldBe(3);
+    }
+
     private static IConfiguration BuildConfiguration(Dictionary<string, string?> values) =>
         new ConfigurationBuilder().AddInMemoryCollection(values).Build();
 }

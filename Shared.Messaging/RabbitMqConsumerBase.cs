@@ -56,11 +56,7 @@ public abstract class RabbitMqConsumerBase<TMessage>(
                 ?? throw new JsonException("The message body is empty.");
             messageId = message.MessageId;
 
-            bool consumed;
-            await using (AsyncServiceScope scope = scopeFactory.CreateAsyncScope())
-            {
-                consumed = await HandleOnceAsync(message, payload, scope.ServiceProvider, stoppingToken);
-            }
+            bool consumed = await HandleWithRetriesAsync(message, payload, stoppingToken);
 
             if (!consumed)
             {
@@ -83,6 +79,27 @@ public abstract class RabbitMqConsumerBase<TMessage>(
             logger.LogError(exception, "Failed {MessageType} {MessageId} from {Queue}: {Error}", messageType, messageId, QueueName, error);
             await WriteLogAsync(MessageLogEvent.ConsumeFailed, messageId, payload, error);
             await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false, CancellationToken.None);
+        }
+    }
+
+    private async Task<bool> HandleWithRetriesAsync(TMessage message, string payload, CancellationToken stoppingToken)
+    {
+        int maxAttempts = Math.Max(1, connection.Settings.ConsumerRetryCount);
+        int attempt = 1;
+        while (true)
+        {
+            try
+            {
+                await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+                return await HandleOnceAsync(message, payload, scope.ServiceProvider, stoppingToken);
+            }
+            catch (Exception exception) when (attempt < maxAttempts && exception is not OperationCanceledException)
+            {
+                logger.LogWarning(exception, "Retry {Attempt}/{Max} for {MessageType} {MessageId}: {Error}",
+                    attempt, maxAttempts, typeof(TMessage).Name, message.MessageId, $"{exception.GetType().Name}: {exception.GetBaseException().Message}");
+                await Task.Delay(connection.Settings.ConsumerRetryDelay, stoppingToken);
+                attempt++;
+            }
         }
     }
 

@@ -11,4 +11,6 @@ public class RabbitMqOptions
     public string VirtualHost { get; set; } = "/";
     public string ExchangeName { get; set; } = string.Empty;
     public int RetryCount { get; set; } = 3;
+    public int ConsumerRetryCount { get; set; } = 5;
+    public TimeSpan ConsumerRetryDelay { get; set; } = TimeSpan.FromMilliseconds(200);
 }

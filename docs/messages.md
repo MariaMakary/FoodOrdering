@@ -104,9 +104,24 @@ A handler must therefore save once, with the scoped `DbContext`, and never ack o
 Two copies can both pass step 2 before either has saved. Then PostgreSQL decides: the second save waits for the first, and when the first commits, the second fails with a unique violation (`23505`).
 
 - **Clash on `PK_ProcessedMessages`:** `IsDuplicate` recognises it, so the consumer logs `Duplicate skipped` and acks. Only a `DbUpdateException` whose inner `PostgresException` has SqlState `23505` **on the `ProcessedMessages` primary key** counts. Any other unique violation, for example `Ratings (OrderId, MenuItemId)`, is a real error.
-- **Clash on a business row first:** EF Core inserts `Orders` before `ProcessedMessages`, so a second `OrderPlaced` fails on `PK_Orders`, and a second `OrderStatusChanged` fails the `xmin` check (`DbUpdateConcurrencyException`). These are not treated as duplicates: the message fails and is retried (UNI-16), and the retry's step 2 finds the `MessageId` and acks it. Until the retry is built it is nacked like any other failure.
+- **Clash on a business row first:** EF Core inserts `Orders` before `ProcessedMessages`, so a second `OrderPlaced` fails on `PK_Orders`, and a second `OrderStatusChanged` fails the `xmin` check (`DbUpdateConcurrencyException`). These are not treated as duplicates: the message fails and is retried (UNI-16), and the retry's step 2 finds the `MessageId` and acks it.
 
 Either way the data is saved exactly once. The integration tests hold the first copy's transaction open to make both cases happen on purpose.
+
+### What happens when a consumer fails (UNI-16)
+
+Consumers use **manual acknowledgements** (`autoAck: false`). RabbitMQ keeps every message until the consumer acks it, and the consumer acks only **after the database save succeeded**. If the app crashes or stops in the middle, the message was never acked, so RabbitMQ gives it out again: nothing is lost.
+
+When handling throws, `RabbitMqConsumerBase` retries it:
+
+1. Up to `RabbitMq:ConsumerRetryCount` attempts in total (default **5**), `RabbitMq:ConsumerRetryDelay` apart (default **200 ms**). The startup `RabbitMq:RetryCount` is a different setting, for connecting.
+2. **Every attempt is a fresh start in a new DI scope**: a new `DbContext`, and the duplicate check of step 2 above runs again. That covers the two usual causes: the order isn't there yet (`PaymentCompleted`, `OrderCancelled` or `DishRated` arriving before `OrderPlaced`), and an `xmin` clash (`DbUpdateConcurrencyException`) where the next attempt sees the new data.
+3. Each failed attempt logs `Retry {Attempt}/{Max} for {MessageType} {MessageId}: {Error}` (Warning).
+4. If the last attempt fails too, it logs `Failed …` (Error), saves a `Failed` row in `MessageLogs` (UNI-19), and **nacks with `requeue: false`**, so the message doesn't loop forever. With the dead-letter queue (UNI-17), RabbitMQ then moves it to its `.error` queue.
+5. A message that can never work is **not retried**: a body that isn't valid JSON for the message type is nacked straight away.
+6. If the app stops during a retry, the message is nacked **with** `requeue: true`, so it goes back to the queue for the next start.
+
+A consumer never catches an exception just to log it and ack: that would delete a message that was never processed.
 
 ### Business keys
 
