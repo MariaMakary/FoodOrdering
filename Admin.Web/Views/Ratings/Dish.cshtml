@@ -1,0 +1,65 @@
+@using System.Globalization
+@model Admin.Web.Models.ViewModels.DishRatingsViewModel
+@{
+    ViewData["Title"] = Model.DishName + " ratings";
+    int highest = Math.Max(Model.Distribution.Max(), 1);
+}
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    @if (Model.PhotoUrl is not null)
+    {
+        <img src="@Model.PhotoUrl" alt="" width="96" height="96" class="rounded object-fit-cover" />
+    }
+    <div>
+        <h1 class="h3 mb-1">@Model.DishName</h1>
+        @if (Model.HasRatings)
+        {
+            <span class="fs-4 fw-bold">@Model.Average!.Value.ToString("0.0", CultureInfo.InvariantCulture) ★</span>
+            <span class="text-muted">from @Model.Count @(Model.Count == 1 ? "rating" : "ratings")</span>
+        }
+        else
+        {
+            <span class="text-muted">No ratings yet</span>
+        }
+    </div>
+</div>
+
+@if (Model.HasRatings)
+{
+    <div class="col-lg-6 mb-4">
+        @for (int stars = 5; stars >= 1; stars--)
+        {
+            int count = Model.Distribution[stars - 1];
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="text-nowrap" style="width: 3rem">@stars ★</span>
+                <div class="progress flex-grow-1" role="progressbar" aria-label="@stars stars" aria-valuenow="@count" aria-valuemin="0" aria-valuemax="@Model.Count">
+                    <div class="progress-bar bg-warning" style="width: @(count * 100 / highest)%"></div>
+                </div>
+                <span class="text-muted small" style="width: 2rem">@count</span>
+            </div>
+        }
+    </div>
+
+    <h2 class="h5">Latest comments</h2>
+    @if (Model.LatestComments.Count == 0)
+    {
+        <p class="text-muted">No written comments yet.</p>
+    }
+    else
+    {
+        <ul class="list-group mb-3">
+            @foreach (var comment in Model.LatestComments)
+            {
+                <li class="list-group-item">
+                    <div class="d-flex justify-content-between">
+                        <span>@(new string('★', comment.Stars)) · @comment.CustomerName</span>
+                        <span class="small text-muted">@comment.RatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span>
+                    </div>
+                    <div>@comment.Comment</div>
+                </li>
+            }
+        </ul>
+    }
+}
+
+<a class="btn btn-link px-0" asp-action="Index" asp-route-dishId="@Model.DishId">See every rating of this dish</a>
