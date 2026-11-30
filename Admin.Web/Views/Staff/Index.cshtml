@@ -1,0 +1,52 @@
+@model List<Admin.Web.Models.ViewModels.StaffListItemViewModel>
+@{
+    ViewData["Title"] = "Staff";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Staff accounts</h1>
+    <a class="btn btn-primary" asp-action="Create">New account</a>
+</div>
+
+<table class="table align-middle">
+    <thead>
+        <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+        @foreach (var person in Model)
+        {
+            <tr>
+                <td>
+                    @person.FirstName @person.LastName
+                    @if (person.IsCurrentUser)
+                    {
+                        <span class="badge text-bg-info ms-1">You</span>
+                    }
+                </td>
+                <td>@person.Email</td>
+                <td>@person.Role</td>
+                <td>
+                    @if (person.IsActive)
+                    {
+                        <span class="badge text-bg-success">Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-secondary">Disabled</span>
+                    }
+                </td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@person.Id">Edit</a>
+                    <form asp-action="ResetPassword" asp-route-id="@person.Id" method="post" class="d-inline"
+                          onsubmit="return confirm('Give this person a new temporary password? Their current password will stop working.');">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Reset password</button>
+                    </form>
+                    @if (!person.IsCurrentUser)
+                    {
+                        <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@person.Id">Delete</a>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

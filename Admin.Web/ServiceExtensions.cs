@@ -19,6 +19,7 @@ public static class ServiceExtensions
     public const string AuthCookieName = "FoodOrdering.Admin.Auth";
     public const string LoginPath = "/Account/Login";
     public const string AccessDeniedPath = "/Account/AccessDenied";
+    public static readonly TimeSpan SessionCheckInterval = TimeSpan.FromMinutes(1);
 
     public static IServiceCollection AddAdminIdentity(this IServiceCollection services)
     {
@@ -44,6 +45,8 @@ public static class ServiceExtensions
             options.AccessDeniedPath = AccessDeniedPath;
         });
 
+        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = SessionCheckInterval);
+
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(AdminPolicies.CanManageOrders, policy => policy.RequireRole(AdminRoles.Admin, AdminRoles.Staff))
@@ -58,6 +61,7 @@ public static class ServiceExtensions
     public static IServiceCollection AddAdminServices(this IServiceCollection services)
     {
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IStaffService, StaffService>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<IDashboardService, DashboardService>();
