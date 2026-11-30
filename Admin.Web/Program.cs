@@ -20,6 +20,7 @@ builder.Services.AddDbContext<AdminDbContext>(options => options.UseNpgsql(admin
 builder.Services.AddOutbox<AdminDbContext>();
 builder.Services.AddProcessedMessages<AdminDbContext, ProcessedMessage>();
 
+builder.Services.AddAdminIdentity();
 builder.Services.AddAdminServices();
 
 var app = builder.Build();
@@ -29,14 +30,22 @@ if (app.Environment.IsDevelopment())
     await app.MigrateDatabaseAsync<AdminDbContext>();
 }
 
+await IdentitySeeder.SeedRolesAsync(app.Services);
+
+if (app.Environment.IsDevelopment())
+{
+    await IdentitySeeder.SeedDemoUsersAsync(app.Services);
+}
+
 app.UseErrorPages();
 
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",
