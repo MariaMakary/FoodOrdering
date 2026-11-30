@@ -1,0 +1,28 @@
+using Shared.Contracts.Enums;
+
+namespace Admin.Web.Models.ViewModels;
+
+public class OrderBoardViewModel
+{
+    public IReadOnlyList<OrderBoardColumnViewModel> Columns { get; init; } = [];
+}
+
+public class OrderBoardColumnViewModel
+{
+    public OrderStatus Status { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public IReadOnlyList<OrderCardViewModel> Orders { get; init; } = [];
+}
+
+public class OrderCardViewModel
+{
+    public Guid Id { get; init; }
+    public string OrderNumber { get; init; } = string.Empty;
+    public DateTime PlacedAt { get; init; }
+    public string CustomerName { get; init; } = string.Empty;
+    public string ItemsSummary { get; init; } = string.Empty;
+    public decimal Total { get; init; }
+    public bool IsPaid { get; init; }
+    public DeliveryType DeliveryType { get; init; }
+    public OrderStatus Status { get; init; }
+}

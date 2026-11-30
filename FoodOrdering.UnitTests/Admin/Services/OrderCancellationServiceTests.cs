@@ -1,3 +1,4 @@
+using Admin.Web.Hubs;
 using Admin.Web.Models.Entities;
 using Admin.Web.Repositories;
 using Admin.Web.Services;
@@ -16,11 +17,12 @@ public class OrderCancellationServiceTests
 
     private readonly IOrderRepository _orders = Substitute.For<IOrderRepository>();
     private readonly IOutbox _outbox = Substitute.For<IOutbox>();
+    private readonly IAdminNotifier _notifier = Substitute.For<IAdminNotifier>();
     private readonly OrderCancellationService _service;
 
     public OrderCancellationServiceTests()
     {
-        _service = new OrderCancellationService(_orders, _outbox, NullLogger<OrderCancellationService>.Instance);
+        _service = new OrderCancellationService(_orders, _outbox, _notifier, NullLogger<OrderCancellationService>.Instance);
     }
 
     [Fact]
@@ -162,4 +164,30 @@ public class OrderCancellationServiceTests
         Reason = "Ordered by mistake",
         CancelledAt = PlacedAt.AddMinutes(3)
     };
+
+    [Fact]
+    public async Task ApplyCancelAsync_ShouldTellStaffTheOrderIsCancelledAfterSaving_WhenTheOrderIsPlaced()
+    {
+        Order order = GivenOrder(OrderStatus.Placed);
+
+        await _service.ApplyCancelAsync(Message(order.Id));
+
+        Received.InOrder(() =>
+        {
+            _orders.SaveChangesAsync(Arg.Any<CancellationToken>());
+            _notifier.OrderUpdatedAsync(order.Id, OrderStatus.Cancelled, false, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Cancelled)]
+    [InlineData(OrderStatus.Accepted)]
+    public async Task ApplyCancelAsync_ShouldNotTellStaff_WhenTheOrderIsNotCancelledNow(OrderStatus status)
+    {
+        Order order = GivenOrder(status);
+
+        await _service.ApplyCancelAsync(Message(order.Id));
+
+        await _notifier.DidNotReceiveWithAnyArgs().OrderUpdatedAsync(default, default, default, default);
+    }
 }

@@ -20,6 +20,14 @@ public class OrderRepository(AdminDbContext context) : IOrderRepository
             .OrderByDescending(h => h.ChangedAt)
             .FirstOrDefaultAsync(ct);
 
+    public Task<List<Order>> GetActiveAsync(IReadOnlyCollection<OrderStatus> activeStatuses, CancellationToken ct = default) =>
+        context.Orders
+            .AsNoTracking()
+            .Include(o => o.Items)
+            .Where(o => activeStatuses.Contains(o.Status))
+            .OrderBy(o => o.PlacedAt)
+            .ToListAsync(ct);
+
     public void Add(Order order) => context.Orders.Add(order);
 
     public void AddHistory(OrderStatusHistory history) => context.OrderStatusHistory.Add(history);
