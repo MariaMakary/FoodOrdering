@@ -1,0 +1,23 @@
+@model Admin.Web.Models.ViewModels.StaffFormViewModel
+@{
+    ViewData["Title"] = "New staff account";
+}
+
+<h1 class="h3 mb-3">New staff account</h1>
+<form asp-action="Create" method="post" class="col-lg-8">
+    <partial name="_Form" model="Model" />
+    <div class="mt-3">
+        <label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" class="form-control" autocomplete="new-password" required />
+        <div class="form-text">At least 8 characters with an uppercase letter, a lowercase letter and a digit.</div>
+        <span asp-validation-for="Password" class="text-danger"></span>
+    </div>
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">Create</button>
+        <a class="btn btn-link" asp-action="Index">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -163,6 +163,8 @@ Both apps use ASP.NET Core Identity with cookies (no JWT).
 
 Use `[Authorize(Policy = AdminPolicies.CanManageOrders)]` with the constants in `Models/Identity/AdminPolicies.cs`, never `[Authorize(Roles = ...)]` in Admin. A page with no `[Authorize]` still needs a login (the fallback policy) and is open to any staff. An inactive user (`IsActive = false`) can't log in.
 
+Staff accounts are managed only through `IStaffService` (`/Staff`, `AdminOnly`, UNI-99). Disabling an account, changing its role or resetting its password changes its security stamp, so an open session is signed out within `ServiceExtensions.SessionCheckInterval` (1 minute). The logged-in Admin can't delete, disable or demote themselves. Prefer disabling to deleting: a deleted user's order history rows stay, but show "Deleted user".
+
 ## UI
 
 - Bootstrap 5 in both apps. No other CSS framework.
