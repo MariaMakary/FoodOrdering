@@ -4,11 +4,75 @@ using Admin.Web.Models.ViewModels;
 using Admin.Web.Repositories;
 using Shared.Contracts.Enums;
 using Shared.Contracts.Messages;
+using Shared.Persistence.Outbox;
 
 namespace Admin.Web.Services;
 
-public class OrderService(IOrderRepository orders, IAdminNotifier notifier, ILogger<OrderService> logger) : IOrderService
+public class OrderService(
+    IOrderRepository orders,
+    IOutbox outbox,
+    IAdminNotifier notifier,
+    ILogger<OrderService> logger) : IOrderService
 {
+    public async Task<ServiceResult> AcceptAsync(Guid orderId, int estimatedMinutes, Guid staffUserId, CancellationToken ct = default)
+    {
+        if (estimatedMinutes is < OrderErrors.MinEstimatedMinutes or > OrderErrors.MaxEstimatedMinutes)
+        {
+            return ServiceResult.Failure(OrderErrors.InvalidEstimate);
+        }
+
+        Order? order = await orders.GetOrderAsync(orderId, ct);
+        ServiceError? error = CheckCanBeDecided(order);
+        if (error is not null)
+        {
+            return ServiceResult.Failure(error);
+        }
+
+        if (order!.PaymentMethod == PaymentMethod.Online && order.PaymentStatus == PaymentStatus.Unpaid)
+        {
+            return ServiceResult.Failure(OrderErrors.AwaitingOnlinePayment);
+        }
+
+        order.EstimatedDeliveryTime = DateTime.UtcNow.AddMinutes(estimatedMinutes);
+        return await ChangeStatusAsync(order, OrderStatus.Accepted, staffUserId, note: null, ct);
+    }
+
+    public async Task<ServiceResult> RejectAsync(Guid orderId, string? reason, Guid staffUserId, CancellationToken ct = default)
+    {
+        string? trimmed = reason?.Trim();
+        if (string.IsNullOrEmpty(trimmed) || trimmed.Length > OrderErrors.MaxReasonLength)
+        {
+            return ServiceResult.Failure(OrderErrors.ReasonRequired);
+        }
+
+        Order? order = await orders.GetOrderAsync(orderId, ct);
+        ServiceError? error = CheckCanBeDecided(order);
+        if (error is not null)
+        {
+            return ServiceResult.Failure(error);
+        }
+
+        return await ChangeStatusAsync(order!, OrderStatus.Rejected, staffUserId, trimmed, ct);
+    }
+
+    public async Task<ServiceResult> MoveToNextStatusAsync(Guid orderId, Guid staffUserId, CancellationToken ct = default)
+    {
+        Order? order = await orders.GetOrderAsync(orderId, ct);
+        ServiceError? error = CheckStillOpen(order);
+        if (error is not null)
+        {
+            return ServiceResult.Failure(error);
+        }
+
+        OrderStatus? next = OrderStatusRules.GetNextStatus(order!.Status, order.DeliveryType);
+        if (next is null)
+        {
+            return ServiceResult.Failure(OrderErrors.NoNextStatus);
+        }
+
+        return await ChangeStatusAsync(order, next.Value, staffUserId, note: null, ct);
+    }
+
     public async Task<OrderBoardViewModel> GetActiveOrdersAsync(CancellationToken ct = default)
     {
         List<Order> active = await orders.GetActiveAsync(OrderCards.ActiveStatuses, ct);
@@ -51,6 +115,87 @@ public class OrderService(IOrderRepository orders, IAdminNotifier notifier, ILog
             logger.LogWarning(exception, "Order {OrderId} was saved but the NewOrder live update to staff could not be sent", order.Id);
         }
     }
+
+    private async Task<ServiceResult> ChangeStatusAsync(
+        Order order,
+        OrderStatus next,
+        Guid staffUserId,
+        string? note,
+        CancellationToken ct)
+    {
+        OrderStatus previous = order.Status;
+        if (!OrderStatusRules.CanChange(previous, next, order.DeliveryType))
+        {
+            logger.LogWarning("Refused changing order {OrderId} from {PreviousStatus} to {NewStatus}", order.Id, previous, next);
+            return ServiceResult.Failure(OrderErrors.AlreadyFinal);
+        }
+
+        DateTime changedAt = DateTime.UtcNow;
+        order.Status = next;
+        if (next == OrderStatus.Delivered && order.PaymentStatus == PaymentStatus.CashOnDelivery)
+        {
+            order.PaymentStatus = PaymentStatus.Paid;
+        }
+
+        orders.AddHistory(new OrderStatusHistory
+        {
+            Id = Guid.NewGuid(),
+            OrderId = order.Id,
+            Status = next,
+            ChangedAt = changedAt,
+            ChangedByUserId = staffUserId,
+            Note = note
+        });
+        outbox.Add(new OrderStatusChanged
+        {
+            CorrelationId = order.Id,
+            OrderId = order.Id,
+            NewStatus = next,
+            EstimatedDeliveryTime = order.EstimatedDeliveryTime,
+            Reason = next == OrderStatus.Rejected ? note : null,
+            ChangedAt = changedAt
+        });
+
+        if (!await orders.TrySaveChangesAsync(ct))
+        {
+            logger.LogWarning("Order {OrderId} was changed by someone else while staff {StaffUserId} moved it to {NewStatus}",
+                order.Id, staffUserId, next);
+            return ServiceResult.Failure(OrderErrors.ChangedBySomeoneElse);
+        }
+
+        logger.LogInformation("Order {OrderId} changed from {PreviousStatus} to {NewStatus} by staff {StaffUserId}",
+            order.Id, previous, next, staffUserId);
+
+        try
+        {
+            await notifier.OrderUpdatedAsync(order.Id, order.Status, order.PaymentStatus == PaymentStatus.Paid, ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Order {OrderId} was saved as {NewStatus} but the OrderUpdated live update to staff could not be sent",
+                order.Id, next);
+        }
+
+        return ServiceResult.Success();
+    }
+
+    private static ServiceError? CheckStillOpen(Order? order)
+    {
+        if (order is null)
+        {
+            return OrderErrors.OrderNotFound;
+        }
+
+        if (order.Status == OrderStatus.Cancelled)
+        {
+            return OrderErrors.CancelledByCustomer;
+        }
+
+        return OrderStatusRules.IsFinal(order.Status) ? OrderErrors.AlreadyFinal : null;
+    }
+
+    private static ServiceError? CheckCanBeDecided(Order? order) =>
+        CheckStillOpen(order) ?? (order!.Status == OrderStatus.Placed ? null : OrderErrors.NotPlaced);
 
     private static Order ToOrder(OrderPlaced message) => new()
     {

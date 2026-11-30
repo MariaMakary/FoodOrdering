@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Shared.Contracts.Enums;
 using Shared.Contracts.Messages;
+using Shared.Persistence.Outbox;
 using Shouldly;
 
 namespace FoodOrdering.UnitTests.Admin.Services;
@@ -14,12 +15,13 @@ namespace FoodOrdering.UnitTests.Admin.Services;
 public class OrderServiceTests
 {
     private readonly IOrderRepository _orders = Substitute.For<IOrderRepository>();
+    private readonly IOutbox _outbox = Substitute.For<IOutbox>();
     private readonly IAdminNotifier _notifier = Substitute.For<IAdminNotifier>();
     private readonly OrderService _service;
 
     public OrderServiceTests()
     {
-        _service = new OrderService(_orders, _notifier, NullLogger<OrderService>.Instance);
+        _service = new OrderService(_orders, _outbox, _notifier, NullLogger<OrderService>.Instance);
     }
 
     [Fact]
@@ -185,4 +187,241 @@ public class OrderServiceTests
         board.Columns.Single(c => c.Status == OrderStatus.Ready).Orders.ShouldHaveSingleItem().IsPaid.ShouldBeTrue();
         board.Columns.Single(c => c.Status == OrderStatus.OutForDelivery).Title.ShouldBe("Out for delivery");
     }
+
+    [Fact]
+    public async Task AcceptAsync_ShouldAcceptSetTheEtaRecordTheStaffAndQueueOneOrderStatusChanged()
+    {
+        Order order = GivenOrder(OrderStatus.Placed);
+        Guid staffId = Guid.NewGuid();
+        DateTime before = DateTime.UtcNow;
+
+        ServiceResult result = await _service.AcceptAsync(order.Id, 30, staffId);
+
+        result.Succeeded.ShouldBeTrue();
+        order.Status.ShouldBe(OrderStatus.Accepted);
+        order.EstimatedDeliveryTime.ShouldNotBeNull().ShouldBeInRange(before.AddMinutes(30), DateTime.UtcNow.AddMinutes(30));
+        OrderStatusHistory history = AddedHistory();
+        history.Status.ShouldBe(OrderStatus.Accepted);
+        history.ChangedByUserId.ShouldBe(staffId);
+        OrderStatusChanged sent = SentStatusChange();
+        sent.OrderId.ShouldBe(order.Id);
+        sent.CorrelationId.ShouldBe(order.Id);
+        sent.NewStatus.ShouldBe(OrderStatus.Accepted);
+        sent.EstimatedDeliveryTime.ShouldBe(order.EstimatedDeliveryTime);
+        sent.Reason.ShouldBeNull();
+        sent.ChangedAt.ShouldBe(history.ChangedAt);
+        Received.InOrder(() =>
+        {
+            _orders.TrySaveChangesAsync(Arg.Any<CancellationToken>());
+            _notifier.OrderUpdatedAsync(order.Id, OrderStatus.Accepted, false, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
+    public async Task AcceptAsync_ShouldRefuseWithAClearMessage_WhenTheCustomerAlreadyCancelled()
+    {
+        Order order = GivenOrder(OrderStatus.Cancelled);
+
+        ServiceResult result = await _service.AcceptAsync(order.Id, 30, Guid.NewGuid());
+
+        result.Error.ShouldBe(OrderErrors.CancelledByCustomer);
+        result.Error!.Message.ShouldBe("Order was cancelled by the customer.");
+        ShouldHaveChangedNothing(order, OrderStatus.Cancelled);
+    }
+
+    [Fact]
+    public async Task RejectAsync_ShouldRefuse_WhenTheCustomerAlreadyCancelled()
+    {
+        Order order = GivenOrder(OrderStatus.Cancelled);
+
+        ServiceResult result = await _service.RejectAsync(order.Id, "Out of chicken", Guid.NewGuid());
+
+        result.Error.ShouldBe(OrderErrors.CancelledByCustomer);
+        ShouldHaveChangedNothing(order, OrderStatus.Cancelled);
+    }
+
+    [Fact]
+    public async Task AcceptAsync_ShouldRefuse_WhenTheOnlinePaymentHasNotArrived()
+    {
+        Order order = GivenOrder(OrderStatus.Placed, PaymentMethod.Online, PaymentStatus.Unpaid);
+
+        ServiceResult result = await _service.AcceptAsync(order.Id, 30, Guid.NewGuid());
+
+        result.Error.ShouldBe(OrderErrors.AwaitingOnlinePayment);
+        ShouldHaveChangedNothing(order, OrderStatus.Placed);
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(241)]
+    public async Task AcceptAsync_ShouldRefuse_WhenTheEstimateIsOutOfRange(int minutes)
+    {
+        Order order = GivenOrder(OrderStatus.Placed);
+
+        ServiceResult result = await _service.AcceptAsync(order.Id, minutes, Guid.NewGuid());
+
+        result.Error.ShouldBe(OrderErrors.InvalidEstimate);
+        ShouldHaveChangedNothing(order, OrderStatus.Placed);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Accepted)]
+    [InlineData(OrderStatus.Ready)]
+    public async Task AcceptAsync_ShouldRefuse_WhenTheOrderIsNoLongerPlaced(OrderStatus status)
+    {
+        Order order = GivenOrder(status);
+
+        ServiceResult result = await _service.AcceptAsync(order.Id, 30, Guid.NewGuid());
+
+        result.Error.ShouldBe(OrderErrors.NotPlaced);
+        ShouldHaveChangedNothing(order, status);
+    }
+
+    [Fact]
+    public async Task AcceptAsync_ShouldReturnNotFound_WhenTheOrderDoesNotExist()
+    {
+        ServiceResult result = await _service.AcceptAsync(Guid.NewGuid(), 30, Guid.NewGuid());
+
+        result.Error.ShouldBe(OrderErrors.OrderNotFound);
+    }
+
+    [Fact]
+    public async Task RejectAsync_ShouldRejectAndSendTheReason()
+    {
+        Order order = GivenOrder(OrderStatus.Placed);
+
+        ServiceResult result = await _service.RejectAsync(order.Id, "  Out of chicken  ", Guid.NewGuid());
+
+        result.Succeeded.ShouldBeTrue();
+        order.Status.ShouldBe(OrderStatus.Rejected);
+        AddedHistory().Note.ShouldBe("Out of chicken");
+        SentStatusChange().Reason.ShouldBe("Out of chicken");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public async Task RejectAsync_ShouldRefuse_WhenThereIsNoReason(string? reason)
+    {
+        Order order = GivenOrder(OrderStatus.Placed);
+
+        ServiceResult result = await _service.RejectAsync(order.Id, reason, Guid.NewGuid());
+
+        result.Error.ShouldBe(OrderErrors.ReasonRequired);
+        ShouldHaveChangedNothing(order, OrderStatus.Placed);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Accepted, OrderStatus.Preparing)]
+    [InlineData(OrderStatus.Preparing, OrderStatus.Ready)]
+    [InlineData(OrderStatus.Ready, OrderStatus.OutForDelivery)]
+    [InlineData(OrderStatus.OutForDelivery, OrderStatus.Delivered)]
+    public async Task MoveToNextStatusAsync_ShouldGoOneStepAndQueueOneOrderStatusChanged(OrderStatus current, OrderStatus next)
+    {
+        Order order = GivenOrder(current);
+
+        ServiceResult result = await _service.MoveToNextStatusAsync(order.Id, Guid.NewGuid());
+
+        result.Succeeded.ShouldBeTrue();
+        order.Status.ShouldBe(next);
+        SentStatusChange().NewStatus.ShouldBe(next);
+    }
+
+    [Fact]
+    public async Task MoveToNextStatusAsync_ShouldSkipOutForDelivery_WhenTheOrderIsForPickup()
+    {
+        Order order = GivenOrder(OrderStatus.Ready, deliveryType: DeliveryType.Pickup);
+
+        await _service.MoveToNextStatusAsync(order.Id, Guid.NewGuid());
+
+        order.Status.ShouldBe(OrderStatus.Delivered);
+    }
+
+    [Fact]
+    public async Task MoveToNextStatusAsync_ShouldKeepTheEtaInTheMessage_WhenTheOrderMovesOn()
+    {
+        Order order = GivenOrder(OrderStatus.Accepted);
+        order.EstimatedDeliveryTime = new DateTime(2026, 11, 30, 13, 15, 0, DateTimeKind.Utc);
+
+        await _service.MoveToNextStatusAsync(order.Id, Guid.NewGuid());
+
+        SentStatusChange().EstimatedDeliveryTime.ShouldBe(order.EstimatedDeliveryTime);
+    }
+
+    [Fact]
+    public async Task MoveToNextStatusAsync_ShouldMarkACashOrderPaid_WhenItIsDelivered()
+    {
+        Order order = GivenOrder(OrderStatus.OutForDelivery, PaymentMethod.Cash, PaymentStatus.CashOnDelivery);
+
+        await _service.MoveToNextStatusAsync(order.Id, Guid.NewGuid());
+
+        order.PaymentStatus.ShouldBe(PaymentStatus.Paid);
+        await _notifier.Received(1).OrderUpdatedAsync(order.Id, OrderStatus.Delivered, true, Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Placed)]
+    [InlineData(OrderStatus.Delivered)]
+    [InlineData(OrderStatus.Rejected)]
+    public async Task MoveToNextStatusAsync_ShouldRefuse_WhenThereIsNoNextStepForStaff(OrderStatus status)
+    {
+        Order order = GivenOrder(status);
+
+        ServiceResult result = await _service.MoveToNextStatusAsync(order.Id, Guid.NewGuid());
+
+        result.Succeeded.ShouldBeFalse();
+        ShouldHaveChangedNothing(order, status);
+    }
+
+    [Fact]
+    public async Task MoveToNextStatusAsync_ShouldReturnTheRefreshMessageAndTellNobody_WhenSomeoneElseChangedTheOrder()
+    {
+        Order order = GivenOrder(OrderStatus.Accepted);
+        _orders.TrySaveChangesAsync(Arg.Any<CancellationToken>()).Returns(false);
+
+        ServiceResult result = await _service.MoveToNextStatusAsync(order.Id, Guid.NewGuid());
+
+        result.Error.ShouldBe(OrderErrors.ChangedBySomeoneElse);
+        result.Error!.Message.ShouldBe("This order was just changed by someone else, please refresh.");
+        await _notifier.DidNotReceiveWithAnyArgs().OrderUpdatedAsync(default, default, default, default);
+    }
+
+    private Order GivenOrder(
+        OrderStatus status,
+        PaymentMethod paymentMethod = PaymentMethod.Cash,
+        PaymentStatus paymentStatus = PaymentStatus.CashOnDelivery,
+        DeliveryType deliveryType = DeliveryType.Delivery)
+    {
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            Status = status,
+            PaymentMethod = paymentMethod,
+            PaymentStatus = paymentStatus,
+            DeliveryType = deliveryType
+        };
+        _orders.GetOrderAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+        _orders.TrySaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
+        return order;
+    }
+
+    private void ShouldHaveChangedNothing(Order order, OrderStatus status)
+    {
+        order.Status.ShouldBe(status);
+        _orders.DidNotReceive().AddHistory(Arg.Any<OrderStatusHistory>());
+        _outbox.DidNotReceive().Add(Arg.Any<MessageBase>());
+        _orders.DidNotReceive().TrySaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private OrderStatusHistory AddedHistory() =>
+        _orders.ReceivedCalls()
+            .Single(call => call.GetMethodInfo().Name == nameof(IOrderRepository.AddHistory))
+            .GetArguments()[0]
+            .ShouldBeOfType<OrderStatusHistory>();
+
+    private OrderStatusChanged SentStatusChange() =>
+        _outbox.ReceivedCalls()
+            .Single(call => call.GetMethodInfo().Name == nameof(IOutbox.Add))
+            .GetArguments()[0]
+            .ShouldBeOfType<OrderStatusChanged>();
 }
