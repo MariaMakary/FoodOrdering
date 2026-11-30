@@ -1,15 +1,60 @@
+using Admin.Web.Data;
 using Admin.Web.Messaging;
 using Admin.Web.Messaging.Consumers;
+using Admin.Web.Models.Identity;
+using Admin.Web.Options;
 using Admin.Web.Repositories;
 using Admin.Web.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Shared.Messaging;
 
 namespace Admin.Web;
 
 public static class ServiceExtensions
 {
+    public const string AuthCookieName = "FoodOrdering.Admin.Auth";
+    public const string LoginPath = "/Account/Login";
+    public const string AccessDeniedPath = "/Account/AccessDenied";
+
+    public static IServiceCollection AddAdminIdentity(this IServiceCollection services)
+    {
+        services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 8;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireNonAlphanumeric = false;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+            })
+            .AddEntityFrameworkStores<AdminDbContext>()
+            .AddDefaultTokenProviders();
+
+        services.ConfigureApplicationCookie(options =>
+        {
+            options.Cookie.Name = AuthCookieName;
+            options.LoginPath = LoginPath;
+            options.LogoutPath = "/Account/Logout";
+            options.AccessDeniedPath = AccessDeniedPath;
+        });
+
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+            .AddPolicy(AdminPolicies.CanManageOrders, policy => policy.RequireRole(AdminRoles.Admin, AdminRoles.Staff))
+            .AddPolicy(AdminPolicies.CanViewReports, policy => policy.RequireRole(AdminRoles.Admin, AdminRoles.Manager))
+            .AddPolicy(AdminPolicies.AdminOnly, policy => policy.RequireRole(AdminRoles.Admin));
+
+        services.AddOptions<SeedOptions>().BindConfiguration(SeedOptions.SectionName);
+
+        return services;
+    }
+
     public static IServiceCollection AddAdminServices(this IServiceCollection services)
     {
+        services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IOrderCancellationService, OrderCancellationService>();

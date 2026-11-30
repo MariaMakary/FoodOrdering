@@ -130,7 +130,7 @@ Both apps use ASP.NET Core Identity with cookies (no JWT).
 
 - Each app registers Identity in `ServiceExtensions.cs` (`AddClientIdentity()`), not in `Program.cs`, so the tests use the same settings.
 - **Each app has its own auth cookie name** (`FoodOrdering.Client.Auth`, `FoodOrdering.Admin.Auth`). Browsers share cookies across ports on `localhost`, so with the default name, logging in to one app would log you out of the other.
-- Roles are seeded on startup in every environment by `Data/IdentitySeeder.cs`, only if they don't exist.
+- Roles are seeded on startup in every environment by `Data/IdentitySeeder.cs`, only if they don't exist. Admin also seeds one demo user per role (`admin@demo.com`, `staff@demo.com`, `manager@demo.com`) in Development only, with the password from `Seed:DemoPassword`.
 - Write role names with the constants (`ClientRoles.Customer`), never as a typed string.
 - Controllers call `IAccountService`, never `UserManager` or `SignInManager` directly.
 
@@ -151,7 +151,7 @@ Both apps use ASP.NET Core Identity with cookies (no JWT).
 | `CanViewReports` | Admin, Manager | `Ratings`, `Reports` |
 | `AdminOnly` | Admin | `Categories`, `MenuItems` Create/Edit/Delete, `Staff`, `Messages` |
 
-Use `[Authorize(Policy = "...")]` with these names, never `[Authorize(Roles = ...)]` in Admin.
+Use `[Authorize(Policy = AdminPolicies.CanManageOrders)]` with the constants in `Models/Identity/AdminPolicies.cs`, never `[Authorize(Roles = ...)]` in Admin. A page with no `[Authorize]` still needs a login (the fallback policy) and is open to any staff. An inactive user (`IsActive = false`) can't log in.
 
 ## UI
 

@@ -70,9 +70,14 @@ Both apps run in the `Development` environment, so each one loads `appsettings.D
   "RabbitMq": {
     "Username": "guest",
     "Password": "guest"
+  },
+  "Seed": {
+    "DemoPassword": "Demo1234"
   }
 }
 ```
+
+In Development, Admin creates one demo user per role on startup, if they don't exist yet: `admin@demo.com`, `staff@demo.com` and `manager@demo.com`, all with the `Seed:DemoPassword` password. It must have at least 8 characters with an uppercase letter, a lowercase letter and a digit.
 
 If a setting is missing, the app stops at startup with a message like `RabbitMq:Password is missing. Set it in appsettings.Development.json.`
 
