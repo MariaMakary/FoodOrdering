@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using Admin.Web.Data;
+using Admin.Web.Hubs;
 using Admin.Web.Messaging;
 using Admin.Web.Messaging.Consumers;
 using Admin.Web.Models.Identity;
@@ -7,6 +9,7 @@ using Admin.Web.Repositories;
 using Admin.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shared.Messaging;
 
 namespace Admin.Web;
@@ -16,6 +19,7 @@ public static class ServiceExtensions
     public const string AuthCookieName = "FoodOrdering.Admin.Auth";
     public const string LoginPath = "/Account/Login";
     public const string AccessDeniedPath = "/Account/AccessDenied";
+    public static readonly TimeSpan SessionCheckInterval = TimeSpan.FromMinutes(1);
 
     public static IServiceCollection AddAdminIdentity(this IServiceCollection services)
     {
@@ -41,6 +45,8 @@ public static class ServiceExtensions
             options.AccessDeniedPath = AccessDeniedPath;
         });
 
+        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = SessionCheckInterval);
+
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(AdminPolicies.CanManageOrders, policy => policy.RequireRole(AdminRoles.Admin, AdminRoles.Staff))
@@ -55,12 +61,19 @@ public static class ServiceExtensions
     public static IServiceCollection AddAdminServices(this IServiceCollection services)
     {
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IStaffService, StaffService>();
         services.AddOptions<MenuOptions>().BindConfiguration(MenuOptions.SectionName);
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IMenuItemRepository, MenuItemRepository>();
         services.AddScoped<IMenuPhotoStorage, MenuPhotoStorage>();
         services.AddScoped<IMenuService, MenuService>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IDashboardRepository, DashboardRepository>();
+        services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IReportRepository, ReportRepository>();
+        services.AddScoped<IReportService, ReportService>();
+        services.AddOptions<RestaurantOptions>().BindConfiguration(RestaurantOptions.SectionName);
+        services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IOrderCancellationService, OrderCancellationService>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
@@ -68,11 +81,26 @@ public static class ServiceExtensions
         services.AddScoped<IRatingRepository, RatingRepository>();
         services.AddScoped<IRatingService, RatingService>();
         services.AddScoped<IMessageLogWriter, MessageLogWriter>();
+        services.AddScoped<IMessageLogRepository, MessageLogRepository>();
+        services.AddScoped<IMessageLogService, MessageLogService>();
+        services.AddScoped<IDeadLetterQueue, DeadLetterService>();
 
         services.AddHostedService<OrderPlacedConsumer>();
         services.AddHostedService<PaymentCompletedConsumer>();
         services.AddHostedService<OrderCancelledConsumer>();
         services.AddHostedService<DishRatedConsumer>();
+
+        services.AddAdminSignalR();
+
+        return services;
+    }
+
+    public static IServiceCollection AddAdminSignalR(this IServiceCollection services)
+    {
+        services.AddSignalR()
+            .AddJsonProtocol(options =>
+                options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+        services.AddSingleton<IAdminNotifier, AdminHubNotifier>();
 
         return services;
     }

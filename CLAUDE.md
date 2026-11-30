@@ -28,6 +28,7 @@ Follow [README.md](README.md): `docker compose up -d`, create `appsettings.Devel
 | `Data/` | The `DbContext`, `Configurations/` (one per entity) and seeders |
 | `Models/Entities/` | EF Core classes (database tables). Never sent to a view. |
 | `Models/ViewModels/` | Classes sent to and from views, with data annotations for form validation |
+| `Models/Dtos/` | Shapes an endpoint returns as JSON (e.g. Admin `ReportDataDto` for `/Reports/Data`) |
 | `Models/Identity/` | `ApplicationUser`, `ApplicationRole` |
 | `Models/Enums/` | Enums used by only this app. Enums in messages live in `Shared.Contracts`. |
 | `Messaging/Consumers/` | This app's RabbitMQ consumers |
@@ -97,6 +98,7 @@ The full rules, the cancel race and the scenarios are DEC-001 in [docs/decisions
 
 - **Admin owns the order status.** The Client sets only `Placed` and `Cancelled`, and always applies Admin's `OrderStatusChanged`, even over its own `Cancelled`.
 - `Delivered`, `Rejected` and `Cancelled` are final.
+- Admin checks every staff change with `OrderStatusRules` (`Admin.Web/Services/OrderStatusRules.cs`, UNI-89). Staff can't accept an online order before its payment arrives, and a cash order becomes `Paid` when it is `Delivered`. Two staff changing the same order at once: the second gets "This order was just changed by someone else, please refresh." (`xmin`).
 - The Client ignores an `OrderStatusChanged` that is not newer than `Order.LastStatusChangedAt`, unless the Client shows `Cancelled`.
 
 ## Real-time (SignalR)
@@ -108,6 +110,7 @@ Hubs live in `Hubs/`. Services send events after the save succeeded, through a s
 | Client | `OrderHub` | `/hubs/orders` | Customer | `OrderStatusUpdated` | `orderId`, `newStatus`, `estimatedTime` | `Clients.User(customerId)`, only the order's owner |
 | Admin | `AdminHub` | `/hubs/admin` | Any staff | `NewOrder` | `orderCard` (`OrderCardViewModel`) | `Clients.All` |
 | Admin | `AdminHub` | `/hubs/admin` | Any staff | `OrderUpdated` | `orderId`, `status`, `isPaid` | `Clients.All` |
+| Admin | `AdminHub` | `/hubs/admin` | Any staff | `PendingCountChanged` | `count` (orders still `Placed`) | `Clients.All` |
 
 **Client `OrderHub` (UNI-71)**
 
@@ -123,6 +126,14 @@ Hubs live in `Hubs/`. Services send events after the save succeeded, through a s
 | `orderId` | string (Guid) | `"7c9e6679-7425-40de-944b-e07fc1f90ae7"` | |
 | `newStatus` | string (`OrderStatus` name) | `"Accepted"` | Never a number |
 | `estimatedTime` | string (UTC ISO 8601) or `null` | `"2026-11-24T13:15:00Z"` | The order's saved ETA, kept from an earlier change when the message has none |
+
+**Admin `AdminHub` (UNI-87)**
+
+- `[Authorize]` (any logged-in staff), mapped in `Program.cs` with `app.MapHub<AdminHub>(AdminHub.Path)`. SignalR is registered by `AddAdminSignalR()`, which `AddAdminServices()` calls. A request without a login gets `401`. Use the `AdminHub.NewOrderEvent` and `AdminHub.OrderUpdatedEvent` constants for the names.
+- Services send through `IAdminNotifier` only after `SaveChangesAsync` saved a change: `OrderService` sends `NewOrder` for a new order, `PaymentService` sends `OrderUpdated` when an order becomes paid, `OrderCancellationService` sends `OrderUpdated` when it cancels an order. A duplicate, ignored or refused message pushes nothing. A failed push is logged as a warning, like the Client.
+- `PendingCountChanged` (UNI-103) is sent after every save that changes how many orders are `Placed`: a new order, accept, reject and a customer cancel. Moving an accepted order forward doesn't send it.
+- "Today" on the dashboard is the restaurant's local day (`Restaurant:TimeZone` in `appsettings.json`, `Asia/Beirut`), turned into a UTC range and compared with `PlacedAt`.
+- `orderCard` is `OrderCardViewModel` in camelCase JSON, with `deliveryType` and `status` as text: `connection.on("NewOrder", card => ...)`, `connection.on("OrderUpdated", (orderId, status, isPaid) => ...)`.
 
 ## Authorization
 
@@ -152,6 +163,8 @@ Both apps use ASP.NET Core Identity with cookies (no JWT).
 | `AdminOnly` | Admin | `Categories`, `MenuItems` Create/Edit/Delete, `Staff`, `Messages` |
 
 Use `[Authorize(Policy = AdminPolicies.CanManageOrders)]` with the constants in `Models/Identity/AdminPolicies.cs`, never `[Authorize(Roles = ...)]` in Admin. A page with no `[Authorize]` still needs a login (the fallback policy) and is open to any staff. An inactive user (`IsActive = false`) can't log in.
+
+Staff accounts are managed only through `IStaffService` (`/Staff`, `AdminOnly`, UNI-99). Disabling an account, changing its role or resetting its password changes its security stamp, so an open session is signed out within `ServiceExtensions.SessionCheckInterval` (1 minute). The logged-in Admin can't delete, disable or demote themselves. Prefer disabling to deleting: a deleted user's order history rows stay, but show "Deleted user".
 
 ## UI
 
@@ -211,7 +224,7 @@ Tests that need a real PostgreSQL or RabbitMQ, for example foreign keys, unique 
 
 ## Links
 
-- [docs/decisions-log.md](docs/decisions-log.md): DEC-001 order statuses, DEC-002 exchange and queues, DEC-003 audit columns, DEC-004 outbox
+- [docs/decisions-log.md](docs/decisions-log.md): DEC-001 order statuses, DEC-002 exchange and queues, DEC-003 audit columns, DEC-004 outbox, DEC-005 dead letters
 - [docs/messages.md](docs/messages.md): the 6 messages with JSON examples
 - [docs/erd-client.md](docs/erd-client.md) and [docs/erd-admin.md](docs/erd-admin.md): the database diagrams and rules
 - Linear: [Decisions Log](https://linear.app/onlinefoodordering/document/decisions-log-85ab510ce1df) (early decisions and demo questions) and [Endpoints & Pages Catalogue](https://linear.app/onlinefoodordering/document/endpoints-and-pages-catalogue-6f73ed46121b) (every route, its access and its issue)

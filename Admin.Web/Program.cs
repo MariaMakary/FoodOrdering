@@ -1,5 +1,6 @@
 using Admin.Web;
 using Admin.Web.Data;
+using Admin.Web.Hubs;
 using Admin.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Shared.Messaging;
@@ -50,8 +51,9 @@ app.MapStaticAssets().AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
+    pattern: "{controller=Dashboard}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+app.MapHub<AdminHub>(AdminHub.Path);
 
 app.Run();

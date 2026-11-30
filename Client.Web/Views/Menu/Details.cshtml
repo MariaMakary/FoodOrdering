@@ -1,0 +1,131 @@
+@model Client.Web.Models.ViewModels.MenuItemDetailsViewModel
+@using System.Globalization
+@using Client.Web.Models.ViewModels
+@{
+    ViewData["Title"] = Model.Name;
+    string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
+    string Raw(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture);
+    bool signedIn = User.Identity?.IsAuthenticated == true;
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Menu</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index" asp-route-category="@Model.CategoryId">@Model.CategoryName</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+    </ol>
+</nav>
+
+<div class="row g-4 g-lg-5 dish-details">
+    <div class="col-lg-6">
+        <div class="dish-details__photo @(Model.IsAvailable ? "" : "dish-card--sold-out")">
+            @if (Model.PhotoUrl is not null)
+            {
+                <img src="@Model.PhotoUrl" alt="@Model.Name" />
+            }
+            else
+            {
+                <span class="dish-card__placeholder" aria-hidden="true">@Model.Name[..1]</span>
+            }
+            @if (!Model.IsAvailable)
+            {
+                <span class="dish-card__sold-out">Sold out</span>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6 d-flex flex-column gap-3">
+        <div>
+            <span class="dish-card__category">@Model.CategoryName</span>
+            <h1 class="display-title mb-2">@Model.Name</h1>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="fs-3 fw-bold">@Money(Model.Price)</span>
+                @if (Model.IsVegetarian)
+                {
+                    <span class="badge veg-badge">Vegetarian</span>
+                }
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <p class="lead mb-0">@Model.Description</p>
+        }
+
+        @if (!Model.IsAvailable)
+        {
+            <div class="alert alert-secondary mb-0" role="status">This dish is sold out right now. Check back later.</div>
+        }
+        else
+        {
+            <form asp-controller="Cart" asp-action="Add" method="post" class="order-panel" id="add-to-cart" data-base-price="@Raw(Model.Price)">
+                <input type="hidden" name="@nameof(AddToCartViewModel.MenuItemId)" value="@Model.Id" />
+
+                @if (Model.Extras.Count > 0)
+                {
+                    <fieldset class="mb-3">
+                        <legend class="h6">Extras</legend>
+                        @foreach (var extra in Model.Extras)
+                        {
+                            <div class="form-check extra-option">
+                                <input class="form-check-input" type="checkbox" id="extra-@extra.Id"
+                                       name="@nameof(AddToCartViewModel.ExtraIds)" value="@extra.Id" data-price="@Raw(extra.Price)" />
+                                <label class="form-check-label d-flex justify-content-between w-100" for="extra-@extra.Id">
+                                    <span>@extra.Name</span>
+                                    <span class="text-secondary">+@Money(extra.Price)</span>
+                                </label>
+                            </div>
+                        }
+                    </fieldset>
+                }
+
+                <div class="d-flex flex-wrap align-items-end gap-3">
+                    <div>
+                        <label for="quantity" class="form-label">Quantity</label>
+                        <input id="quantity" type="number" name="@nameof(AddToCartViewModel.Quantity)" value="1"
+                               min="@CartLimits.MinQuantity" max="@CartLimits.MaxQuantity" step="1" class="form-control quantity-input" required />
+                    </div>
+                    <div class="ms-auto text-end">
+                        <span class="d-block text-secondary small">Total</span>
+                        <output id="line-total" class="fs-4 fw-bold" aria-live="polite">@Money(Model.Price)</output>
+                    </div>
+                </div>
+
+                @if (signedIn)
+                {
+                    <button type="submit" class="btn btn-action btn-lg w-100 mt-3">Add to cart</button>
+                }
+                else
+                {
+                    <a class="btn btn-action btn-lg w-100 mt-3" asp-controller="Account" asp-action="Login"
+                       asp-route-returnUrl="@Url.Action("Details", new { id = Model.Id })">Log in to order</a>
+                }
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById("add-to-cart");
+            if (!form) {
+                return;
+            }
+
+            const total = document.getElementById("line-total");
+            const quantity = document.getElementById("quantity");
+            const basePrice = Number(form.dataset.basePrice);
+
+            const update = () => {
+                const extras = [...form.querySelectorAll("input[data-price]:checked")]
+                    .reduce((sum, box) => sum + Number(box.dataset.price), 0);
+                const count = Math.min(Math.max(parseInt(quantity.value, 10) || 1, @CartLimits.MinQuantity), @CartLimits.MaxQuantity);
+                total.textContent = "$" + ((basePrice + extras) * count).toFixed(2);
+            };
+
+            form.addEventListener("input", update);
+            form.addEventListener("change", update);
+        })();
+    </script>
+}

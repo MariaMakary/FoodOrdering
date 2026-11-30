@@ -1,3 +1,4 @@
+using Admin.Web.Hubs;
 using Admin.Web.Models.Entities;
 using Admin.Web.Repositories;
 using Shared.Contracts.Enums;
@@ -9,6 +10,7 @@ namespace Admin.Web.Services;
 public class OrderCancellationService(
     IOrderRepository orders,
     IOutbox outbox,
+    IAdminNotifier notifier,
     ILogger<OrderCancellationService> logger) : IOrderCancellationService
 {
     public async Task ApplyCancelAsync(OrderCancelled message, CancellationToken ct = default)
@@ -46,6 +48,24 @@ public class OrderCancellationService(
         await orders.SaveChangesAsync(ct);
 
         logger.LogInformation("Order {OrderId} cancelled by the customer at {CancelledAt}", order.Id, message.CancelledAt);
+
+        try
+        {
+            await notifier.OrderUpdatedAsync(order.Id, order.Status, order.PaymentStatus == PaymentStatus.Paid, ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Order {OrderId} was cancelled but the OrderUpdated live update to staff could not be sent", order.Id);
+        }
+
+        try
+        {
+            await notifier.PendingCountChangedAsync(await orders.CountPendingAsync(ct), ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Order {OrderId} was cancelled but the PendingCountChanged live update to staff could not be sent", order.Id);
+        }
     }
 
     private async Task RefuseCancelAsync(Order order, OrderCancelled message, CancellationToken ct)

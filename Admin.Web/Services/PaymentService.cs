@@ -1,3 +1,4 @@
+using Admin.Web.Hubs;
 using Admin.Web.Models.Entities;
 using Admin.Web.Repositories;
 using Shared.Contracts.Enums;
@@ -5,7 +6,7 @@ using Shared.Contracts.Messages;
 
 namespace Admin.Web.Services;
 
-public class PaymentService(IPaymentRepository payments, ILogger<PaymentService> logger) : IPaymentService
+public class PaymentService(IPaymentRepository payments, IAdminNotifier notifier, ILogger<PaymentService> logger) : IPaymentService
 {
     public async Task RecordPaymentAsync(PaymentCompleted message, CancellationToken ct = default)
     {
@@ -49,5 +50,14 @@ public class PaymentService(IPaymentRepository payments, ILogger<PaymentService>
 
         logger.LogInformation("Order {OrderId} marked Paid with payment {PaymentId} of {Amount}",
             order.Id, message.PaymentId, message.Amount);
+
+        try
+        {
+            await notifier.OrderUpdatedAsync(order.Id, order.Status, isPaid: true, ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Order {OrderId} was marked Paid but the OrderUpdated live update to staff could not be sent", order.Id);
+        }
     }
 }
