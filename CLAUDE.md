@@ -28,6 +28,7 @@ Follow [README.md](README.md): `docker compose up -d`, create `appsettings.Devel
 | `Data/` | The `DbContext`, `Configurations/` (one per entity) and seeders |
 | `Models/Entities/` | EF Core classes (database tables). Never sent to a view. |
 | `Models/ViewModels/` | Classes sent to and from views, with data annotations for form validation |
+| `Models/Dtos/` | Shapes an endpoint returns as JSON (e.g. Admin `ReportDataDto` for `/Reports/Data`) |
 | `Models/Identity/` | `ApplicationUser`, `ApplicationRole` |
 | `Models/Enums/` | Enums used by only this app. Enums in messages live in `Shared.Contracts`. |
 | `Messaging/Consumers/` | This app's RabbitMQ consumers |

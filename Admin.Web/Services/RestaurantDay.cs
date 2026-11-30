@@ -7,10 +7,16 @@ public sealed record RestaurantDay(DateOnly Date, DateTime StartUtc, DateTime En
         DateTime localNow = TimeZoneInfo.ConvertTimeFromUtc(time.GetUtcNow().UtcDateTime, zone);
         DateOnly date = DateOnly.FromDateTime(localNow);
 
-        return new RestaurantDay(date, ToUtc(date, zone), ToUtc(date.AddDays(1), zone));
+        return new RestaurantDay(date, StartOfDayUtc(date, zone), StartOfDayUtc(date.AddDays(1), zone));
     }
 
-    private static DateTime ToUtc(DateOnly date, TimeZoneInfo zone)
+    public static DateOnly LocalDateOf(DateTime utc, TimeZoneInfo zone) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, zone));
+
+    public static int LocalHourOf(DateTime utc, TimeZoneInfo zone) =>
+        TimeZoneInfo.ConvertTimeFromUtc(utc, zone).Hour;
+
+    public static DateTime StartOfDayUtc(DateOnly date, TimeZoneInfo zone)
     {
         DateTime localStart = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
         while (zone.IsInvalidTime(localStart))
