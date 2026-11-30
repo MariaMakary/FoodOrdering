@@ -57,6 +57,15 @@ public class OrderCancellationService(
         {
             logger.LogWarning(exception, "Order {OrderId} was cancelled but the OrderUpdated live update to staff could not be sent", order.Id);
         }
+
+        try
+        {
+            await notifier.PendingCountChangedAsync(await orders.CountPendingAsync(ct), ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Order {OrderId} was cancelled but the PendingCountChanged live update to staff could not be sent", order.Id);
+        }
     }
 
     private async Task RefuseCancelAsync(Order order, OrderCancelled message, CancellationToken ct)

@@ -71,5 +71,5 @@ public class AccountController(IAccountService accounts) : Controller
     }
 
     private RedirectToActionResult RedirectToHome() =>
-        RedirectToAction(nameof(HomeController.Index), "Home");
+        RedirectToAction(nameof(DashboardController.Index), "Dashboard");
 }
