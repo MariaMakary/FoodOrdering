@@ -1,0 +1,49 @@
+@using System.Globalization
+@model Admin.Web.Models.ViewModels.ReportsViewModel
+@{
+    ViewData["Title"] = "Reports";
+    string from = Model.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    string to = Model.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+
+<h1 class="h3 mb-3">Reports</h1>
+
+<form method="get" asp-action="Index" class="row g-2 align-items-end mb-4">
+    <div class="col-sm-4">
+        <label for="from" class="form-label small">From</label>
+        <input id="from" type="date" name="from" value="@from" class="form-control" />
+    </div>
+    <div class="col-sm-4">
+        <label for="to" class="form-label small">To</label>
+        <input id="to" type="date" name="to" value="@to" class="form-control" />
+    </div>
+    <div class="col-sm-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Show</button>
+        <a class="btn btn-outline-secondary" asp-action="Data" asp-route-from="@from" asp-route-to="@to" target="_blank">Raw data</a>
+    </div>
+</form>
+
+<div class="row row-cols-2 row-cols-lg-5 g-3">
+    <div class="col"><div class="card h-100"><div class="card-body">
+        <div class="text-muted small">Orders</div>
+        <div class="fs-3 fw-bold">@Model.Summary.TotalOrders</div>
+    </div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body">
+        <div class="text-muted small">Revenue</div>
+        <div class="fs-3 fw-bold">$@Model.Summary.Revenue.ToString("0.00", CultureInfo.InvariantCulture)</div>
+    </div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body">
+        <div class="text-muted small">Average order</div>
+        <div class="fs-3 fw-bold">$@Model.Summary.AverageOrderValue.ToString("0.00", CultureInfo.InvariantCulture)</div>
+    </div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body">
+        <div class="text-muted small">Average prep time</div>
+        <div class="fs-3 fw-bold">@(Model.Summary.AveragePrepMinutes?.ToString("0.0", CultureInfo.InvariantCulture) ?? "-") min</div>
+    </div></div></div>
+    <div class="col"><div class="card h-100"><div class="card-body">
+        <div class="text-muted small">Cancelled</div>
+        <div class="fs-3 fw-bold">@((Model.Summary.CancellationRate * 100).ToString("0.0", CultureInfo.InvariantCulture))%</div>
+    </div></div></div>
+</div>
+
+<p class="text-muted small mt-3">Days and hours are in the restaurant's time zone. Revenue counts paid, delivered orders only.</p>

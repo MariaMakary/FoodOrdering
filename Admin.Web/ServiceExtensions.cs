@@ -65,6 +65,8 @@ public static class ServiceExtensions
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IReportRepository, ReportRepository>();
+        services.AddScoped<IReportService, ReportService>();
         services.AddOptions<RestaurantOptions>().BindConfiguration(RestaurantOptions.SectionName);
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IOrderService, OrderService>();
