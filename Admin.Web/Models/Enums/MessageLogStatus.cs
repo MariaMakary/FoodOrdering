@@ -6,5 +6,6 @@ public enum MessageLogStatus
     Processed = 1,
     Published = 2,
     Failed = 3,
-    DuplicateSkipped = 4
+    DuplicateSkipped = 4,
+    Requeued = 5
 }

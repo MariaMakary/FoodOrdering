@@ -223,7 +223,7 @@ Tests that need a real PostgreSQL or RabbitMQ, for example foreign keys, unique 
 
 ## Links
 
-- [docs/decisions-log.md](docs/decisions-log.md): DEC-001 order statuses, DEC-002 exchange and queues, DEC-003 audit columns, DEC-004 outbox
+- [docs/decisions-log.md](docs/decisions-log.md): DEC-001 order statuses, DEC-002 exchange and queues, DEC-003 audit columns, DEC-004 outbox, DEC-005 dead letters
 - [docs/messages.md](docs/messages.md): the 6 messages with JSON examples
 - [docs/erd-client.md](docs/erd-client.md) and [docs/erd-admin.md](docs/erd-admin.md): the database diagrams and rules
 - Linear: [Decisions Log](https://linear.app/onlinefoodordering/document/decisions-log-85ab510ce1df) (early decisions and demo questions) and [Endpoints & Pages Catalogue](https://linear.app/onlinefoodordering/document/endpoints-and-pages-catalogue-6f73ed46121b) (every route, its access and its issue)
