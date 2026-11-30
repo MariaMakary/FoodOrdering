@@ -62,6 +62,11 @@ public static class ServiceExtensions
     {
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IStaffService, StaffService>();
+        services.AddOptions<MenuOptions>().BindConfiguration(MenuOptions.SectionName);
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IMenuItemRepository, MenuItemRepository>();
+        services.AddScoped<IMenuPhotoStorage, MenuPhotoStorage>();
+        services.AddScoped<IMenuService, MenuService>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<IDashboardService, DashboardService>();

@@ -1,0 +1,17 @@
+@model Admin.Web.Models.ViewModels.MenuItemFormViewModel
+@{
+    ViewData["Title"] = "New dish";
+}
+
+<h1 class="h3 mb-3">New dish</h1>
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="col-lg-8">
+    <partial name="_Form" model="Model" />
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">Create</button>
+        <a class="btn btn-link" asp-action="Index">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
