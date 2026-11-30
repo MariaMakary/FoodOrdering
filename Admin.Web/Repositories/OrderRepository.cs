@@ -33,4 +33,18 @@ public class OrderRepository(AdminDbContext context) : IOrderRepository
     public void AddHistory(OrderStatusHistory history) => context.OrderStatusHistory.Add(history);
 
     public Task SaveChangesAsync(CancellationToken ct = default) => context.SaveChangesAsync(ct);
+
+    public async Task<bool> TrySaveChangesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await context.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            context.ChangeTracker.Clear();
+            return false;
+        }
+    }
 }

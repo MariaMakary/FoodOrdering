@@ -48,7 +48,55 @@ public class OrderRepositoryTests(PostgresFixture postgres)
         List<Order> active = await new OrderRepository(readContext).GetActiveAsync(OrderCards.ActiveStatuses);
 
         active.Select(o => o.Id).ShouldBe(expected);
-        active.Last().Items.ShouldHaveSingleItem().Quantity.ShouldBe(2);
+        active[^1].Items.ShouldHaveSingleItem().Quantity.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_ShouldThrowAConcurrencyError_WhenAnotherContextChangedTheSameOrderFirst()
+    {
+        string connectionString = await postgres.CreateMigratedDatabaseAsync<AdminDbContext>();
+        Guid orderId;
+        await using (AdminDbContext seed = postgres.NewDbContext<AdminDbContext>(connectionString))
+        {
+            orderId = (await AdminOrderSeed.AddOrderAsync(seed, OrderStatus.Placed)).Id;
+        }
+
+        await using AdminDbContext first = postgres.NewDbContext<AdminDbContext>(connectionString);
+        await using AdminDbContext second = postgres.NewDbContext<AdminDbContext>(connectionString);
+        Order firstCopy = await first.Orders.SingleAsync(o => o.Id == orderId);
+        Order secondCopy = await second.Orders.SingleAsync(o => o.Id == orderId);
+
+        firstCopy.Status = OrderStatus.Accepted;
+        await first.SaveChangesAsync();
+        secondCopy.Status = OrderStatus.Rejected;
+
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task TrySaveChangesAsync_ShouldReturnFalseAndKeepTheFirstChange_WhenAnotherContextChangedTheSameOrderFirst()
+    {
+        string connectionString = await postgres.CreateMigratedDatabaseAsync<AdminDbContext>();
+        Guid orderId;
+        await using (AdminDbContext seed = postgres.NewDbContext<AdminDbContext>(connectionString))
+        {
+            orderId = (await AdminOrderSeed.AddOrderAsync(seed, OrderStatus.Placed)).Id;
+        }
+
+        await using AdminDbContext first = postgres.NewDbContext<AdminDbContext>(connectionString);
+        await using AdminDbContext second = postgres.NewDbContext<AdminDbContext>(connectionString);
+        var firstRepository = new OrderRepository(first);
+        var secondRepository = new OrderRepository(second);
+        Order firstCopy = (await firstRepository.GetOrderAsync(orderId))!;
+        Order secondCopy = (await secondRepository.GetOrderAsync(orderId))!;
+
+        firstCopy.Status = OrderStatus.Accepted;
+        (await firstRepository.TrySaveChangesAsync()).ShouldBeTrue();
+        secondCopy.Status = OrderStatus.Rejected;
+        (await secondRepository.TrySaveChangesAsync()).ShouldBeFalse();
+
+        await using AdminDbContext check = postgres.NewDbContext<AdminDbContext>(connectionString);
+        (await check.Orders.SingleAsync(o => o.Id == orderId)).Status.ShouldBe(OrderStatus.Accepted);
     }
 
     private static Task SetPlacedAtAsync(AdminDbContext context, Guid orderId, DateTime placedAt) =>

@@ -17,4 +17,5 @@ public interface IOrderRepository
     void AddHistory(OrderStatusHistory history);
 
     Task SaveChangesAsync(CancellationToken ct = default);
+    Task<bool> TrySaveChangesAsync(CancellationToken ct = default);
 }

@@ -1,8 +1,11 @@
 @using System.Globalization
 @using Admin.Web.Hubs
+@using Admin.Web.Services
+@using Shared.Contracts.Enums
 @model Admin.Web.Models.ViewModels.OrderBoardViewModel
 @{
     ViewData["Title"] = "Live orders";
+    string returnUrl = Url.Action("Board")!;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -40,6 +43,26 @@
                                     <span class="badge text-bg-warning">Not paid</span>
                                 }
                             </div>
+                            @if (order.Status == OrderStatus.Placed)
+                            {
+                                <form asp-action="Accept" asp-route-id="@order.Id" method="post" class="input-group input-group-sm mt-2">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <input type="number" name="estimatedMinutes" value="30" min="@OrderErrors.MinEstimatedMinutes" max="@OrderErrors.MaxEstimatedMinutes" class="form-control" aria-label="Minutes until ready" />
+                                    <button type="submit" class="btn btn-success">Accept</button>
+                                </form>
+                                <form asp-action="Reject" asp-route-id="@order.Id" method="post" class="input-group input-group-sm mt-1">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <input type="text" name="reason" maxlength="@OrderErrors.MaxReasonLength" required class="form-control" placeholder="Reason" aria-label="Reason for rejecting" />
+                                    <button type="submit" class="btn btn-outline-danger">Reject</button>
+                                </form>
+                            }
+                            else if (OrderStatusRules.GetNextStatus(order.Status, order.DeliveryType) is OrderStatus next)
+                            {
+                                <form asp-action="UpdateStatus" asp-route-id="@order.Id" method="post" class="mt-2">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="btn btn-sm btn-primary w-100">Move to @OrderCards.TitleOf(next)</button>
+                                </form>
+                            }
                         </div>
                     </article>
                 }

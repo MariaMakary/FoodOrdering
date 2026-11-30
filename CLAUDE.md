@@ -97,6 +97,7 @@ The full rules, the cancel race and the scenarios are DEC-001 in [docs/decisions
 
 - **Admin owns the order status.** The Client sets only `Placed` and `Cancelled`, and always applies Admin's `OrderStatusChanged`, even over its own `Cancelled`.
 - `Delivered`, `Rejected` and `Cancelled` are final.
+- Admin checks every staff change with `OrderStatusRules` (`Admin.Web/Services/OrderStatusRules.cs`, UNI-89). Staff can't accept an online order before its payment arrives, and a cash order becomes `Paid` when it is `Delivered`. Two staff changing the same order at once: the second gets "This order was just changed by someone else, please refresh." (`xmin`).
 - The Client ignores an `OrderStatusChanged` that is not newer than `Order.LastStatusChangedAt`, unless the Client shows `Cancelled`.
 
 ## Real-time (SignalR)
