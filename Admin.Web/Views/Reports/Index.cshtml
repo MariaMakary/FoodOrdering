@@ -23,6 +23,11 @@
     </div>
 </form>
 
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-success" asp-action="ExportExcel" asp-route-from="@from" asp-route-to="@to">Download Excel</a>
+    <a class="btn btn-danger" asp-action="ExportPdf" asp-route-from="@from" asp-route-to="@to">Download PDF</a>
+</div>
+
 <div class="row row-cols-2 row-cols-lg-5 g-3">
     <div class="col"><div class="card h-100"><div class="card-body">
         <div class="text-muted small">Orders</div>

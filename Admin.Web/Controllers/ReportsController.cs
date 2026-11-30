@@ -8,8 +8,22 @@ using Microsoft.AspNetCore.Mvc;
 namespace Admin.Web.Controllers;
 
 [Authorize(Policy = AdminPolicies.CanViewReports)]
-public class ReportsController(IReportService reports) : Controller
+public class ReportsController(IReportService reports, IReportExportService exports) : Controller
 {
+    [HttpGet]
+    public async Task<IActionResult> ExportExcel(DateOnly? from, DateOnly? to, CancellationToken ct)
+    {
+        ExportFile file = await exports.ExportExcelAsync(from, to, ct);
+        return File(file.Content, file.ContentType, file.FileName);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ExportPdf(DateOnly? from, DateOnly? to, CancellationToken ct)
+    {
+        ExportFile file = await exports.ExportPdfAsync(from, to, ct);
+        return File(file.Content, file.ContentType, file.FileName);
+    }
+
     [HttpGet]
     public async Task<IActionResult> Index(DateOnly? from, DateOnly? to, CancellationToken ct)
     {

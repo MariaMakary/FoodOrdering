@@ -16,7 +16,10 @@ public class ReportService(
     public const int MaxDays = 366;
     public const int TopDishesCount = 10;
 
-    public async Task<ReportDataDto> GetReportAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default)
+    public async Task<ReportDataDto> GetReportAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default) =>
+        (await GetExportAsync(from, to, ct)).Report;
+
+    public async Task<ReportExportDto> GetExportAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default)
     {
         TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById(restaurant.Value.TimeZone);
         (DateOnly first, DateOnly last) = Range(from, to, RestaurantDay.Today(time, zone).Date);
@@ -36,7 +39,7 @@ public class ReportService(
         ILookup<int, ReportOrderRow> ordersByHour = orders.ToLookup(o => RestaurantDay.LocalHourOf(o.PlacedAt, zone));
         decimal revenue = earning.Sum(o => o.Total);
 
-        return new ReportDataDto
+        ReportDataDto report = new()
         {
             From = first,
             To = last,
@@ -75,6 +78,20 @@ public class ReportService(
                 Labels = Enum.GetValues<OrderStatus>().Select(s => s.ToString()).ToList(),
                 Values = Enum.GetValues<OrderStatus>().Select(s => orders.Count(o => o.Status == s)).ToList()
             }
+        };
+
+        return new ReportExportDto
+        {
+            Report = report,
+            Orders = orders.Select(o => new ReportOrderLineDto
+            {
+                OrderNumber = o.OrderNumber,
+                PlacedAtLocal = TimeZoneInfo.ConvertTimeFromUtc(o.PlacedAt, zone),
+                CustomerName = o.CustomerName,
+                Status = o.Status,
+                PaymentStatus = o.PaymentStatus,
+                Total = o.Total
+            }).ToList()
         };
     }
 
