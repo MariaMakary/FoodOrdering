@@ -1,0 +1,24 @@
+@using Admin.Web.Models.Identity
+@using Microsoft.AspNetCore.Authorization
+@model Admin.Web.Models.ViewModels.MenuItemDetailsViewModel
+@inject IAuthorizationService Authorization
+@{
+    ViewData["Title"] = Model.Name;
+    bool isAdmin = (await Authorization.AuthorizeAsync(User, AdminPolicies.AdminOnly)).Succeeded;
+}
+
+<h1 class="h3 mb-3">@Model.Name</h1>
+<partial name="_Summary" model="Model" />
+
+<div class="mt-3 d-flex flex-wrap gap-2">
+    <form asp-action="ToggleAvailability" asp-route-id="@Model.Id" method="post">
+        <input type="hidden" name="returnUrl" value="@Url.Action("Details", new { id = Model.Id })" />
+        <button type="submit" class="btn btn-outline-secondary">@(Model.IsAvailable ? "Mark sold out" : "Mark available")</button>
+    </form>
+    @if (isAdmin)
+    {
+        <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
+        <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+    }
+    <a class="btn btn-link" asp-action="Index">Back to the menu</a>
+</div>
