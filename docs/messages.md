@@ -19,20 +19,20 @@ How Client.Web and Admin.Web talk to each other. Both apps must follow this docu
 
 All messages go through **one durable topic exchange: `food.events`**. The publisher sends each message to the exchange with its routing key. The exchange copies it into every queue bound to that key. Why topic: see [DEC-002](decisions-log.md).
 
-| Message | Direction | Routing key | Queue (durable) | Consumed by |
-|---|---|---|---|---|
-| `OrderPlaced` | Client → Admin | `order.placed` | `admin.order-placed` | Admin |
-| `PaymentCompleted` | Client → Admin | `payment.completed` | `admin.payment-completed` | Admin |
-| `OrderCancelled` | Client → Admin | `order.cancelled` | `admin.order-cancelled` | Admin |
-| `DishRated` | Client → Admin | `dish.rated` | `admin.dish-rated` | Admin |
-| `OrderStatusChanged` | Admin → Client | `order.status.changed` | `client.order-status-changed` | Client |
-| `MenuItemUpdated` | Admin → Client | `menu.item.updated` | `client.menu-item-updated` | Client |
+| Message | Direction | Routing key | Queue (durable) | Error queue (UNI-17) | Consumed by |
+|---|---|---|---|---|---|
+| `OrderPlaced` | Client → Admin | `order.placed` | `admin.order-placed` | `admin.order-placed.error` | Admin |
+| `PaymentCompleted` | Client → Admin | `payment.completed` | `admin.payment-completed` | `admin.payment-completed.error` | Admin |
+| `OrderCancelled` | Client → Admin | `order.cancelled` | `admin.order-cancelled` | `admin.order-cancelled.error` | Admin |
+| `DishRated` | Client → Admin | `dish.rated` | `admin.dish-rated` | `admin.dish-rated.error` | Admin |
+| `OrderStatusChanged` | Admin → Client | `order.status.changed` | `client.order-status-changed` | `client.order-status-changed.error` | Client |
+| `MenuItemUpdated` | Admin → Client | `menu.item.updated` | `client.menu-item-updated` | `client.menu-item-updated.error` | Client |
 
 - **Naming:** routing keys are `<subject>.<event>` with dots (dots are what topic wildcards split on). Queues are `<receiving app>.<message>`, so the prefix shows who reads it.
 - **In code:** never type these names by hand. Use `RoutingKeys` and `QueueNames` in `Shared.Contracts/Messaging`, and `RabbitMqTopology.Bindings` in `Shared.Messaging`. `RabbitMqTopology.RoutingKeyFor(typeof(OrderPlaced))` gives the key for a message.
-- **Setup:** both apps call `builder.Services.AddRabbitMq(...)`, which runs `RabbitMqTopology.DeclareAsync` at startup. It creates the exchange, the 6 queues and their bindings. Declaring something that already exists with the same settings does nothing, so it is safe to run every time and in both apps. If RabbitMQ is not reachable yet, it retries `RabbitMq:RetryCount` times (2s, 4s, 8s) before the app stops.
+- **Setup:** both apps call `builder.Services.AddRabbitMq(...)`, which runs `RabbitMqTopology.DeclareAsync` at startup. It creates the dead-letter exchange `food.dlx` with the 6 `.error` queues, then the exchange, the 6 queues and their bindings. Declaring something that already exists with the same settings does nothing, so it is safe to run every time and in both apps. If RabbitMQ is not reachable yet, it retries `RabbitMq:RetryCount` times (2s, 4s, 8s) before the app stops.
 - **Durable** exchange and queues survive a RabbitMQ restart. Messages also survive when they are published as persistent (UNI-12).
-- **Dead letters:** queue arguments are created in one place (`QueueArguments()`), where UNI-17 adds `x-dead-letter-exchange`.
+- **Dead letters:** every main queue has a dead-letter exchange and its own `.error` queue. See [Dead-letter queues](#dead-letter-queues-uni-17) below.
 - **Check it:** http://localhost:15672 → **Exchanges** → `food.events` → **Bindings**.
 
 ## Rules for every message
@@ -117,11 +117,43 @@ When handling throws, `RabbitMqConsumerBase` retries it:
 1. Up to `RabbitMq:ConsumerRetryCount` attempts in total (default **5**), `RabbitMq:ConsumerRetryDelay` apart (default **200 ms**). The startup `RabbitMq:RetryCount` is a different setting, for connecting.
 2. **Every attempt is a fresh start in a new DI scope**: a new `DbContext`, and the duplicate check of step 2 above runs again. That covers the two usual causes: the order isn't there yet (`PaymentCompleted`, `OrderCancelled` or `DishRated` arriving before `OrderPlaced`), and an `xmin` clash (`DbUpdateConcurrencyException`) where the next attempt sees the new data.
 3. Each failed attempt logs `Retry {Attempt}/{Max} for {MessageType} {MessageId}: {Error}` (Warning).
-4. If the last attempt fails too, it logs `Failed …` (Error), saves a `Failed` row in `MessageLogs` (UNI-19), and **nacks with `requeue: false`**, so the message doesn't loop forever. With the dead-letter queue (UNI-17), RabbitMQ then moves it to its `.error` queue.
+4. If the last attempt fails too, it logs `Failed …` (Error), saves a `Failed` row in `MessageLogs` (UNI-19), and **nacks with `requeue: false`**, so the message doesn't loop forever. RabbitMQ then moves it to its `.error` queue (see [Dead-letter queues](#dead-letter-queues-uni-17)).
 5. A message that can never work is **not retried**: a body that isn't valid JSON for the message type is nacked straight away.
 6. If the app stops during a retry, the message is nacked **with** `requeue: true`, so it goes back to the queue for the next start.
 
 A consumer never catches an exception just to log it and ack: that would delete a message that was never processed.
+
+### Dead-letter queues (UNI-17)
+
+A message that fails every retry is not lost and does not block its queue: it moves to **its own error queue**, `<queue>.error`, for example `admin.order-placed` → `admin.order-placed.error`. Failed messages are therefore grouped by type (DEC-002).
+
+How it is wired (`RabbitMqTopology.DeclareAsync`, at startup in both apps):
+
+1. A **direct**, durable exchange **`food.dlx`** (`RabbitMq:DeadLetterExchangeName`).
+2. For every main queue, a durable **`<queue>.error`** queue, bound to `food.dlx` with the **main queue's name** as routing key.
+3. Every main queue is declared with two arguments: `x-dead-letter-exchange = food.dlx` and `x-dead-letter-routing-key = <its own name>`.
+
+How a message gets there:
+
+```
+admin.order-placed ──consumer: 5 attempts fail──► nack(requeue: false)
+        │
+        └─ RabbitMQ (x-dead-letter-exchange) ──► food.dlx ──routing key "admin.order-placed"──► admin.order-placed.error
+```
+
+RabbitMQ does the move itself, so no code publishes to the error queue. It also adds an **`x-death` header** with the original queue (`queue`), the reason (`rejected`), the exchange and routing key it came from, how many times (`count`) and when (`time`). The message body and its other properties (`MessageId`, `Type`, ...) stay the same, and a `Failed` row is in `MessageLogs` (UNI-19).
+
+**See it:** http://localhost:15672 → **Queues and Streams** → `admin.order-placed.error` → **Get messages**. The `x-death` header is under *Properties → headers*.
+
+Messages stay in an error queue until someone looks at them; nothing retries them automatically. Requeueing them from a page is UNI-101.
+
+**After pulling this change, reset RabbitMQ once.** A queue's arguments can't be changed once it exists: the apps would stop at startup with `PRECONDITION_FAILED`. Remove only RabbitMQ's data, not the databases:
+
+```bash
+docker compose rm -sf rabbitmq
+docker volume rm foodordering_rabbitmq-data
+docker compose up -d
+```
 
 ### Business keys
 
