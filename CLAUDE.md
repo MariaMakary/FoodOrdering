@@ -109,6 +109,7 @@ Hubs live in `Hubs/`. Services send events after the save succeeded, through a s
 | Client | `OrderHub` | `/hubs/orders` | Customer | `OrderStatusUpdated` | `orderId`, `newStatus`, `estimatedTime` | `Clients.User(customerId)`, only the order's owner |
 | Admin | `AdminHub` | `/hubs/admin` | Any staff | `NewOrder` | `orderCard` (`OrderCardViewModel`) | `Clients.All` |
 | Admin | `AdminHub` | `/hubs/admin` | Any staff | `OrderUpdated` | `orderId`, `status`, `isPaid` | `Clients.All` |
+| Admin | `AdminHub` | `/hubs/admin` | Any staff | `PendingCountChanged` | `count` (orders still `Placed`) | `Clients.All` |
 
 **Client `OrderHub` (UNI-71)**
 
@@ -129,6 +130,8 @@ Hubs live in `Hubs/`. Services send events after the save succeeded, through a s
 
 - `[Authorize]` (any logged-in staff), mapped in `Program.cs` with `app.MapHub<AdminHub>(AdminHub.Path)`. SignalR is registered by `AddAdminSignalR()`, which `AddAdminServices()` calls. A request without a login gets `401`. Use the `AdminHub.NewOrderEvent` and `AdminHub.OrderUpdatedEvent` constants for the names.
 - Services send through `IAdminNotifier` only after `SaveChangesAsync` saved a change: `OrderService` sends `NewOrder` for a new order, `PaymentService` sends `OrderUpdated` when an order becomes paid, `OrderCancellationService` sends `OrderUpdated` when it cancels an order. A duplicate, ignored or refused message pushes nothing. A failed push is logged as a warning, like the Client.
+- `PendingCountChanged` (UNI-103) is sent after every save that changes how many orders are `Placed`: a new order, accept, reject and a customer cancel. Moving an accepted order forward doesn't send it.
+- "Today" on the dashboard is the restaurant's local day (`Restaurant:TimeZone` in `appsettings.json`, `Asia/Beirut`), turned into a UTC range and compared with `PlacedAt`.
 - `orderCard` is `OrderCardViewModel` in camelCase JSON, with `deliveryType` and `status` as text: `connection.on("NewOrder", card => ...)`, `connection.on("OrderUpdated", (orderId, status, isPaid) => ...)`.
 
 ## Authorization

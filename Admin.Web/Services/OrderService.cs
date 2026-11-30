@@ -159,6 +159,8 @@ public class OrderService(
         {
             logger.LogWarning(exception, "Order {OrderId} was saved but the NewOrder live update to staff could not be sent", order.Id);
         }
+
+        await NotifyPendingCountAsync(order.Id, ct);
     }
 
     private async Task<ServiceResult> ChangeStatusAsync(
@@ -221,7 +223,24 @@ public class OrderService(
                 order.Id, next);
         }
 
+        if (previous == OrderStatus.Placed)
+        {
+            await NotifyPendingCountAsync(order.Id, ct);
+        }
+
         return ServiceResult.Success();
+    }
+
+    private async Task NotifyPendingCountAsync(Guid orderId, CancellationToken ct)
+    {
+        try
+        {
+            await notifier.PendingCountChangedAsync(await orders.CountPendingAsync(ct), ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Order {OrderId} was saved but the PendingCountChanged live update to staff could not be sent", orderId);
+        }
     }
 
     private static string? CleanSearch(string? search)

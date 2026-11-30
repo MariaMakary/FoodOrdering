@@ -44,8 +44,8 @@ public class AccountControllerTests
         IActionResult result = _controller.Login("/Orders");
 
         RedirectToActionResult redirect = result.ShouldBeOfType<RedirectToActionResult>();
-        redirect.ActionName.ShouldBe(nameof(HomeController.Index));
-        redirect.ControllerName.ShouldBe("Home");
+        redirect.ActionName.ShouldBe(nameof(DashboardController.Index));
+        redirect.ControllerName.ShouldBe("Dashboard");
     }
 
     [Fact]
@@ -70,8 +70,8 @@ public class AccountControllerTests
         IActionResult result = await _controller.Login(model);
 
         RedirectToActionResult redirect = result.ShouldBeOfType<RedirectToActionResult>();
-        redirect.ActionName.ShouldBe(nameof(HomeController.Index));
-        redirect.ControllerName.ShouldBe("Home");
+        redirect.ActionName.ShouldBe(nameof(DashboardController.Index));
+        redirect.ControllerName.ShouldBe("Dashboard");
     }
 
     [Fact]

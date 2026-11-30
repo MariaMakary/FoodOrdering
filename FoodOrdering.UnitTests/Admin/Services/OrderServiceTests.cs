@@ -141,7 +141,7 @@ public class OrderServiceTests
             _orders.SaveChangesAsync(Arg.Any<CancellationToken>());
             _notifier.NewOrderAsync(Arg.Any<OrderCardViewModel>(), Arg.Any<CancellationToken>());
         });
-        OrderCardViewModel card = (OrderCardViewModel)_notifier.ReceivedCalls().Single().GetArguments()[0]!;
+        OrderCardViewModel card = (OrderCardViewModel)_notifier.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(IAdminNotifier.NewOrderAsync)).GetArguments()[0]!;
         card.Id.ShouldBe(message.OrderId);
         card.OrderNumber.ShouldBe("FO-1042");
         card.CustomerName.ShouldBe("Sara Haddad");
@@ -384,6 +384,73 @@ public class OrderServiceTests
         result.Error.ShouldBe(OrderErrors.ChangedBySomeoneElse);
         result.Error!.Message.ShouldBe("This order was just changed by someone else, please refresh.");
         await _notifier.DidNotReceiveWithAnyArgs().OrderUpdatedAsync(default, default, default, default);
+    }
+
+    [Fact]
+    public async Task CreateFromMessageAsync_ShouldSendTheNewPendingCount_AfterSavingANewOrder()
+    {
+        _orders.CountPendingAsync(Arg.Any<CancellationToken>()).Returns(4);
+
+        await _service.CreateFromMessageAsync(CreateMessage(PaymentMethod.Online));
+
+        await _notifier.Received(1).PendingCountChangedAsync(4, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CreateFromMessageAsync_ShouldNotSendThePendingCount_WhenTheOrderAlreadyExists()
+    {
+        OrderPlaced message = CreateMessage(PaymentMethod.Cash);
+        _orders.ExistsAsync(message.OrderId, Arg.Any<CancellationToken>()).Returns(true);
+
+        await _service.CreateFromMessageAsync(message);
+
+        await _notifier.DidNotReceiveWithAnyArgs().PendingCountChangedAsync(default, default);
+    }
+
+    [Fact]
+    public async Task AcceptAsync_ShouldSendTheNewPendingCount_AfterSaving()
+    {
+        Order order = GivenOrder(OrderStatus.Placed);
+        _orders.CountPendingAsync(Arg.Any<CancellationToken>()).Returns(1);
+
+        await _service.AcceptAsync(order.Id, 30, Guid.NewGuid());
+
+        Received.InOrder(() =>
+        {
+            _orders.TrySaveChangesAsync(Arg.Any<CancellationToken>());
+            _notifier.PendingCountChangedAsync(1, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
+    public async Task RejectAsync_ShouldSendTheNewPendingCount_AfterSaving()
+    {
+        Order order = GivenOrder(OrderStatus.Placed);
+
+        await _service.RejectAsync(order.Id, "Out of chicken", Guid.NewGuid());
+
+        await _notifier.Received(1).PendingCountChangedAsync(0, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task MoveToNextStatusAsync_ShouldNotSendThePendingCount_BecauseTheOrderWasNotPending()
+    {
+        Order order = GivenOrder(OrderStatus.Accepted);
+
+        await _service.MoveToNextStatusAsync(order.Id, Guid.NewGuid());
+
+        await _notifier.DidNotReceiveWithAnyArgs().PendingCountChangedAsync(default, default);
+    }
+
+    [Fact]
+    public async Task AcceptAsync_ShouldNotSendThePendingCount_WhenSomeoneElseChangedTheOrder()
+    {
+        Order order = GivenOrder(OrderStatus.Placed);
+        _orders.TrySaveChangesAsync(Arg.Any<CancellationToken>()).Returns(false);
+
+        await _service.AcceptAsync(order.Id, 30, Guid.NewGuid());
+
+        await _notifier.DidNotReceiveWithAnyArgs().PendingCountChangedAsync(default, default);
     }
 
     private Order GivenOrder(

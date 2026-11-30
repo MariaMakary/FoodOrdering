@@ -73,6 +73,21 @@ public class AdminHubNotifierTests
     }
 
     [Fact]
+    public async Task PendingCountChangedAsync_ShouldSendTheCountToEveryStaffBrowser()
+    {
+        var hub = Substitute.For<IHubContext<AdminHub>>();
+        var everyone = Substitute.For<IClientProxy>();
+        hub.Clients.All.Returns(everyone);
+
+        await new AdminHubNotifier(hub).PendingCountChangedAsync(3);
+
+        await everyone.Received(1).SendCoreAsync(
+            "PendingCountChanged",
+            Arg.Is<object?[]>(args => args.Length == 1 && Equals(args[0], 3)),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public void AddAdminSignalR_ShouldRegisterTheHubNotifier()
     {
         using ServiceProvider services = new ServiceCollection().AddLogging().AddAdminSignalR().BuildServiceProvider();

@@ -28,6 +28,9 @@ public class OrderRepository(AdminDbContext context) : IOrderRepository
             .OrderBy(o => o.PlacedAt)
             .ToListAsync(ct);
 
+    public Task<int> CountPendingAsync(CancellationToken ct = default) =>
+        context.Orders.CountAsync(o => o.Status == OrderStatus.Placed, ct);
+
     public Task<int> CountHistoryAsync(OrderHistoryFilter filter, CancellationToken ct = default) =>
         Filtered(filter).CountAsync(ct);
 

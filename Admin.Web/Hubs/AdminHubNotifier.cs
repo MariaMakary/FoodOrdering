@@ -11,4 +11,7 @@ public class AdminHubNotifier(IHubContext<AdminHub> hub) : IAdminNotifier
 
     public Task OrderUpdatedAsync(Guid orderId, OrderStatus status, bool isPaid, CancellationToken ct = default) =>
         hub.Clients.All.SendAsync(AdminHub.OrderUpdatedEvent, orderId, status, isPaid, ct);
+
+    public Task PendingCountChangedAsync(int count, CancellationToken ct = default) =>
+        hub.Clients.All.SendAsync(AdminHub.PendingCountChangedEvent, count, ct);
 }

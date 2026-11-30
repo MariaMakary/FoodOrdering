@@ -9,6 +9,7 @@ using Admin.Web.Repositories;
 using Admin.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shared.Messaging;
 
 namespace Admin.Web;
@@ -58,6 +59,10 @@ public static class ServiceExtensions
     {
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IDashboardRepository, DashboardRepository>();
+        services.AddScoped<IDashboardService, DashboardService>();
+        services.AddOptions<RestaurantOptions>().BindConfiguration(RestaurantOptions.SectionName);
+        services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IOrderCancellationService, OrderCancellationService>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
