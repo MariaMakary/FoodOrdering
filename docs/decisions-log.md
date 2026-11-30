@@ -247,3 +247,23 @@ Without it, "save then publish" has two ways to go wrong:
 ### Why it lives in `Shared.Persistence`
 
 Every part of the outbox uses EF Core (the table, `EfOutbox`, the dispatcher's query). Only the dispatcher touches messaging, through the `IMessagePublisher` interface. Following DEC-003, EF Core code both apps share goes in `Shared.Persistence`, which now references `Shared.Messaging` (Persistence → Messaging → Contracts, no cycle). `Shared.Messaging` stays free of EF Core.
+---
+
+## DEC-005: Dead letters are listed from the message log and requeued one by one (UNI-101)
+
+**Date:** 2026-11-30
+**Related tickets:** UNI-17 (dead-letter queues), UNI-19 (message log), UNI-102 (pages)
+**Code:** `Admin.Web/Messaging/DeadLetterService.cs`, `Admin.Web/Services/MessageLogService.cs`, `Admin.Web/Repositories/MessageLogRepository.cs`
+
+### Decision
+
+The Dead letters page lists `MessageLog` rows with `Direction = In` and `Status = Failed` for the Admin queues, not the messages inside the `.error` queues. RabbitMQ is only asked for the **number** waiting in each `.error` queue (`QueueDeclarePassiveAsync(...).MessageCount`) and to move one message back on Requeue.
+
+| Question | Answer |
+|---|---|
+| Why list from the database? | Reading a queue means taking messages out and putting them back. The log can be filtered and paged like any table, and it still works when RabbitMQ is down (the counts then show "?") |
+| When is a failed row no longer a dead letter? | When a newer `Requeued` row exists for the same `MessageId`. If the message fails again later, its new `Failed` row shows up again |
+| How does Requeue find the message? | It reads the `.error` queue with `BasicGetAsync` (no auto-ack) until the `MessageId` matches. The other messages it read are put back with `BasicNackAsync(requeue: true)` |
+| Where does the message go? | The default exchange (`""`) with routing key = the original queue (the error queue name without `.error`), on a channel with publisher confirms. It goes only to that queue, not through `food.events`, so the Client doesn't get a copy. RabbitMQ's `x-…` headers are dropped. The message is acked from the error queue only after the publish is confirmed |
+| What is logged? | A `MessageLog` row with `Status = Requeued`, `Direction = Out`, the original queue and payload. Its time is taken before the publish, so it is always older than the `Processed` row that follows |
+| What if the message is not there? | (For example another Admin requeued it already.) Nothing is published and the Admin sees "This message is no longer in its error queue" |

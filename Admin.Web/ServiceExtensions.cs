@@ -74,6 +74,9 @@ public static class ServiceExtensions
         services.AddScoped<IRatingRepository, RatingRepository>();
         services.AddScoped<IRatingService, RatingService>();
         services.AddScoped<IMessageLogWriter, MessageLogWriter>();
+        services.AddScoped<IMessageLogRepository, MessageLogRepository>();
+        services.AddScoped<IMessageLogService, MessageLogService>();
+        services.AddScoped<IDeadLetterQueue, DeadLetterService>();
 
         services.AddHostedService<OrderPlacedConsumer>();
         services.AddHostedService<PaymentCompletedConsumer>();
