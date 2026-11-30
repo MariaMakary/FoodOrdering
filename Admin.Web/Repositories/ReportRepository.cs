@@ -10,7 +10,8 @@ public class ReportRepository(AdminDbContext context) : IReportRepository
         context.Orders
             .AsNoTracking()
             .Where(o => o.PlacedAt >= fromUtc && o.PlacedAt < toUtc)
-            .Select(o => new ReportOrderRow(o.Id, o.PlacedAt, o.Status, o.PaymentStatus, o.Total))
+            .OrderBy(o => o.PlacedAt)
+            .Select(o => new ReportOrderRow(o.Id, o.OrderNumber, o.CustomerName, o.PlacedAt, o.Status, o.PaymentStatus, o.Total))
             .ToListAsync(ct);
 
     public async Task<List<DishQuantityRow>> GetTopDishesAsync(DateTime fromUtc, DateTime toUtc, int count, CancellationToken ct = default)

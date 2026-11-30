@@ -3,10 +3,13 @@ using Admin.Web.Data;
 using Admin.Web.Hubs;
 using Admin.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Infrastructure;
 using Shared.Messaging;
 using Shared.Persistence;
 using Shared.Persistence.Outbox;
 using Shared.Persistence.ProcessedMessages;
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 

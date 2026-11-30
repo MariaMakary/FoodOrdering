@@ -14,6 +14,36 @@ namespace FoodOrdering.UnitTests.Admin.Controllers;
 public class ReportsControllerTests
 {
     private readonly IReportService _reports = Substitute.For<IReportService>();
+    private readonly IReportExportService _exports = Substitute.For<IReportExportService>();
+
+    [Fact]
+    public async Task ExportExcel_ShouldReturnTheWorkbookAsADownload()
+    {
+        var from = new DateOnly(2026, 11, 1);
+        var to = new DateOnly(2026, 11, 30);
+        var file = new ExportFile([1, 2, 3], ReportExportService.ExcelContentType, "report-2026-11-01-to-2026-11-30.xlsx");
+        _exports.ExportExcelAsync(from, to, Arg.Any<CancellationToken>()).Returns(file);
+
+        IActionResult result = await new ReportsController(_reports, _exports).ExportExcel(from, to, CancellationToken.None);
+
+        FileContentResult download = result.ShouldBeOfType<FileContentResult>();
+        download.FileContents.ShouldBe(file.Content);
+        download.ContentType.ShouldBe(ReportExportService.ExcelContentType);
+        download.FileDownloadName.ShouldBe("report-2026-11-01-to-2026-11-30.xlsx");
+    }
+
+    [Fact]
+    public async Task ExportPdf_ShouldReturnThePdfAsADownload()
+    {
+        var file = new ExportFile([1], ReportExportService.PdfContentType, "report-2026-11-01-to-2026-11-30.pdf");
+        _exports.ExportPdfAsync(null, null, Arg.Any<CancellationToken>()).Returns(file);
+
+        IActionResult result = await new ReportsController(_reports, _exports).ExportPdf(null, null, CancellationToken.None);
+
+        FileContentResult download = result.ShouldBeOfType<FileContentResult>();
+        download.ContentType.ShouldBe("application/pdf");
+        download.FileDownloadName.ShouldBe("report-2026-11-01-to-2026-11-30.pdf");
+    }
 
     [Fact]
     public void ReportsController_ShouldOnlyLetAdminsAndManagersIn()
@@ -35,7 +65,7 @@ public class ReportsControllerTests
             OrdersPerDay = new ChartSeriesDto<int> { Labels = ["2026-11-01", "2026-11-02"], Values = [1, 2] }
         });
 
-        IActionResult result = await new ReportsController(_reports).Data(from, to, CancellationToken.None);
+        IActionResult result = await new ReportsController(_reports, _exports).Data(from, to, CancellationToken.None);
 
         object? value = result.ShouldBeOfType<JsonResult>().Value;
         string json = JsonSerializer.Serialize(value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
