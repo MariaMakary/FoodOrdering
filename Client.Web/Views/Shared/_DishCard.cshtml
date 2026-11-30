@@ -1,0 +1,30 @@
+@model Client.Web.Models.ViewModels.DishCardViewModel
+@using System.Globalization
+
+<article class="card dish-card h-100 @(Model.IsAvailable ? "" : "dish-card--sold-out")">
+    <div class="dish-card__photo">
+        @if (Model.PhotoUrl is not null)
+        {
+            <img src="@Model.PhotoUrl" alt="@Model.Name" loading="lazy" />
+        }
+        else
+        {
+            <span class="dish-card__placeholder" aria-hidden="true">@Model.Name[..1]</span>
+        }
+        <span class="price-sticker">$@Model.Price.ToString("0.00", CultureInfo.InvariantCulture)</span>
+        @if (!Model.IsAvailable)
+        {
+            <span class="dish-card__sold-out">Sold out</span>
+        }
+    </div>
+    <div class="card-body d-flex flex-column gap-1">
+        <span class="dish-card__category">@Model.CategoryName</span>
+        <h3 class="dish-card__title h5 mb-0">
+            <a class="stretched-link" asp-controller="Menu" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a>
+        </h3>
+        @if (Model.IsVegetarian)
+        {
+            <span class="badge veg-badge align-self-start mt-1">Vegetarian</span>
+        }
+    </div>
+</article>
