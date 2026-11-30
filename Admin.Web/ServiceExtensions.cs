@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using Admin.Web.Data;
+using Admin.Web.Hubs;
 using Admin.Web.Messaging;
 using Admin.Web.Messaging.Consumers;
 using Admin.Web.Models.Identity;
@@ -68,6 +70,18 @@ public static class ServiceExtensions
         services.AddHostedService<PaymentCompletedConsumer>();
         services.AddHostedService<OrderCancelledConsumer>();
         services.AddHostedService<DishRatedConsumer>();
+
+        services.AddAdminSignalR();
+
+        return services;
+    }
+
+    public static IServiceCollection AddAdminSignalR(this IServiceCollection services)
+    {
+        services.AddSignalR()
+            .AddJsonProtocol(options =>
+                options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+        services.AddSingleton<IAdminNotifier, AdminHubNotifier>();
 
         return services;
     }

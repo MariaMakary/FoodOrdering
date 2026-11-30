@@ -11,6 +11,7 @@ public interface IOrderRepository
 
     Task<OrderStatusHistory?> GetLatestStatusChangeAsync(Guid orderId, OrderStatus status, CancellationToken ct = default);
 
+    Task<List<Order>> GetActiveAsync(IReadOnlyCollection<OrderStatus> activeStatuses, CancellationToken ct = default);
     void Add(Order order);
 
     void AddHistory(OrderStatusHistory history);

@@ -124,6 +124,12 @@ Hubs live in `Hubs/`. Services send events after the save succeeded, through a s
 | `newStatus` | string (`OrderStatus` name) | `"Accepted"` | Never a number |
 | `estimatedTime` | string (UTC ISO 8601) or `null` | `"2026-11-24T13:15:00Z"` | The order's saved ETA, kept from an earlier change when the message has none |
 
+**Admin `AdminHub` (UNI-87)**
+
+- `[Authorize]` (any logged-in staff), mapped in `Program.cs` with `app.MapHub<AdminHub>(AdminHub.Path)`. SignalR is registered by `AddAdminSignalR()`, which `AddAdminServices()` calls. A request without a login gets `401`. Use the `AdminHub.NewOrderEvent` and `AdminHub.OrderUpdatedEvent` constants for the names.
+- Services send through `IAdminNotifier` only after `SaveChangesAsync` saved a change: `OrderService` sends `NewOrder` for a new order, `PaymentService` sends `OrderUpdated` when an order becomes paid, `OrderCancellationService` sends `OrderUpdated` when it cancels an order. A duplicate, ignored or refused message pushes nothing. A failed push is logged as a warning, like the Client.
+- `orderCard` is `OrderCardViewModel` in camelCase JSON, with `deliveryType` and `status` as text: `connection.on("NewOrder", card => ...)`, `connection.on("OrderUpdated", (orderId, status, isPaid) => ...)`.
+
 ## Authorization
 
 Both apps use ASP.NET Core Identity with cookies (no JWT).

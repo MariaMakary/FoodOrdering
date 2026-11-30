@@ -1,4 +1,6 @@
+using Admin.Web.Hubs;
 using Admin.Web.Models.Entities;
+using Admin.Web.Models.ViewModels;
 using Admin.Web.Repositories;
 using Admin.Web.Services;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -12,11 +14,12 @@ namespace FoodOrdering.UnitTests.Admin.Services;
 public class OrderServiceTests
 {
     private readonly IOrderRepository _orders = Substitute.For<IOrderRepository>();
+    private readonly IAdminNotifier _notifier = Substitute.For<IAdminNotifier>();
     private readonly OrderService _service;
 
     public OrderServiceTests()
     {
-        _service = new OrderService(_orders, NullLogger<OrderService>.Instance);
+        _service = new OrderService(_orders, _notifier, NullLogger<OrderService>.Instance);
     }
 
     [Fact]
@@ -122,5 +125,64 @@ public class OrderServiceTests
             Total = 24.00m,
             PlacedAt = new DateTime(2026, 11, 24, 12, 30, 0, DateTimeKind.Utc)
         };
+    }
+
+    [Fact]
+    public async Task CreateFromMessageAsync_ShouldSendTheNewOrderCardToStaffAfterSaving()
+    {
+        OrderPlaced message = CreateMessage(PaymentMethod.Online);
+
+        await _service.CreateFromMessageAsync(message);
+
+        Received.InOrder(() =>
+        {
+            _orders.SaveChangesAsync(Arg.Any<CancellationToken>());
+            _notifier.NewOrderAsync(Arg.Any<OrderCardViewModel>(), Arg.Any<CancellationToken>());
+        });
+        OrderCardViewModel card = (OrderCardViewModel)_notifier.ReceivedCalls().Single().GetArguments()[0]!;
+        card.Id.ShouldBe(message.OrderId);
+        card.OrderNumber.ShouldBe("FO-1042");
+        card.CustomerName.ShouldBe("Sara Haddad");
+        card.ItemsSummary.ShouldBe("2× Chicken Burger");
+        card.Status.ShouldBe(OrderStatus.Placed);
+        card.IsPaid.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task CreateFromMessageAsync_ShouldNotSendANewOrder_WhenTheOrderAlreadyExists()
+    {
+        OrderPlaced message = CreateMessage(PaymentMethod.Cash);
+        _orders.ExistsAsync(message.OrderId, Arg.Any<CancellationToken>()).Returns(true);
+
+        await _service.CreateFromMessageAsync(message);
+
+        await _notifier.DidNotReceiveWithAnyArgs().NewOrderAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task CreateFromMessageAsync_ShouldStillSucceed_WhenTheLiveUpdateFails()
+    {
+        _notifier.NewOrderAsync(Arg.Any<OrderCardViewModel>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("hub down")));
+
+        await Should.NotThrowAsync(() => _service.CreateFromMessageAsync(CreateMessage(PaymentMethod.Online)));
+
+        await _orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetActiveOrdersAsync_ShouldReturnOneColumnPerActiveStatusWithItsOrders()
+    {
+        var placed = new Order { Id = Guid.NewGuid(), OrderNumber = "FO-1", Status = OrderStatus.Placed };
+        var ready = new Order { Id = Guid.NewGuid(), OrderNumber = "FO-2", Status = OrderStatus.Ready, PaymentStatus = PaymentStatus.Paid };
+        _orders.GetActiveAsync(Arg.Any<IReadOnlyCollection<OrderStatus>>(), Arg.Any<CancellationToken>()).Returns([placed, ready]);
+
+        OrderBoardViewModel board = await _service.GetActiveOrdersAsync();
+
+        board.Columns.Select(c => c.Status).ShouldBe(
+            [OrderStatus.Placed, OrderStatus.Accepted, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.OutForDelivery]);
+        board.Columns.Single(c => c.Status == OrderStatus.Placed).Orders.ShouldHaveSingleItem().OrderNumber.ShouldBe("FO-1");
+        board.Columns.Single(c => c.Status == OrderStatus.Ready).Orders.ShouldHaveSingleItem().IsPaid.ShouldBeTrue();
+        board.Columns.Single(c => c.Status == OrderStatus.OutForDelivery).Title.ShouldBe("Out for delivery");
     }
 }

@@ -1,3 +1,4 @@
+using Admin.Web.Hubs;
 using Admin.Web.Models.Entities;
 using Admin.Web.Repositories;
 using Admin.Web.Services;
@@ -14,11 +15,12 @@ public class PaymentServiceTests
     private static readonly DateTime PaidAt = new(2026, 11, 24, 12, 30, 18, DateTimeKind.Utc);
 
     private readonly IPaymentRepository _payments = Substitute.For<IPaymentRepository>();
+    private readonly IAdminNotifier _notifier = Substitute.For<IAdminNotifier>();
     private readonly PaymentService _service;
 
     public PaymentServiceTests()
     {
-        _service = new PaymentService(_payments, NullLogger<PaymentService>.Instance);
+        _service = new PaymentService(_payments, _notifier, NullLogger<PaymentService>.Instance);
     }
 
     [Fact]
@@ -134,4 +136,30 @@ public class PaymentServiceTests
         Method = PaymentMethod.Online,
         PaidAt = PaidAt
     };
+
+    [Fact]
+    public async Task RecordPaymentAsync_ShouldTellStaffTheOrderIsPaidAfterSaving()
+    {
+        Order order = GivenOrder();
+
+        await _service.RecordPaymentAsync(Message(order.Id, 27.00m));
+
+        Received.InOrder(() =>
+        {
+            _payments.SaveChangesAsync(Arg.Any<CancellationToken>());
+            _notifier.OrderUpdatedAsync(order.Id, OrderStatus.Placed, true, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
+    public async Task RecordPaymentAsync_ShouldNotTellStaff_WhenThePaymentIsAlreadySaved()
+    {
+        Order order = GivenOrder();
+        PaymentCompleted message = Message(order.Id, 27.00m);
+        order.Payment = new Payment { Id = message.PaymentId, OrderId = order.Id, Amount = 27.00m };
+
+        await _service.RecordPaymentAsync(message);
+
+        await _notifier.DidNotReceiveWithAnyArgs().OrderUpdatedAsync(default, default, default, default);
+    }
 }
