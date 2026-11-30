@@ -14,6 +14,51 @@ public class OrderService(
     IAdminNotifier notifier,
     ILogger<OrderService> logger) : IOrderService
 {
+    public async Task<OrderHistoryViewModel> GetHistoryAsync(
+        OrderStatus? status,
+        DateOnly? from,
+        DateOnly? to,
+        string? search,
+        int page,
+        CancellationToken ct = default)
+    {
+        string? cleanSearch = CleanSearch(search);
+        var filter = new OrderHistoryFilter(
+            status,
+            from?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            to?.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            cleanSearch);
+
+        int totalCount = await orders.CountHistoryAsync(filter, ct);
+        int totalPages = (int)Math.Ceiling(totalCount / (double)OrderHistoryViewModel.PageSize);
+        int currentPage = Math.Clamp(page, 1, Math.Max(totalPages, 1));
+        List<Order> rows = totalCount == 0
+            ? []
+            : await orders.GetHistoryPageAsync(
+                filter,
+                (currentPage - 1) * OrderHistoryViewModel.PageSize,
+                OrderHistoryViewModel.PageSize,
+                ct);
+
+        return new OrderHistoryViewModel
+        {
+            Status = status,
+            From = from,
+            To = to,
+            Search = cleanSearch,
+            Page = currentPage,
+            TotalPages = totalPages,
+            TotalCount = totalCount,
+            Rows = rows.Select(OrderDetailsMapping.ToRow).ToList()
+        };
+    }
+
+    public async Task<AdminOrderDetailsViewModel?> GetDetailsAsync(Guid orderId, CancellationToken ct = default)
+    {
+        Order? order = await orders.GetDetailsAsync(orderId, ct);
+        return order is null ? null : OrderDetailsMapping.ToDetails(order);
+    }
+
     public async Task<ServiceResult> AcceptAsync(Guid orderId, int estimatedMinutes, Guid staffUserId, CancellationToken ct = default)
     {
         if (estimatedMinutes is < OrderErrors.MinEstimatedMinutes or > OrderErrors.MaxEstimatedMinutes)
@@ -177,6 +222,19 @@ public class OrderService(
         }
 
         return ServiceResult.Success();
+    }
+
+    private static string? CleanSearch(string? search)
+    {
+        if (string.IsNullOrWhiteSpace(search))
+        {
+            return null;
+        }
+
+        string trimmed = search.Trim();
+        return trimmed.Length <= OrderHistoryViewModel.SearchMaxLength
+            ? trimmed
+            : trimmed[..OrderHistoryViewModel.SearchMaxLength];
     }
 
     private static ServiceError? CheckStillOpen(Order? order)

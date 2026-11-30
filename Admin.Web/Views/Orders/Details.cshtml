@@ -1,0 +1,92 @@
+@using System.Globalization
+@using Admin.Web.Services
+@model Admin.Web.Models.ViewModels.AdminOrderDetailsViewModel
+@{
+    ViewData["Title"] = Model.OrderNumber;
+    string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
+    string Time(DateTime value) => value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Order @Model.OrderNumber</h1>
+    <span class="badge text-bg-secondary fs-6">@OrderCards.TitleOf(Model.Status)</span>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h2 class="h5">Items</h2>
+        <table class="table align-middle">
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td style="width: 3rem">@item.Quantity×</td>
+                        <td>
+                            @item.Name <span class="text-muted small">(@Money(item.UnitPrice))</span>
+                            @if (item.Extras.Count > 0)
+                            {
+                                <div class="small text-muted">@string.Join(", ", item.Extras.Select(e => $"{e.Name} +{Money(e.Price)}"))</div>
+                            }
+                        </td>
+                        <td class="text-end">@Money(item.LineTotal)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr><th colspan="2">Total</th><th class="text-end">@Money(Model.Total)</th></tr>
+            </tfoot>
+        </table>
+
+        <h2 class="h5 mt-4">Status history</h2>
+        <ol class="list-group list-group-numbered">
+            @foreach (var change in Model.StatusHistory)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-start">
+                    <div class="ms-2 me-auto">
+                        <div class="fw-semibold">@OrderCards.TitleOf(change.Status)</div>
+                        <span class="small text-muted">by @change.ChangedBy</span>
+                        @if (change.Note is not null)
+                        {
+                            <div class="small">@change.Note</div>
+                        }
+                    </div>
+                    <span class="small text-muted">@Time(change.ChangedAt)</span>
+                </li>
+            }
+        </ol>
+    </div>
+
+    <div class="col-lg-5">
+        <h2 class="h5">Customer</h2>
+        <dl class="row">
+            <dt class="col-sm-4">Name</dt><dd class="col-sm-8">@Model.CustomerName</dd>
+            <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">@Model.CustomerPhone</dd>
+            <dt class="col-sm-4">@Model.DeliveryType</dt><dd class="col-sm-8">@(Model.Address ?? "Collect at the counter")</dd>
+            @if (Model.Notes is not null)
+            {
+                <dt class="col-sm-4">Notes</dt><dd class="col-sm-8">@Model.Notes</dd>
+            }
+        </dl>
+
+        <h2 class="h5">Payment</h2>
+        <dl class="row">
+            <dt class="col-sm-4">Method</dt><dd class="col-sm-8">@Model.PaymentMethod</dd>
+            <dt class="col-sm-4">Status</dt><dd class="col-sm-8">@Model.PaymentStatus</dd>
+            @if (Model.PaidAmount is not null)
+            {
+                <dt class="col-sm-4">Paid</dt><dd class="col-sm-8">@Money(Model.PaidAmount.Value) at @Time(Model.PaidAt!.Value)</dd>
+            }
+        </dl>
+
+        <h2 class="h5">Times</h2>
+        <dl class="row">
+            <dt class="col-sm-4">Placed</dt><dd class="col-sm-8">@Time(Model.PlacedAt)</dd>
+            @if (Model.EstimatedDeliveryTime is not null)
+            {
+                <dt class="col-sm-4">Estimated</dt><dd class="col-sm-8">@Time(Model.EstimatedDeliveryTime.Value)</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<a class="btn btn-link px-0 mt-3" asp-action="Index">Back to order history</a>
