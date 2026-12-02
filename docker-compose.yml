@@ -6,15 +6,15 @@ services:
     container_name: foodordering-client-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       POSTGRES_DB: foodordering_client
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - client-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d foodordering_client"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d foodordering_client"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -24,15 +24,15 @@ services:
     container_name: foodordering-admin-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       POSTGRES_DB: foodordering_admin
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
       - admin-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d foodordering_admin"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d foodordering_admin"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -43,8 +43,8 @@ services:
     hostname: rabbitmq
     restart: unless-stopped
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?}
     ports:
       - "127.0.0.1:5672:5672"
       - "127.0.0.1:15672:15672"
@@ -56,7 +56,64 @@ services:
       timeout: 10s
       retries: 10
 
+  client-web:
+    build:
+      context: .
+      dockerfile: Client.Web/Dockerfile
+    image: foodordering-client-web
+    container_name: foodordering-client-web
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__ClientDb: "Host=client-postgres;Port=5432;Database=foodordering_client;Username=${POSTGRES_USER:?};Password=${POSTGRES_PASSWORD:?}"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__Username: ${RABBITMQ_USER:?}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?}
+      Stripe__SecretKey: ${STRIPE__SECRETKEY:-}
+      Stripe__PublishableKey: ${STRIPE__PUBLISHABLEKEY:-}
+      Stripe__WebhookSecret: ${STRIPE__WEBHOOKSECRET:-}
+      Ai__ApiKey: ${AI__APIKEY:-}
+    ports:
+      - "127.0.0.1:5001:8080"
+    volumes:
+      - client-web-keys:/home/app/.aspnet/DataProtection-Keys
+    depends_on:
+      client-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  admin-web:
+    build:
+      context: .
+      dockerfile: Admin.Web/Dockerfile
+    image: foodordering-admin-web
+    container_name: foodordering-admin-web
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__AdminDb: "Host=admin-postgres;Port=5432;Database=foodordering_admin;Username=${POSTGRES_USER:?};Password=${POSTGRES_PASSWORD:?}"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__Username: ${RABBITMQ_USER:?}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?}
+      Ai__ApiKey: ${AI__APIKEY:-}
+    ports:
+      - "127.0.0.1:5002:8080"
+    volumes:
+      - admin-web-keys:/home/app/.aspnet/DataProtection-Keys
+    depends_on:
+      admin-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
 volumes:
   client-postgres-data:
   admin-postgres-data:
   rabbitmq-data:
+  client-web-keys:
+  admin-web-keys:
