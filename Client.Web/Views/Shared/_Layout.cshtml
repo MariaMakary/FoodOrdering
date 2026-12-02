@@ -33,6 +33,7 @@
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <div class="d-flex flex-wrap align-items-center gap-2">
+                            @await Component.InvokeAsync("CartCount")
                             <span class="navbar-text text-dark">Hi, @User.Identity.Name</span>
                             <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
                                 <button type="submit" class="btn btn-sm btn-outline-secondary">Log out</button>
