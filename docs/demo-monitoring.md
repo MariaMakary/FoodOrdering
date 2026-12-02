@@ -40,7 +40,7 @@ Stopping a PostgreSQL container (`docker compose stop client-postgres`) does the
 
 ## RabbitMQ Management UI
 
-Open http://localhost:15672 and log in with `guest` / `guest`.
+Open http://localhost:15672 and log in with your RabbitMQ username and password, the `RabbitMq` values in your `appsettings.Development.json`.
 
 | What to show | Where |
 |---|---|
@@ -49,7 +49,7 @@ Open http://localhost:15672 and log in with `guest` / `guest`.
 | How many messages wait in each queue | **Queues and Streams** tab (called **Queues** in older versions). `Ready` = waiting, `Unacked` = being handled now. |
 | Message rates | Click a queue, for example `admin.order-placed`. The **Message rates** chart shows publish, deliver and ack per second. |
 | The content of a message | Same queue page → **Get messages** at the bottom. Choose **Ack mode: Nack message requeue true** so the message stays in the queue, then **Get Message(s)**. |
-| Failed messages | The `.error` queues (UNI-17), one per queue, for example `admin.order-placed.error`. A message lands there after 5 failed tries. Use **Get messages** to show why it failed. |
+| Failed messages | The `.error` queues (UNI-17), one per queue, for example `admin.order-placed.error`. A message lands there after 5 failed tries. Use **Get messages** to show why it failed. Admin also lists them at **Messages → Dead letters** (`/Messages/DeadLetters`), where an Admin can requeue one. |
 
 ### Show queues filling while an app is stopped
 

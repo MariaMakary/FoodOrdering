@@ -1,4 +1,8 @@
 using Client.Web.Data;
+using Client.Web.Messaging;
+using Client.Web.Models.Entities;
+using Client.Web.Models.Enums;
+using Shared.Contracts.Messaging;
 using FoodOrdering.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,6 +56,42 @@ public class OutboxDispatcherTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task DispatchPendingAsync_ShouldSaveAPublishedOutRow_WhenTheRowIsSent()
+    {
+        string connectionString = await postgres.CreateMigratedDatabaseAsync<ClientDbContext>();
+        OrderCancelled message = NewMessage(DateTime.UtcNow);
+        await SaveAsync(connectionString, message);
+
+        await NewDispatcher(connectionString).DispatchPendingAsync();
+
+        MessageLog log = (await LoadLogsAsync(connectionString)).ShouldHaveSingleItem();
+        log.MessageId.ShouldBe(message.MessageId);
+        log.Type.ShouldBe(nameof(OrderCancelled));
+        log.Direction.ShouldBe(MessageDirection.Out);
+        log.Status.ShouldBe(MessageLogStatus.Published);
+        log.Queue.ShouldBe(QueueNames.AdminOrderCancelled);
+        log.Payload.ShouldContain(message.OrderId.ToString());
+        log.Error.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task DispatchPendingAsync_ShouldSaveAFailedOutRowWithTheError_WhenPublishFails()
+    {
+        string connectionString = await postgres.CreateMigratedDatabaseAsync<ClientDbContext>();
+        OrderCancelled message = NewMessage(DateTime.UtcNow);
+        await SaveAsync(connectionString, message);
+        _publisher.PublishAsync(Arg.Any<MessageBase>(), Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("RabbitMQ is down"));
+
+        await NewDispatcher(connectionString).DispatchPendingAsync();
+
+        MessageLog log = (await LoadLogsAsync(connectionString)).ShouldHaveSingleItem();
+        log.MessageId.ShouldBe(message.MessageId);
+        log.Direction.ShouldBe(MessageDirection.Out);
+        log.Status.ShouldBe(MessageLogStatus.Failed);
+        log.Error.ShouldBe("RabbitMQ is down");
+    }
+
+    [Fact]
     public async Task DispatchPendingAsync_ShouldStopAtTheFirstFailure_SoLaterRowsKeepTheirOrder()
     {
         string connectionString = await postgres.CreateMigratedDatabaseAsync<ClientDbContext>();
@@ -100,6 +140,7 @@ public class OutboxDispatcherTests(PostgresFixture postgres)
     {
         ServiceProvider services = new ServiceCollection()
             .AddDbContext<ClientDbContext>(options => options.UseNpgsql(connectionString))
+            .AddScoped<IMessageLogWriter, MessageLogWriter>()
             .AddSingleton(_publisher)
             .BuildServiceProvider();
 
@@ -118,6 +159,12 @@ public class OutboxDispatcherTests(PostgresFixture postgres)
             outbox.Add(message);
         }
         await context.SaveChangesAsync();
+    }
+
+    private async Task<List<MessageLog>> LoadLogsAsync(string connectionString)
+    {
+        await using ClientDbContext context = postgres.NewDbContext<ClientDbContext>(connectionString);
+        return await context.MessageLogs.ToListAsync();
     }
 
     private async Task<OutboxMessage> LoadAsync(string connectionString, Guid messageId)

@@ -1,0 +1,82 @@
+@using System.Globalization
+@using Admin.Web.Hubs
+@using Admin.Web.Services
+@model Admin.Web.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+    <h1 class="h3 mb-0">Dashboard</h1>
+    <span class="text-muted">@Model.Today.ToString("dddd d MMMM yyyy", CultureInfo.InvariantCulture) · signed in as @Model.UserRole</span>
+</div>
+
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+    <div class="col">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Today's orders</div>
+            <div class="fs-2 fw-bold">@Model.TodayOrders</div>
+        </div></div>
+    </div>
+    <div class="col">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Today's revenue</div>
+            <div class="fs-2 fw-bold">$@Model.TodayRevenue.ToString("0.00", CultureInfo.InvariantCulture)</div>
+        </div></div>
+    </div>
+    <div class="col">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Waiting to be accepted</div>
+            <div class="fs-2 fw-bold" id="pending-count" aria-live="polite">@Model.PendingOrders</div>
+        </div></div>
+    </div>
+    <div class="col">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Average rating</div>
+            <div class="fs-2 fw-bold">@(Model.AverageRating?.ToString("0.0", CultureInfo.InvariantCulture) ?? "-")</div>
+        </div></div>
+    </div>
+</div>
+
+<h2 class="h5">Latest orders</h2>
+@if (Model.LatestOrders.Count == 0)
+{
+    <p class="text-muted">No orders yet.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <tbody>
+            @foreach (var order in Model.LatestOrders)
+            {
+                <tr>
+                    <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id">@order.OrderNumber</a></td>
+                    <td>@order.CustomerName</td>
+                    <td>@OrderCards.TitleOf(order.Status)</td>
+                    <td class="text-end">$@order.Total.ToString("0.00", CultureInfo.InvariantCulture)</td>
+                    <td class="text-muted small">@order.PlacedAt.ToString("HH:mm", CultureInfo.InvariantCulture) UTC</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script>
+        (() => {
+            const pending = document.getElementById("pending-count");
+            const connection = new signalR.HubConnectionBuilder()
+                .withUrl("@AdminHub.Path")
+                .withAutomaticReconnect()
+                .build();
+
+            connection.on("@AdminHub.PendingCountChangedEvent", count => {
+                console.log("@AdminHub.PendingCountChangedEvent", count);
+                pending.textContent = count;
+            });
+
+            connection.start().catch(error => console.error(error));
+        })();
+    </script>
+}

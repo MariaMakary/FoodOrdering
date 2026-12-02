@@ -1,11 +1,13 @@
 using System.Text.Json.Serialization;
 using Client.Web.Data;
 using Client.Web.Hubs;
+using Client.Web.Messaging;
 using Client.Web.Messaging.Consumers;
 using Client.Web.Models.Identity;
 using Client.Web.Repositories;
 using Client.Web.Services;
 using Microsoft.AspNetCore.Identity;
+using Shared.Messaging;
 
 namespace Client.Web;
 
@@ -54,6 +56,7 @@ public static class ServiceExtensions
         services.AddScoped<IOrderStatusService, OrderStatusService>();
         services.AddScoped<IMenuSyncRepository, MenuSyncRepository>();
         services.AddScoped<IMenuSyncService, MenuSyncService>();
+        services.AddScoped<IMessageLogWriter, MessageLogWriter>();
 
         services.AddClientSignalR();
 

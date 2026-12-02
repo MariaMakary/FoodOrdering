@@ -1,0 +1,93 @@
+@using System.Globalization
+@using Admin.Web.Models.Enums
+@model Admin.Web.Models.ViewModels.MessageLogViewModel
+@{
+    ViewData["Title"] = "Message log";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Message log</h1>
+    <a class="btn btn-outline-danger" asp-action="DeadLetters">Dead letters</a>
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
+    <div class="col-sm-4">
+        <label for="type" class="form-label small">Type</label>
+        <select id="type" name="type" class="form-select">
+            <option value="">All types</option>
+            @foreach (string type in Model.Types)
+            {
+                <option value="@type" selected="@(Model.Type == type)">@type</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-3">
+        <label for="direction" class="form-label small">Direction</label>
+        <select id="direction" name="direction" class="form-select">
+            <option value="">In and out</option>
+            @foreach (MessageDirection direction in Enum.GetValues<MessageDirection>())
+            {
+                <option value="@direction" selected="@(Model.Direction == direction)">@direction</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-3">
+        <label for="status" class="form-label small">Status</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">Any status</option>
+            @foreach (MessageLogStatus status in Enum.GetValues<MessageLogStatus>())
+            {
+                <option value="@status" selected="@(Model.Status == status)">@status</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+    </div>
+</form>
+
+<p class="text-muted small">@Model.TotalCount messages · times are UTC</p>
+
+@if (Model.Rows.Count == 0)
+{
+    <p class="text-muted">No messages match these filters.</p>
+}
+else
+{
+    <div class="list-group mb-3">
+        @foreach (var row in Model.Rows)
+        {
+            <details class="list-group-item">
+                <summary class="d-flex flex-wrap gap-2 align-items-center">
+                    <span class="badge @(row.Status == MessageLogStatus.Failed ? "text-bg-danger" : "text-bg-secondary")">@row.Status</span>
+                    <span class="badge text-bg-light border">@row.Direction</span>
+                    <strong>@row.Type</strong>
+                    <span class="text-muted small">@row.Queue</span>
+                    <span class="ms-auto text-muted small">@row.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)</span>
+                </summary>
+                <div class="small mt-2">Message id: <code>@row.MessageId</code></div>
+                @if (row.Error is not null)
+                {
+                    <div class="small text-danger mt-1">@row.Error</div>
+                }
+                <pre class="small bg-light p-2 mt-2 mb-0 text-wrap">@row.Payload</pre>
+            </details>
+        }
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Pages">
+            <ul class="pagination">
+                @for (int p = 1; p <= Model.TotalPages; p++)
+                {
+                    <li class="page-item @(p == Model.Page ? "active" : "")">
+                        <a class="page-link" aria-current="@(p == Model.Page ? "page" : null)"
+                           asp-action="Index" asp-route-type="@Model.Type" asp-route-direction="@Model.Direction"
+                           asp-route-status="@Model.Status" asp-route-page="@p">@p</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}

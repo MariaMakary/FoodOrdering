@@ -1,0 +1,14 @@
+@model Admin.Web.Models.ViewModels.CategoryViewModel
+@{
+    ViewData["Title"] = "Delete category";
+}
+
+<h1 class="h3 mb-3">Delete "@Model.Name"?</h1>
+@if (Model.DishCount > 0)
+{
+    <div class="alert alert-warning">This category still has @Model.DishCount dishes. Move or delete them first.</div>
+}
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Delete</button>
+    <a class="btn btn-link" asp-action="Index">Cancel</a>
+</form>

@@ -1,0 +1,72 @@
+@using System.Globalization
+@model Admin.Web.Models.ViewModels.RatingsListViewModel
+@{
+    ViewData["Title"] = "Ratings";
+}
+
+<h1 class="h3 mb-3">Ratings</h1>
+
+<form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
+    <div class="col-sm-5">
+        <label for="dishId" class="form-label small">Dish</label>
+        <select id="dishId" name="dishId" class="form-select" asp-items="Model.Dishes">
+            <option value="">All dishes</option>
+        </select>
+    </div>
+    <div class="col-sm-3">
+        <label for="stars" class="form-label small">Stars</label>
+        <select id="stars" name="stars" class="form-select">
+            <option value="">Any</option>
+            @for (int s = 5; s >= 1; s--)
+            {
+                <option value="@s" selected="@(Model.Stars == s)">@s ★</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Clear</a>
+    </div>
+</form>
+
+<p class="text-muted small">@Model.TotalCount ratings · times are UTC</p>
+
+@if (Model.Rows.Count == 0)
+{
+    <p class="text-muted">No ratings yet.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead>
+            <tr><th>Dish</th><th>Stars</th><th>Comment</th><th>Customer</th><th>Rated</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <td><a asp-action="Dish" asp-route-dishId="@row.DishId">@row.DishName</a></td>
+                    <td class="text-nowrap" aria-label="@row.Stars out of 5 stars">@(new string('★', row.Stars))<span class="text-muted">@(new string('☆', 5 - row.Stars))</span></td>
+                    <td>@(row.Comment ?? "-")</td>
+                    <td>@row.CustomerName</td>
+                    <td class="text-nowrap">@row.RatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Pages">
+            <ul class="pagination">
+                @for (int p = 1; p <= Model.TotalPages; p++)
+                {
+                    <li class="page-item @(p == Model.Page ? "active" : "")">
+                        <a class="page-link" aria-current="@(p == Model.Page ? "page" : null)"
+                           asp-action="Index" asp-route-dishId="@Model.DishId" asp-route-stars="@Model.Stars" asp-route-page="@p">@p</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}

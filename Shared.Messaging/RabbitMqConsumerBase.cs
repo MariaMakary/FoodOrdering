@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -46,23 +47,26 @@ public abstract class RabbitMqConsumerBase<TMessage>(
 
     internal async Task OnReceivedAsync(IChannel channel, BasicDeliverEventArgs delivery, CancellationToken stoppingToken)
     {
-        string? messageId = delivery.BasicProperties.MessageId;
+        string messageType = typeof(TMessage).Name;
+        string payload = Encoding.UTF8.GetString(delivery.Body.Span);
+        Guid messageId = Guid.TryParse(delivery.BasicProperties.MessageId, out Guid propertyId) ? propertyId : Guid.Empty;
         try
         {
-            TMessage message = JsonSerializer.Deserialize<TMessage>(delivery.Body.Span, JsonOptions.Default)
+            TMessage message = JsonSerializer.Deserialize<TMessage>(payload, JsonOptions.Default)
                 ?? throw new JsonException("The message body is empty.");
-            messageId = message.MessageId.ToString();
+            messageId = message.MessageId;
 
-            bool handled;
-            await using (AsyncServiceScope scope = scopeFactory.CreateAsyncScope())
+            bool consumed = await HandleWithRetriesAsync(message, payload, stoppingToken);
+
+            if (!consumed)
             {
-                handled = await HandleOnceAsync(message, scope.ServiceProvider, stoppingToken);
+                await WriteLogAsync(MessageLogEvent.DuplicateSkipped, messageId, payload, error: null);
             }
 
             await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, CancellationToken.None);
-            if (handled)
+            if (consumed)
             {
-                logger.LogInformation("Handled {MessageType} {MessageId} from {Queue}", typeof(TMessage).Name, messageId, QueueName);
+                logger.LogInformation("Consumed {MessageType} {MessageId} from {Queue}", messageType, messageId, QueueName);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -71,12 +75,35 @@ public abstract class RabbitMqConsumerBase<TMessage>(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Failed to handle {MessageType} {MessageId} from {Queue}", typeof(TMessage).Name, messageId, QueueName);
+            string error = $"{exception.GetType().Name}: {exception.GetBaseException().Message}";
+            logger.LogError(exception, "Failed {MessageType} {MessageId} from {Queue}: {Error}", messageType, messageId, QueueName, error);
+            await WriteLogAsync(MessageLogEvent.ConsumeFailed, messageId, payload, error);
             await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false, CancellationToken.None);
         }
     }
 
-    private async Task<bool> HandleOnceAsync(TMessage message, IServiceProvider services, CancellationToken ct)
+    private async Task<bool> HandleWithRetriesAsync(TMessage message, string payload, CancellationToken stoppingToken)
+    {
+        int maxAttempts = Math.Max(1, connection.Settings.ConsumerRetryCount);
+        int attempt = 1;
+        while (true)
+        {
+            try
+            {
+                await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+                return await HandleOnceAsync(message, payload, scope.ServiceProvider, stoppingToken);
+            }
+            catch (Exception exception) when (attempt < maxAttempts && exception is not OperationCanceledException)
+            {
+                logger.LogWarning(exception, "Retry {Attempt}/{Max} for {MessageType} {MessageId}: {Error}",
+                    attempt, maxAttempts, typeof(TMessage).Name, message.MessageId, $"{exception.GetType().Name}: {exception.GetBaseException().Message}");
+                await Task.Delay(connection.Settings.ConsumerRetryDelay, stoppingToken);
+                attempt++;
+            }
+        }
+    }
+
+    private async Task<bool> HandleOnceAsync(TMessage message, string payload, IServiceProvider services, CancellationToken ct)
     {
         IProcessedMessageStore processedMessages = services.GetRequiredService<IProcessedMessageStore>();
         if (await processedMessages.IsProcessedAsync(message.MessageId, ct))
@@ -86,7 +113,9 @@ public abstract class RabbitMqConsumerBase<TMessage>(
             return false;
         }
 
+        IMessageLogWriter messageLog = services.GetRequiredService<IMessageLogWriter>();
         processedMessages.MarkProcessed(message.MessageId, typeof(TMessage).Name);
+        messageLog.Add(MessageLogEvent.Consumed, message.MessageId, typeof(TMessage).Name, QueueName, payload);
         try
         {
             await HandleAsync(message, services, ct);
@@ -98,7 +127,28 @@ public abstract class RabbitMqConsumerBase<TMessage>(
             return false;
         }
 
+        if (messageLog.HasUnsavedEntries)
+        {
+            await WriteLogAsync(MessageLogEvent.Consumed, message.MessageId, payload, error: null);
+        }
+
         return true;
+    }
+
+    private async Task WriteLogAsync(MessageLogEvent logEvent, Guid messageId, string payload, string? error)
+    {
+        try
+        {
+            await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+            IMessageLogWriter messageLog = scope.ServiceProvider.GetRequiredService<IMessageLogWriter>();
+            messageLog.Add(logEvent, messageId, typeof(TMessage).Name, QueueName, payload, error);
+            await messageLog.SaveChangesAsync(CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Could not write the {LogEvent} MessageLog row for {MessageType} {MessageId}",
+                logEvent, typeof(TMessage).Name, messageId);
+        }
     }
 
     private static string FindQueue() =>

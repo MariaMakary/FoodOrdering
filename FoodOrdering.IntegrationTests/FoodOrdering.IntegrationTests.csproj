@@ -15,6 +15,7 @@
     <PackageReference Include="Testcontainers.RabbitMq" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="NSubstitute" />
+    <PackageReference Include="ClosedXML" />
   </ItemGroup>
 
   <ItemGroup>

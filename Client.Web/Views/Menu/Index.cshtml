@@ -1,0 +1,87 @@
+@model Client.Web.Models.ViewModels.MenuIndexViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Menu";
+    string? maxPrice = Model.MaxPrice?.ToString("0.##", CultureInfo.InvariantCulture);
+    string? vegetarian = Model.Vegetarian ? "true" : null;
+    bool hasFilters = Model.SelectedCategoryId is not null || Model.Search is not null || Model.Vegetarian || Model.MaxPrice is not null;
+    var groups = Model.Categories
+        .Select(c => (Category: c, Dishes: Model.Dishes.Where(d => d.CategoryName == c.Name).ToList()))
+        .Where(g => g.Dishes.Count > 0)
+        .ToList();
+}
+
+<section class="menu-header">
+    <div>
+        <h1 class="display-title mb-1">Our menu</h1>
+        <p class="text-secondary mb-0">Cooked to order. Open a dish to add extras.</p>
+    </div>
+    <p class="text-secondary fw-semibold mb-0" aria-live="polite">@(Model.Dishes.Count == 1 ? "1 dish" : $"{Model.Dishes.Count} dishes")</p>
+</section>
+
+<nav class="category-pills" aria-label="Categories">
+    <a class="pill @(Model.SelectedCategoryId is null ? "pill--active" : "")"
+       aria-current="@(Model.SelectedCategoryId is null ? "page" : null)"
+       asp-action="Index" asp-route-search="@Model.Search" asp-route-vegetarian="@vegetarian" asp-route-maxPrice="@maxPrice">All</a>
+    @foreach (var category in Model.Categories)
+    {
+        bool active = category.Id == Model.SelectedCategoryId;
+        <a class="pill @(active ? "pill--active" : "")"
+           aria-current="@(active ? "page" : null)"
+           asp-action="Index" asp-route-category="@category.Id" asp-route-search="@Model.Search" asp-route-vegetarian="@vegetarian" asp-route-maxPrice="@maxPrice">@category.Name</a>
+    }
+</nav>
+
+<form method="get" asp-action="Index" class="menu-filters" role="search" aria-label="Filter the menu">
+    @if (Model.SelectedCategoryId is not null)
+    {
+        <input type="hidden" name="category" value="@Model.SelectedCategoryId" />
+    }
+    <div class="menu-filters__search">
+        <label for="search" class="visually-hidden">Search dishes</label>
+        <input id="search" type="search" name="search" value="@Model.Search" class="form-control"
+               placeholder="Search dishes, e.g. halloumi" maxlength="@Client.Web.Models.ViewModels.MenuIndexViewModel.SearchMaxLength" />
+    </div>
+    <div class="form-check form-switch menu-filters__switch">
+        <input id="vegetarian" type="checkbox" role="switch" name="vegetarian" value="true" class="form-check-input" checked="@Model.Vegetarian" />
+        <label for="vegetarian" class="form-check-label">Vegetarian only</label>
+    </div>
+    <div class="input-group menu-filters__price">
+        <label for="maxPrice" class="input-group-text">Max $</label>
+        <input id="maxPrice" type="number" name="maxPrice" value="@maxPrice" min="0" max="10000" step="0.5" class="form-control" placeholder="Any" />
+    </div>
+    <button type="submit" class="btn btn-brand">Apply</button>
+    @if (hasFilters)
+    {
+        <a class="btn btn-link" asp-action="Index">Clear filters</a>
+    }
+</form>
+
+@if (groups.Count == 0)
+{
+    <div class="empty-state" role="status">
+        <h2 class="h4">No dishes found</h2>
+        <p class="text-secondary mb-3">Nothing matches those filters. Try another category or a higher price.</p>
+        <a class="btn btn-brand" asp-action="Index">Clear filters</a>
+    </div>
+}
+else
+{
+    @foreach (var group in groups)
+    {
+        <section class="menu-group" aria-labelledby="category-@group.Category.Id">
+            <div class="menu-group__header">
+                <h2 id="category-@group.Category.Id" class="h3 mb-0">@group.Category.Name</h2>
+                <span class="text-secondary">@(group.Dishes.Count == 1 ? "1 dish" : $"{group.Dishes.Count} dishes")</span>
+            </div>
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
+                @foreach (var dish in group.Dishes)
+                {
+                    <div class="col">
+                        <partial name="_DishCard" model="dish" />
+                    </div>
+                }
+            </div>
+        </section>
+    }
+}

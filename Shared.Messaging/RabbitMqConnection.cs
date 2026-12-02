@@ -24,6 +24,7 @@ public sealed class RabbitMqConnection(
     }
 
     public bool IsOpen => _connection?.IsOpen ?? false;
+    public RabbitMqOptions Settings => options.Value;
 
     public async Task<IConnection> GetAsync(CancellationToken ct = default)
     {

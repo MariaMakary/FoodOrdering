@@ -1,0 +1,134 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600;700&display=swap");
+
+.account-page {
+  --account-basil: #015D47;
+  --account-basil-deep: #013D2F;
+  --account-peel: #FD550A;
+  --account-zest: #E0F354;
+  --account-char: #1C1A15;
+  --account-muted: #6E685C;
+  --account-napkin: #FBF8F1;
+  display: flex;
+  justify-content: center;
+  padding: 2rem 0 3rem;
+  font-family: "Figtree", system-ui, sans-serif;
+  color: var(--account-char);
+}
+
+.account-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 2rem;
+  border: 0;
+  border-radius: 24px;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 1px rgba(28, 26, 21, 0.07), 0 20px 40px -28px rgba(1, 61, 47, 0.45);
+}
+
+.account-card--wide {
+  max-width: 620px;
+}
+
+.account-card__title {
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  margin-bottom: 0.4rem;
+}
+
+.account-card__lead {
+  color: var(--account-muted);
+  margin-bottom: 1.5rem;
+}
+
+.account-card .form-label {
+  font-weight: 600;
+}
+
+.account-card .form-control {
+  min-height: 48px;
+  border-radius: 14px;
+}
+
+.account-card .form-control:focus {
+  border-color: var(--account-basil);
+  box-shadow: 0 0 0 0.2rem rgba(1, 93, 71, 0.2);
+}
+
+.account-card .form-check-input:checked {
+  background-color: var(--account-basil);
+  border-color: var(--account-basil);
+}
+
+.account-card .field-validation-error,
+.account-card .text-danger {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.account-card .input-validation-error {
+  border-color: #B42318;
+}
+
+.account-submit {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--account-peel);
+  color: var(--account-char);
+  font-weight: 700;
+  font-size: 1.05rem;
+  transition: background-color 0.16s ease, transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.account-submit:hover {
+  background: #FF6A26;
+}
+
+.account-submit:active {
+  transform: scale(0.98);
+}
+
+.account-submit:focus-visible {
+  outline: 3px solid var(--account-basil);
+  outline-offset: 3px;
+}
+
+.account-switch {
+  margin: 1.25rem 0 0;
+  text-align: center;
+  color: var(--account-muted);
+}
+
+.account-switch a {
+  color: var(--account-basil);
+  font-weight: 600;
+}
+
+.account-hint {
+  font-size: 0.85rem;
+  color: var(--account-muted);
+  margin-top: 0.3rem;
+}
+
+@media (max-width: 575.98px) {
+  .account-page {
+    padding-top: 0.5rem;
+  }
+
+  .account-card {
+    padding: 1.5rem 1.25rem;
+    border-radius: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-submit {
+    transition: none;
+  }
+}
