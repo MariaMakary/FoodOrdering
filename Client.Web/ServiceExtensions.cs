@@ -8,6 +8,7 @@ using Client.Web.Options;
 using Client.Web.Repositories;
 using Client.Web.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Shared.Messaging;
 
 namespace Client.Web;
@@ -15,6 +16,7 @@ namespace Client.Web;
 public static class ServiceExtensions
 {
     public const string AuthCookieName = "FoodOrdering.Client.Auth";
+    public const string StripeTestKeyPrefix = "sk_test_";
 
     public static IServiceCollection AddClientIdentity(this IServiceCollection services)
     {
@@ -66,6 +68,26 @@ public static class ServiceExtensions
 
         services.AddHostedService<OrderStatusChangedConsumer>();
         services.AddHostedService<MenuItemUpdatedConsumer>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddClientPayments(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<StripeOptions>()
+            .Bind(configuration.GetSection(StripeOptions.SectionName))
+            .Validate(o => !string.IsNullOrWhiteSpace(o.SecretKey),
+                "Stripe:SecretKey is missing. Put your Stripe test secret key (sk_test_...) in appsettings.Development.json.")
+            .Validate(o => string.IsNullOrWhiteSpace(o.SecretKey) || o.SecretKey.StartsWith(StripeTestKeyPrefix, StringComparison.Ordinal),
+                "Stripe:SecretKey must be a test key (sk_test_...). Live keys are not allowed.")
+            .Validate(o => !string.IsNullOrWhiteSpace(o.Currency), "Stripe:Currency is missing.")
+            .ValidateOnStart();
+
+        services.AddSingleton<Stripe.IStripeClient>(provider =>
+            new Stripe.StripeClient(provider.GetRequiredService<IOptions<StripeOptions>>().Value.SecretKey));
+        services.AddScoped<IStripeGateway, StripeGateway>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services.AddScoped<IPaymentService, PaymentService>();
 
         return services;
     }

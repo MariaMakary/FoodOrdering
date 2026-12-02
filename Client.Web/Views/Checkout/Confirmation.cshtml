@@ -1,27 +1,14 @@
 @model Client.Web.Models.ViewModels.OrderConfirmationViewModel
 @using System.Globalization
-@using Client.Web.Hubs
 @using Client.Web.Models.ViewModels
+@using Client.Web.Services
 @using Shared.Contracts.Enums
 @{
     ViewData["Title"] = $"Order {Model.OrderNumber} placed";
     string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
     bool pickup = Model.DeliveryType == DeliveryType.Pickup;
-    string statusText = Model.Status switch
-    {
-        OrderStatus.Placed => "Waiting for the restaurant",
-        OrderStatus.Accepted => "Accepted",
-        OrderStatus.Preparing => "Being prepared",
-        OrderStatus.Ready => pickup ? "Ready to collect" : "Ready, waiting for the driver",
-        OrderStatus.OutForDelivery => "On the way",
-        OrderStatus.Delivered => pickup ? "Collected" : "Delivered",
-        OrderStatus.Rejected => "The restaurant couldn't take this order",
-        OrderStatus.Cancelled => "Cancelled",
-        _ => Model.Status.ToString()
-    };
-    string statusHint = Model.Status == OrderStatus.Placed
-        ? "This page updates by itself the moment they accept it."
-        : "Open the order to follow every step.";
+    string statusText = OrderStatusTexts.HeadlineOf(Model.Status, Model.DeliveryType);
+    string statusHint = OrderStatusTexts.ConfirmationHintOf(Model.Status);
     (string payLabel, string payClass) = Model.PaymentStatus switch
     {
         PaymentStatus.Paid => ("Paid", "pay-badge--paid"),
@@ -103,6 +90,5 @@
 
 @section Scripts {
     <script src="~/js/local-time.js" asp-append-version="true"></script>
-    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
-    <script src="~/js/order-tracking.js" asp-append-version="true" data-hub-url="@OrderHub.Path"></script>
+    <partial name="_OrderTrackingScripts" />
 }

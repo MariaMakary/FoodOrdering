@@ -9,27 +9,11 @@
   const retryDelayMs = 5000;
   const reloadDelayMs = 2500;
 
-  const badgeLabel = (status) => (status === "OutForDelivery" ? "Out for delivery" : status);
+  const statusTexts = JSON.parse(script.dataset.statusTexts || "{}");
+  const textsOf = (status, deliveryType) => statusTexts[deliveryType]?.[status];
+  const anyTextsOf = (status) => Object.values(statusTexts).map((texts) => texts[status]).find(Boolean);
 
-  const statusText = (status, pickup) => ({
-    Placed: "Waiting for the restaurant",
-    Accepted: "Accepted",
-    Preparing: "Being prepared",
-    Ready: pickup ? "Ready to collect" : "Ready, waiting for the driver",
-    OutForDelivery: "On the way",
-    Delivered: pickup ? "Collected" : "Delivered",
-    Rejected: "The restaurant couldn't take this order",
-    Cancelled: "Cancelled"
-  }[status] ?? status);
-
-  const detailsHint = (status, pickup) => ({
-    Placed: "You can still cancel it until the restaurant accepts it.",
-    Accepted: "The kitchen is on it.",
-    Preparing: "The kitchen is on it.",
-    Ready: pickup ? "Come to the counter to pick it up." : "A driver will pick it up soon.",
-    OutForDelivery: "Your food is on its way to you.",
-    Delivered: "Enjoy your meal!"
-  }[status] ?? "");
+  const badgeLabel = (status) => anyTextsOf(status)?.badge ?? status;
 
   const formatTime = (date) => date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
@@ -47,12 +31,12 @@
       return;
     }
 
-    const pickup = card.dataset.deliveryType === "Pickup";
+    const texts = textsOf(status, card.dataset.deliveryType);
     card.dataset.status = status;
-    card.querySelector("[data-status-text]").textContent = statusText(status, pickup);
+    card.querySelector("[data-status-text]").textContent = texts?.headline ?? status;
 
     const hint = card.querySelector("[data-status-hint]");
-    hint.textContent = timeline ? detailsHint(status, pickup) : "Open the order to follow every step.";
+    hint.textContent = (timeline ? texts?.detailsHint : texts?.confirmationHint) ?? "";
     hint.hidden = hint.textContent === "";
 
     card.querySelector(".order-status__dot")?.classList.toggle("order-status__dot--waiting", status === "Placed");

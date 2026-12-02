@@ -4,6 +4,8 @@
   --peel: #FD550A;
   --peel-deep: #9A3200;
   --peel-wash: #FFE9DE;
+  --chili: #B42318;
+  --chili-wash: #FDE7E5;
   --basil: #015D47;
   --basil-deep: #013D2F;
   --basil-wash: #E6F0EC;
@@ -667,7 +669,7 @@ h1, h2, h3, .display-title {
 }
 
 .cart-remove:hover {
-  color: #B42318;
+  color: var(--chili);
 }
 
 .cart-summary {
@@ -1671,8 +1673,8 @@ h1, h2, h3, .display-title {
 }
 
 .status-badge--rejected {
-  background: #FCE4E1;
-  color: #A1271B;
+  background: var(--chili-wash);
+  color: var(--chili);
 }
 
 .status-badge--cancelled {

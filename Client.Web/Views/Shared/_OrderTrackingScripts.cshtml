@@ -1,0 +1,4 @@
+@using Client.Web.Hubs
+@using Client.Web.Services
+<script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+<script src="~/js/order-tracking.js" asp-append-version="true" data-hub-url="@OrderHub.Path" data-status-texts="@OrderStatusTexts.ScriptJson()"></script>
