@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Wasel Kitchen</title>
+    <link rel="icon" href="~/img/wasel-kitchen-logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="auth-shell">
+        <section class="auth-hero d-none d-lg-flex">
+            <span class="admin-brand">
+                <img src="~/img/wasel-kitchen-logo.svg" width="44" height="44" alt="" />
+                <span class="admin-brand-name"><strong>Wasel</strong><small>Kitchen</small></span>
+            </span>
+            <div class="auth-headline">
+                <p class="h1">Service starts at the pass.</p>
+                <p>New orders, the kitchen rail and today's numbers, for the whole team.</p>
+            </div>
+            <div class="auth-tickets" aria-hidden="true">
+                <span class="auth-ticket">
+                    <span class="auth-ticket-head">FO-1051<span class="auth-ticket-age">1m</span></span>
+                    <span class="auth-ticket-line">2× Chicken Burger</span>
+                </span>
+                <span class="auth-ticket">
+                    <span class="auth-ticket-head">FO-1049<span class="auth-ticket-age is-late">7m</span></span>
+                    <span class="auth-ticket-line">1× Falafel Plate</span>
+                </span>
+            </div>
+        </section>
+        <main class="auth-panel" role="main">
+            <div class="auth-card">
+                <span class="admin-brand auth-card-brand d-lg-none">
+                    <img src="~/img/wasel-kitchen-logo.svg" width="36" height="36" alt="" />
+                    <span class="admin-brand-name"><strong>Wasel</strong><small>Kitchen</small></span>
+                </span>
+                @RenderBody()
+            </div>
+        </main>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
