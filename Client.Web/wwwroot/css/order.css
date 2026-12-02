@@ -306,7 +306,7 @@
 }
 
 .order-status__dot--stopped {
-  background: #A1271B;
+  background: var(--chili);
 }
 
 .order-reason {
@@ -315,8 +315,8 @@
   gap: 0.2rem;
   padding: 1rem 1.25rem;
   border-radius: 18px;
-  background: #FCE4E1;
-  color: #A1271B;
+  background: var(--chili-wash);
+  color: var(--chili);
 }
 
 .order-reason span {
@@ -373,9 +373,9 @@
 }
 
 .order-timeline__step.is-current.is-stopped .order-timeline__dot {
-  border-color: #A1271B;
-  background: #A1271B;
-  box-shadow: 0 0 0 5px #FCE4E1;
+  border-color: var(--chili);
+  background: var(--chili);
+  box-shadow: 0 0 0 5px var(--chili-wash);
 }
 
 .order-timeline__step.is-done,

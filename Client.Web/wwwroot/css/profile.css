@@ -105,7 +105,7 @@
 }
 
 .profile-card .form-control.input-validation-error {
-  border-color: #B42318;
+  border-color: var(--chili);
   background: #FFFFFF;
 }
 
