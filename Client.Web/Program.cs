@@ -10,7 +10,7 @@ using Shared.Persistence.ProcessedMessages;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddClientMvc();
 
 builder.Services.AddRabbitMq(builder.Configuration);
 

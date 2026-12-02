@@ -1,3 +1,5 @@
+using Client.Web.Models.ViewModels;
+
 namespace Client.Web.Services;
 
 public static class OrderErrors
@@ -8,7 +10,7 @@ public static class OrderErrors
         new(nameof(EmptyCart), "Your cart is empty. Add a dish before checking out.");
 
     public static readonly ServiceError AddressRequired =
-        new(nameof(AddressRequired), "Enter a delivery address, or choose pickup.");
+        new(nameof(AddressRequired), CheckoutViewModel.AddressRequiredMessage);
 
     public static readonly ServiceError CustomerNotFound =
         new(nameof(CustomerNotFound), "Your account was not found. Please log in again.");

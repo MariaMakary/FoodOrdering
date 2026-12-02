@@ -13,7 +13,7 @@ QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddAdminMvc();
 
 builder.Services.AddRabbitMq(builder.Configuration);
 

@@ -8,6 +8,7 @@ using Client.Web.Options;
 using Client.Web.Repositories;
 using Client.Web.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Shared.Messaging;
 
@@ -17,6 +18,9 @@ public static class ServiceExtensions
 {
     public const string AuthCookieName = "FoodOrdering.Client.Auth";
     public const string StripeTestKeyPrefix = "sk_test_";
+
+    public static IMvcBuilder AddClientMvc(this IServiceCollection services) =>
+        services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
     public static IServiceCollection AddClientIdentity(this IServiceCollection services)
     {

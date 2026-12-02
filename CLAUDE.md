@@ -190,6 +190,13 @@ Use `[Authorize(Policy = AdminPolicies.CanManageOrders)]` with the constants in 
 
 Staff accounts are managed only through `IStaffService` (`/Staff`, `AdminOnly`, UNI-99). Disabling an account, changing its role or resetting its password changes its security stamp, so an open session is signed out within `ServiceExtensions.SessionCheckInterval` (1 minute). The logged-in Admin can't delete, disable or demote themselves. Prefer disabling to deleting: a deleted user's order history rows stay, but show "Deleted user".
 
+## Validation (UNI-35)
+
+- Every form checks its input twice: in the browser (jQuery unobtrusive validation from the data annotations, loaded by `_ValidationScriptsPartial`) and on the server (`if (!ModelState.IsValid) return View(model);`). Business rules (cancel only while `Placed`, rate only when `Delivered`, accept time, reject reason, photo size and type) are checked again in the service, never only by hiding a button.
+- Put the rules on the input ViewModel with data annotations, with `[StringLength]` matching the EF column length and `[Display(Name = "...")]` for the label. Every field gets `asp-validation-for`, and every form gets `asp-validation-summary="ModelOnly"` and the scripts partial.
+- A rule that depends on another field is a `ValidationAttribute` that also implements `IClientModelValidator`, plus a matching jQuery adapter, so it works in the browser too. Client example: `[RequiredIfDelivery]` on the checkout address (`Models/Validation/`), with its adapter in `wwwroot/js/validation-rules.js`.
+- `AddClientMvc()` / `AddAdminMvc()` add `AutoValidateAntiforgeryToken` globally, so every POST checks the anti-forgery token. The only exception is the Stripe webhook (`[IgnoreAntiforgeryToken]`); `AntiforgeryTests` fails if any other action skips it.
+
 ## UI
 
 - Bootstrap 5 in both apps. No other CSS framework.
