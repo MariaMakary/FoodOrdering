@@ -464,3 +464,15 @@
     grid-row: 2;
   }
 }
+
+.order-toast {
+  background: var(--basil-deep, #013D2F);
+  color: #FFFFFF;
+  border-radius: 16px;
+  font-weight: 600;
+  box-shadow: 0 16px 32px -16px rgba(1, 61, 47, 0.7);
+}
+
+.order-actions[hidden] {
+  display: none;
+}

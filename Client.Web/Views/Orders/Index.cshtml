@@ -1,5 +1,6 @@
 @model IReadOnlyList<Client.Web.Models.ViewModels.OrderListItemViewModel>
 @using System.Globalization
+@using Client.Web.Hubs
 @using Client.Web.Models.ViewModels
 @{
     ViewData["Title"] = "My orders";
@@ -31,7 +32,7 @@ else
     <ul class="order-list">
         @foreach (OrderListItemViewModel order in Model)
         {
-            <li class="order-row" data-order-id="@order.Id">
+            <li class="order-row" data-order-id="@order.Id" data-order-number="@order.OrderNumber">
                 <div class="order-row__main">
                     <span class="order-row__number">@order.OrderNumber</span>
                     <time class="order-row__date" data-local-time="date" datetime="@order.CreatedAt.ToString("O", CultureInfo.InvariantCulture)">@order.CreatedAt.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture) UTC</time>
@@ -48,4 +49,6 @@ else
 
 @section Scripts {
     <script src="~/js/local-time.js" asp-append-version="true"></script>
+    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+    <script src="~/js/order-tracking.js" asp-append-version="true" data-hub-url="@OrderHub.Path"></script>
 }
