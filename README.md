@@ -31,7 +31,7 @@ RABBITMQ_PASSWORD=<password>
 SEED_DEMO_PASSWORD=<password>
 ```
 
-`SEED_DEMO_PASSWORD` is the password of Admin's demo users when Admin runs in Docker (see step 4).
+`SEED_DEMO_PASSWORD` is the password of the demo staff and customer accounts when the apps run in Docker (see step 4).
 
 Only Docker Compose reads `.env`. The apps under `dotnet run` still read `appsettings.Development.json` (step 4). A variable set in your shell wins over the same one in `.env`.
 
@@ -77,6 +77,9 @@ Both apps run in the `Development` environment, so each one loads `appsettings.D
     "Username": "<RABBITMQ_USER>",
     "Password": "<RABBITMQ_PASSWORD>"
   },
+  "Seed": {
+    "DemoPassword": "<SEED_DEMO_PASSWORD>"
+  },
   "Stripe": {
     "SecretKey": "sk_test_...",
     "PublishableKey": "pk_test_...",
@@ -105,6 +108,23 @@ The Stripe values come from your own free Stripe account, in **test mode** (see 
 ```
 
 In Development, Admin creates one demo user per role on startup, if they don't exist yet: `admin@demo.com`, `staff@demo.com` and `manager@demo.com`, all with the `Seed:DemoPassword` password. It must have at least 8 characters with an uppercase letter, a lowercase letter and a digit.
+
+#### Demo data
+
+In Development, each app fills an empty database with demo data on startup (`Data/DemoSeeder.cs`), so the menu, the order pages and the report charts aren't empty:
+
+- A menu of 6 categories and 30 dishes with photos and extras. The photos are in `Admin.Web/wwwroot/images/demo`, and the Client shows them from Admin (`Seed:MenuPhotoBaseUrl`, `http://localhost:5115`).
+- About 150 orders over the last 6 weeks, busier at lunch, dinner and weekends, mostly delivered with a few cancelled or rejected, with payments, status history and ratings.
+- In the Client, 5 customers with the `Seed:DemoPassword` password.
+
+| App | Login | Role |
+|---|---|---|
+| Admin | `admin@demo.com` | Admin |
+| Admin | `staff@demo.com` | Staff |
+| Admin | `manager@demo.com` | Manager |
+| Client | `customer1@demo.com` to `customer5@demo.com` | Customer |
+
+Both apps write the same menu and orders with the same Ids (`Shared.Contracts/Seed`), straight to their own database, without RabbitMQ. The seed runs only when the app's database has no menu and no orders, so it never runs twice and never touches data you created. To get the demo data on a database that already has data, drop both databases (step 5) and start the apps again.
 
 If a setting is missing, the app stops at startup with a message like `RabbitMq:Password is missing. Set it in appsettings.Development.json.`
 
@@ -180,7 +200,7 @@ docker compose --profile apps up --build
 
 - The apps start after the databases and RabbitMQ are healthy.
 - Docker checks each app's `/health` every 10 seconds, so `docker compose ps` shows `healthy` or `unhealthy` for the apps too. If an app loses its database or RabbitMQ, it turns `unhealthy` after about 50 seconds. The same pages are at http://localhost:5001/health and http://localhost:5002/health.
-- They run in `Development`, so each app creates its tables on startup and seeds its roles. Admin also creates the demo users with `SEED_DEMO_PASSWORD`.
+- They run in `Development`, so each app creates its tables on startup, seeds its roles and fills an empty database with the [demo data](#demo-data). The demo staff and customers use `SEED_DEMO_PASSWORD`.
 - Menu photos uploaded in Admin are kept in the `admin-web-photos` volume, and their links point to `http://localhost:5002`.
 - All settings come from environment variables in `docker-compose.yml`, and the logins come from `.env`. Inside Docker the hostnames are the service names (`client-postgres`, `admin-postgres`, `rabbitmq`), and both databases use port 5432.
 - The apps use the same database volumes as the local flow, so data you created with `dotnet run` is still there.

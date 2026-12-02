@@ -40,6 +40,7 @@ await IdentitySeeder.SeedRolesAsync(app.Services);
 if (app.Environment.IsDevelopment())
 {
     await IdentitySeeder.SeedDemoUsersAsync(app.Services);
+    await DemoSeeder.SeedAsync(app.Services);
 }
 
 app.UseErrorPages();

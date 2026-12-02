@@ -42,6 +42,8 @@ public static class ServiceExtensions
             options.LogoutPath = "/Account/Logout";
         });
 
+        services.AddOptions<SeedOptions>().BindConfiguration(SeedOptions.SectionName);
+
         return services;
     }
 

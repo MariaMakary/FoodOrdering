@@ -6,7 +6,7 @@ Shared code is split in three:
 
 | Project | Holds | Depends on |
 |---|---|---|
-| `Shared.Contracts` | Plain classes only: messages, enums, JSON options, routing keys and queue names | nothing |
+| `Shared.Contracts` | Plain classes only: messages, enums, JSON options, routing keys, queue names and the demo seed data (`Seed/`) | nothing |
 | `Shared.Messaging` | RabbitMQ code: connection, topology, `AddRabbitMq`, `RabbitMqConsumerBase`, `IProcessedMessageStore` | `Shared.Contracts`, RabbitMQ.Client |
 | `Shared.Persistence` | EF Core code both apps use: `AuditableEntity`, `IAuditable`, `AuditInterceptor`, `MigrateDatabaseAsync`, the outbox (`Outbox/`) and the processed-message store (`ProcessedMessages/`) | EF Core, Npgsql, `Shared.Messaging` |
 
@@ -155,6 +155,7 @@ Both apps use ASP.NET Core Identity with cookies (no JWT).
 - Each app registers Identity in `ServiceExtensions.cs` (`AddClientIdentity()`), not in `Program.cs`, so the tests use the same settings.
 - **Each app has its own auth cookie name** (`FoodOrdering.Client.Auth`, `FoodOrdering.Admin.Auth`). Browsers share cookies across ports on `localhost`, so with the default name, logging in to one app would log you out of the other.
 - Roles are seeded on startup in every environment by `Data/IdentitySeeder.cs`, only if they don't exist. Admin also seeds one demo user per role (`admin@demo.com`, `staff@demo.com`, `manager@demo.com`) in Development only, with the password from `Seed:DemoPassword`.
+- In Development only, `Data/DemoSeeder.cs` fills an empty database (no menu and no orders) with the demo menu, 5 customers (`customer1@demo.com` ...) and about 150 orders (UNI-43). Both apps build it from `Shared.Contracts/Seed`, so the Ids match, and write it straight to their own database, never through RabbitMQ or the outbox.
 - Write role names with the constants (`ClientRoles.Customer`), never as a typed string.
 - Controllers call `IAccountService`, never `UserManager` or `SignInManager` directly.
 
