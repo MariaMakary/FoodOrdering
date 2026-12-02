@@ -78,6 +78,7 @@ services:
       Stripe__PublishableKey: ${STRIPE__PUBLISHABLEKEY:-}
       Stripe__WebhookSecret: ${STRIPE__WEBHOOKSECRET:-}
       Ai__ApiKey: ${AI__APIKEY:-}
+      Ai__Model: ${AI__MODEL:-}
     ports:
       - "127.0.0.1:5001:8080"
     volumes:

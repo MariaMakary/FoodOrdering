@@ -1328,6 +1328,36 @@ h1, h2, h3, .display-title {
   color: var(--basil);
 }
 
+.reco-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--bs-secondary-color);
+}
+
+.reco-note__badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--basil);
+  color: #fff;
+  font: 700 11px/1.4 var(--text-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.menu-reco {
+  padding: 24px;
+  border-radius: 24px;
+  background: #F4F9D2;
+}
+
+.menu-reco .menu-group__header {
+  flex-wrap: wrap;
+  border-bottom: 0;
+}
+
 .home-how {
   padding-top: 88px;
   padding-bottom: 48px;

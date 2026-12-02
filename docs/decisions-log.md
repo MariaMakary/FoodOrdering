@@ -267,3 +267,24 @@ The Dead letters page lists `MessageLog` rows with `Direction = In` and `Status 
 | Where does the message go? | The default exchange (`""`) with routing key = the original queue (the error queue name without `.error`), on a channel with publisher confirms. It goes only to that queue, not through `food.events`, so the Client doesn't get a copy. RabbitMQ's `x-…` headers are dropped. The message is acked from the error queue only after the publish is confirmed |
 | What is logged? | A `MessageLog` row with `Status = Requeued`, `Direction = Out`, the original queue and payload. Its time is taken before the publish, so it is always older than the `Processed` row that follows |
 | What if the message is not there? | (For example another Admin requeued it already.) Nothing is published and the Admin sees "This message is no longer in its error queue" |
+
+## DEC-006: The AI feature is dish recommendations with Google Gemini (UNI-34)
+
+**Date:** 2026-12-02
+**Related tickets:** UNI-34 (AI feature), UNI-77/UNI-78 (home page), UNI-66 (menu page)
+**Code:** `Client.Web/Services/AiService.cs`, `Client.Web/Services/RecommendationService.cs`, `Client.Web/Repositories/RecommendationRepository.cs`, `Client.Web/Options/AiOptions.cs`
+
+### Decision
+
+The brief asks for one external AI API. We chose **recommendations**: a logged-in customer with past orders sees 3 dishes "Recommended for you" on the home page and "You might also like" on the menu page, chosen by Google's **Gemini** API from their recent orders.
+
+| Question | Answer |
+|---|---|
+| Why recommendations? | It is one of the brief's examples ("AI-powered recommendation engines"), it uses data the Client already has (orders), and the home page already had a "Recommended for you" section. The review summary was easier but only Admin staff would see it; the chatbot was the hardest and the riskiest in a demo |
+| Why Gemini? | It has a free tier (Google AI Studio), so the team doesn't pay for the demo. Claude and OpenAI need paid credit. Everything goes through `IAiService`, so another provider means changing one class |
+| What is sent? | The dish names of the customer's last 10 orders that weren't cancelled or rejected (with how many times each was ordered) and the available menu (dish name and category). No name, email, address or phone |
+| What comes back? | A JSON array of 3 dish names (`responseMimeType: application/json` with a schema). Names are matched to the menu ignoring case; a name that isn't on the menu is dropped and the list is filled up with the most ordered dishes |
+| What if the AI fails? | No key, an error status (wrong key, quota), a timeout (`Ai:Timeout`, 10 s) or a bad answer: `AiService` logs a warning and returns nothing, and the page shows the 3 most ordered dishes with "Popular with other customers right now". The page never fails because of the AI |
+| How is it cached? | In `IMemoryCache`, keyed by customer and latest order Id: 6 hours for AI picks, 5 minutes for the fallback (so the AI is tried again soon). A new order changes the key, so the customer gets fresh picks. Dishes that became unavailable are hidden from cached picks |
+| Who sees it? | Only logged-in customers with at least one order. Others see the popular dishes already on the page |
+

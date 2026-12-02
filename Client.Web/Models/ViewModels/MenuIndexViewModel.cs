@@ -10,6 +10,8 @@ public class MenuIndexViewModel
 
     public IReadOnlyList<DishCardViewModel> Dishes { get; set; } = [];
 
+    public RecommendationsViewModel Recommendations { get; set; } = RecommendationsViewModel.None;
+
     [Display(Name = "Category")]
     public Guid? SelectedCategoryId { get; set; }
 

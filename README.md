@@ -219,6 +219,7 @@ export STRIPE__SECRETKEY=sk_test_...
 export STRIPE__PUBLISHABLEKEY=pk_test_...
 export STRIPE__WEBHOOKSECRET=whsec_...
 export AI__APIKEY=...
+export AI__MODEL=gemini-3.5-flash-lite
 docker compose --profile apps up --build
 ```
 
@@ -291,16 +292,30 @@ If a setting is in more than one place, the later one wins: `appsettings.json` â
 | `RabbitMq:Password` | both | none | `appsettings.Development.json` / `RabbitMq__Password` | Yes |
 | `Outbox:PollInterval` | both | `00:00:02` | code default, override in any settings file | No |
 | `Outbox:BatchSize` | both | `50` | code default, override in any settings file | No |
-
-The `RabbitMq` section is read into `Shared.Messaging.RabbitMqOptions` by `builder.Services.AddRabbitMq(builder.Configuration)` in each app's `Program.cs`. Use it in a class by injecting `IOptions<RabbitMqOptions>`. The optional `Outbox` section is read into `Shared.Persistence.Outbox.OutboxOptions` by `builder.Services.AddOutbox<TContext>()`.
-
 | `Stripe:SecretKey` | Client.Web | none, must start with `sk_test_` | `appsettings.Development.json` / `Stripe__SecretKey` | Yes |
 | `Stripe:PublishableKey` | Client.Web | none | `appsettings.Development.json` / `Stripe__PublishableKey` | No, but keep it with the others |
 | `Stripe:WebhookSecret` | Client.Web | none (webhooks are refused without it) | `appsettings.Development.json` / `Stripe__WebhookSecret` | Yes |
 | `Stripe:Currency` | Client.Web | `usd` | `appsettings.json` | No |
 | `Stripe:ProductPrefix` | Client.Web | `Wasel order` | `appsettings.json` | No |
+| `Ai:ApiKey` | Client.Web | empty | `appsettings.Development.json` / `Ai__ApiKey` | Yes |
+| `Ai:Model` | Client.Web | empty | `appsettings.Development.json` / `Ai__Model` | No |
+| `Ai:BaseUrl` | Client.Web | Google Gemini API | `appsettings.json` | No |
+| `Ai:Timeout` | Client.Web | `00:00:10` | `appsettings.json` | No |
 
-The `Stripe` section is read into `Client.Web.Options.StripeOptions` by `builder.Services.AddClientPayments(builder.Configuration)` in the Client's `Program.cs`. AI (UNI-34) settings will be added here when that ticket is done.
+The `RabbitMq` section is read into `Shared.Messaging.RabbitMqOptions` by `builder.Services.AddRabbitMq(builder.Configuration)` in each app's `Program.cs`. Use it in a class by injecting `IOptions<RabbitMqOptions>`. The optional `Outbox` section is read into `Shared.Persistence.Outbox.OutboxOptions` by `builder.Services.AddOutbox<TContext>()`.
+
+The `Stripe` section is read into `Client.Web.Options.StripeOptions` by `builder.Services.AddClientPayments(builder.Configuration)` in the Client's `Program.cs`.
+
+The `Ai` section is read into `Client.Web.Options.AiOptions` by `AddClientAi()` (UNI-34). It powers "Recommended for you" on the Client home and menu pages with Google's Gemini API. Get a free key at https://aistudio.google.com (Get API key) and add it to `Client.Web/appsettings.Development.json`:
+
+```json
+"Ai": {
+  "ApiKey": "<your Gemini key>",
+  "Model": "gemini-3.5-flash-lite"
+}
+```
+
+Without a key, or when the AI is slow or down, the pages show the most ordered dishes instead, so the app works the same without AI.
 
 ### Changing a setting locally
 

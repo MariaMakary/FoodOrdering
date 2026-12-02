@@ -100,7 +100,7 @@ public class MenuService(IMenuRepository menu) : IMenuService
         Name = category.Name
     };
 
-    private static DishCardViewModel ToDishCard(MenuItem dish) => new()
+    public static DishCardViewModel ToDishCard(MenuItem dish) => new()
     {
         Id = dish.Id,
         Name = dish.Name,
