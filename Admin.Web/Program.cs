@@ -21,6 +21,7 @@ builder.Services.AddOutbox<AdminDbContext>();
 builder.Services.AddProcessedMessages<AdminDbContext, ProcessedMessage>();
 
 builder.Services.AddAdminServices();
+builder.Services.AddAdminHealthChecks(adminDbConnection);
 
 var app = builder.Build();
 
@@ -43,5 +44,6 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+app.MapHealthEndpoint();
 
 app.Run();

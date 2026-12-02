@@ -14,6 +14,17 @@ public sealed class RabbitMqConnection(
     private readonly SemaphoreSlim _lock = new(1, 1);
     private IConnection? _connection;
 
+    internal RabbitMqConnection(
+        IConnection connection,
+        IOptions<RabbitMqOptions> options,
+        IHostEnvironment environment,
+        ILogger<RabbitMqConnection> logger) : this(options, environment, logger)
+    {
+        _connection = connection;
+    }
+
+    public bool IsOpen => _connection?.IsOpen ?? false;
+
     public async Task<IConnection> GetAsync(CancellationToken ct = default)
     {
         if (_connection is not null)
