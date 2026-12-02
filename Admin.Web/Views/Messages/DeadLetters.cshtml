@@ -1,0 +1,73 @@
+@using System.Globalization
+@model Admin.Web.Models.ViewModels.DeadLetterViewModel
+@{
+    ViewData["Title"] = "Dead letters";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Dead letters</h1>
+    <a class="btn btn-outline-secondary" asp-action="Index">Message log</a>
+</div>
+
+@if (!Model.BrokerAvailable)
+{
+    <div class="alert alert-warning">RabbitMQ can't be reached, so the waiting counts are unknown.</div>
+}
+
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+    @foreach (var queue in Model.Queues)
+    {
+        <div class="col">
+            <div class="card h-100"><div class="card-body">
+                <div class="small text-muted text-break">@queue.ErrorQueue</div>
+                <div class="fs-3 fw-bold">@(queue.Waiting?.ToString(CultureInfo.InvariantCulture) ?? "?")</div>
+                <div class="small text-muted">waiting</div>
+            </div></div>
+        </div>
+    }
+</div>
+
+<p class="text-muted small">@Model.TotalCount failed messages not requeued yet · times are UTC</p>
+
+@if (Model.Rows.Count == 0)
+{
+    <p class="text-muted">No failed messages.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead>
+            <tr><th>Failed at</th><th>Type</th><th>Queue</th><th>Error</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <td class="text-nowrap">@row.FailedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)</td>
+                    <td>@row.Type<div class="small text-muted"><code>@row.MessageId</code></div></td>
+                    <td>@row.OriginalQueue</td>
+                    <td class="small text-danger">@row.Error</td>
+                    <td class="text-end">
+                        <form asp-action="Requeue" asp-route-id="@row.LogId" method="post">
+                            <button type="submit" class="btn btn-sm btn-primary">Requeue</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Pages">
+            <ul class="pagination">
+                @for (int p = 1; p <= Model.TotalPages; p++)
+                {
+                    <li class="page-item @(p == Model.Page ? "active" : "")">
+                        <a class="page-link" aria-current="@(p == Model.Page ? "page" : null)" asp-action="DeadLetters" asp-route-page="@p">@p</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}

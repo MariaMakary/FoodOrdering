@@ -100,11 +100,14 @@ services:
       RabbitMq__Port: "5672"
       RabbitMq__Username: ${RABBITMQ_USER:?}
       RabbitMq__Password: ${RABBITMQ_PASSWORD:?}
+      Seed__DemoPassword: ${SEED_DEMO_PASSWORD:?}
+      Menu__PhotoBaseUrl: http://localhost:5002
       Ai__ApiKey: ${AI__APIKEY:-}
     ports:
       - "127.0.0.1:5002:8080"
     volumes:
       - admin-web-keys:/home/app/.aspnet/DataProtection-Keys
+      - admin-web-photos:/app/wwwroot/images/menu
     depends_on:
       admin-postgres:
         condition: service_healthy
@@ -117,3 +120,4 @@ volumes:
   rabbitmq-data:
   client-web-keys:
   admin-web-keys:
+  admin-web-photos:

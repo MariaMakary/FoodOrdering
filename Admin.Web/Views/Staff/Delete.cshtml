@@ -1,0 +1,26 @@
+@model Admin.Web.Models.ViewModels.StaffFormViewModel
+@{
+    ViewData["Title"] = "Delete staff account";
+}
+
+<h1 class="h3 mb-3">Delete @Model.FirstName @Model.LastName?</h1>
+<div class="alert alert-warning">
+    <strong>Disabling is usually better.</strong>
+    A deleted account can't be brought back, and the orders this person handled will show "Deleted user" instead of their name.
+    To stop them logging in but keep their name on past orders, <a asp-action="Edit" asp-route-id="@Model.Id">edit the account</a> and untick "Active".
+</div>
+<dl class="row">
+    <dt class="col-sm-2">Email</dt><dd class="col-sm-10">@Model.Email</dd>
+    <dt class="col-sm-2">Role</dt><dd class="col-sm-10">@Model.Role</dd>
+</dl>
+@if (Model.IsCurrentUser)
+{
+    <p class="text-danger">You can't delete your own account.</p>
+}
+else
+{
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+        <button type="submit" class="btn btn-danger">Delete permanently</button>
+        <a class="btn btn-link" asp-action="Index">Cancel</a>
+    </form>
+}

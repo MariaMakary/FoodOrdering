@@ -21,14 +21,17 @@ Each app has its own PostgreSQL container and database (`foodordering_client`, `
 
 ### 2. Set the container logins
 
-`docker-compose.yml` has no usernames or passwords in it. It reads them from four variables, and every `docker compose` command stops with `required variable ... is missing a value` until they are set. Create a file named `.env` next to `docker-compose.yml` with your own values. Docker Compose reads it automatically. It is git-ignored and never copied into an image.
+`docker-compose.yml` has no usernames or passwords in it. It reads them from five variables, and every `docker compose` command stops with `required variable ... is missing a value` until they are set. Create a file named `.env` next to `docker-compose.yml` with your own values. Docker Compose reads it automatically. It is git-ignored and never copied into an image.
 
 ```
 POSTGRES_USER=<user>
 POSTGRES_PASSWORD=<password>
 RABBITMQ_USER=<user>
 RABBITMQ_PASSWORD=<password>
+SEED_DEMO_PASSWORD=<password>
 ```
+
+`SEED_DEMO_PASSWORD` is the password of Admin's demo users when Admin runs in Docker (see step 4).
 
 Only Docker Compose reads `.env`. The apps under `dotnet run` still read `appsettings.Development.json` (step 4). A variable set in your shell wins over the same one in `.env`.
 
@@ -87,9 +90,14 @@ Both apps run in the `Development` environment, so each one loads `appsettings.D
   "RabbitMq": {
     "Username": "<RABBITMQ_USER>",
     "Password": "<RABBITMQ_PASSWORD>"
+  },
+  "Seed": {
+    "DemoPassword": "<SEED_DEMO_PASSWORD>"
   }
 }
 ```
+
+In Development, Admin creates one demo user per role on startup, if they don't exist yet: `admin@demo.com`, `staff@demo.com` and `manager@demo.com`, all with the `Seed:DemoPassword` password. It must have at least 8 characters with an uppercase letter, a lowercase letter and a digit.
 
 If a setting is missing, the app stops at startup with a message like `RabbitMq:Password is missing. Set it in appsettings.Development.json.`
 
@@ -145,7 +153,8 @@ docker compose up --build
 | RabbitMQ Management UI | http://localhost:15672 (`RABBITMQ_USER` / `RABBITMQ_PASSWORD`) |
 
 - The apps start after the databases and RabbitMQ are healthy.
-- They run in `Development`, so each app creates its tables on startup and seeds its roles.
+- They run in `Development`, so each app creates its tables on startup and seeds its roles. Admin also creates the demo users with `SEED_DEMO_PASSWORD`.
+- Menu photos uploaded in Admin are kept in the `admin-web-photos` volume, and their links point to `http://localhost:5002`.
 - All settings come from environment variables in `docker-compose.yml`, and the logins come from `.env`. Inside Docker the hostnames are the service names (`client-postgres`, `admin-postgres`, `rabbitmq`), and both databases use port 5432.
 - The apps use the same database volumes as the local flow, so data you created with `dotnet run` is still there.
 
@@ -170,7 +179,7 @@ In PowerShell, use `$env:STRIPE__SECRETKEY = "sk_test_..."`.
 
 **Rebuild after a code change:** `docker compose up --build` again.
 
-**Reset everything:** `docker compose down -v` removes the containers, both databases, the RabbitMQ data and the apps' login keys.
+**Reset everything:** `docker compose down -v` removes the containers, both databases, the RabbitMQ data, the apps' login keys and the uploaded menu photos.
 
 The local flow above (`dotnet run`) still works as before. Stop the Docker apps first with `docker compose stop client-web admin-web`, so only one copy of each app reads the queues.
 

@@ -1,0 +1,52 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
+namespace Admin.Web.Models.ViewModels;
+
+public class MenuItemFormViewModel
+{
+    public Guid? Id { get; set; }
+
+    [Required]
+    [StringLength(150)]
+    public string Name { get; set; } = string.Empty;
+
+    [StringLength(1000)]
+    public string? Description { get; set; }
+
+    [Range(typeof(decimal), "0", "10000")]
+    public decimal Price { get; set; }
+
+    [Display(Name = "Category")]
+    [Required(ErrorMessage = "Choose a category.")]
+    public Guid? CategoryId { get; set; }
+
+    [Display(Name = "Vegetarian")]
+    public bool IsVegetarian { get; set; }
+
+    [Display(Name = "Available")]
+    public bool IsAvailable { get; set; } = true;
+
+    [Display(Name = "Photo (jpg or png, up to 2 MB)")]
+    public IFormFile? Photo { get; set; }
+
+    [ValidateNever]
+    public string? PhotoUrl { get; set; }
+
+    public List<MenuItemExtraFormViewModel> Extras { get; set; } = [];
+
+    [ValidateNever]
+    public IReadOnlyList<SelectListItem> Categories { get; set; } = [];
+}
+
+public class MenuItemExtraFormViewModel
+{
+    public Guid? Id { get; set; }
+
+    [StringLength(100)]
+    public string? Name { get; set; }
+
+    [Range(typeof(decimal), "0", "1000")]
+    public decimal Price { get; set; }
+}

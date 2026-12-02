@@ -1,0 +1,81 @@
+@using Admin.Web.Models.Identity
+@using Microsoft.AspNetCore.Authorization
+@model Admin.Web.Models.ViewModels.MenuItemListViewModel
+@inject IAuthorizationService Authorization
+@{
+    ViewData["Title"] = "Menu";
+    bool isAdmin = (await Authorization.AuthorizeAsync(User, AdminPolicies.AdminOnly)).Succeeded;
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Menu</h1>
+    @if (isAdmin)
+    {
+        <a class="btn btn-primary" asp-action="Create">New dish</a>
+    }
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-sm-4">
+        <select name="categoryId" class="form-select" asp-items="@(new SelectList(Model.Categories, "Value", "Text", Model.CategoryId?.ToString()))">
+            <option value="">All categories</option>
+        </select>
+    </div>
+    <div class="col-sm-5">
+        <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search dishes" maxlength="100" />
+    </div>
+    <div class="col-sm-3">
+        <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
+    </div>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <p class="text-muted">No dishes found.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead>
+            <tr><th></th><th>Name</th><th>Category</th><th class="text-end">Price</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td style="width: 64px">
+                        @if (item.PhotoUrl is not null)
+                        {
+                            <img src="@item.PhotoUrl" alt="" width="56" height="56" class="rounded object-fit-cover" />
+                        }
+                    </td>
+                    <td><a asp-action="Details" asp-route-id="@item.Id">@item.Name</a></td>
+                    <td>@item.CategoryName</td>
+                    <td class="text-end">@item.Price.ToString("0.00")</td>
+                    <td>
+                        @if (item.IsAvailable)
+                        {
+                            <span class="badge text-bg-success">Available</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary">Sold out</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <form asp-action="ToggleAvailability" asp-route-id="@item.Id" method="post" class="d-inline">
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">@(item.IsAvailable ? "Mark sold out" : "Mark available")</button>
+                        </form>
+                        @if (isAdmin)
+                        {
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@item.Id">Edit</a>
+                            <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

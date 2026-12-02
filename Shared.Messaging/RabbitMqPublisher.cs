@@ -45,8 +45,8 @@ public sealed class RabbitMqPublisher(
             _lock.Release();
         }
 
-        logger.LogInformation("Published {MessageType} {MessageId} to {Exchange} with routing key {RoutingKey}, correlation {CorrelationId}",
-            messageType.Name, message.MessageId, exchange, routingKey, message.CorrelationId);
+        logger.LogInformation("Published {MessageType} {MessageId} to {RoutingKey}",
+            messageType.Name, message.MessageId, routingKey);
     }
 
     private static BasicProperties CreateProperties(MessageBase message) => new()
