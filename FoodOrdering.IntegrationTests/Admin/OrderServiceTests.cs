@@ -255,6 +255,25 @@ public class OrderServiceTests(PostgresFixture postgres)
         (await NewService(context).GetDetailsAsync(Guid.NewGuid())).ShouldBeNull();
     }
 
+    [Fact]
+    public async Task GetHistoryAsync_ShouldGiveEachRowItsPaymentMethod_WhenTheOrderIsCash()
+    {
+        string connectionString = await postgres.CreateMigratedDatabaseAsync<AdminDbContext>();
+        await using (AdminDbContext seed = postgres.NewDbContext<AdminDbContext>(connectionString))
+        {
+            Guid cash = await SeedOrderAsync(seed, OrderStatus.Placed, "FO-8001", "Sara Haddad", Day(1, 0));
+            await seed.Orders.Where(o => o.Id == cash).ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.PaymentMethod, PaymentMethod.Cash)
+                .SetProperty(o => o.PaymentStatus, PaymentStatus.CashOnDelivery));
+        }
+
+        OrderHistoryViewModel history = await HistoryAsync(connectionString, null, null, null, null, page: 1);
+
+        OrderHistoryRowViewModel row = history.Rows.ShouldHaveSingleItem();
+        row.PaymentMethod.ShouldBe(PaymentMethod.Cash);
+        row.IsPaid.ShouldBeFalse();
+    }
+
     private static DateTime Day(int daysAgo, int hour) =>
         DateTime.UtcNow.Date.AddDays(-daysAgo).AddHours(hour);
 
