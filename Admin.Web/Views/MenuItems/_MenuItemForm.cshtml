@@ -41,7 +41,7 @@
     </div>
     <div class="mn-field">
         <label asp-for="Price" class="form-label">Price ($)</label>
-        <input asp-for="Price" class="form-control mn-mono" step="0.01" min="0" inputmode="decimal" />
+        <input asp-for="Price" class="form-control mn-mono" step="0.01" min="0.01" max="10000" inputmode="decimal" />
         <span asp-validation-for="Price" class="text-danger small"></span>
     </div>
 </div>

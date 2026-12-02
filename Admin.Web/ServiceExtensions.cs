@@ -9,6 +9,7 @@ using Admin.Web.Repositories;
 using Admin.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shared.Messaging;
 
@@ -20,6 +21,9 @@ public static class ServiceExtensions
     public const string LoginPath = "/Account/Login";
     public const string AccessDeniedPath = "/Account/AccessDenied";
     public static readonly TimeSpan SessionCheckInterval = TimeSpan.FromMinutes(1);
+
+    public static IMvcBuilder AddAdminMvc(this IServiceCollection services) =>
+        services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
     public static IServiceCollection AddAdminIdentity(this IServiceCollection services)
     {

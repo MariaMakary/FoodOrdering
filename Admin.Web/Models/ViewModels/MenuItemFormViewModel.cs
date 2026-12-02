@@ -17,7 +17,9 @@ public class MenuItemFormViewModel
     [StringLength(1000)]
     public string? Description { get; set; }
 
-    [Range(typeof(decimal), "0", "10000")]
+    public const string PriceMessage = "The price must be between $0.01 and $10,000.";
+
+    [Range(typeof(decimal), "0.01", "10000", ParseLimitsInInvariantCulture = true, ErrorMessage = PriceMessage)]
     public decimal Price { get; set; }
 
     [Display(Name = "Category")]
