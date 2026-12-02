@@ -22,6 +22,9 @@ public static class ClaimsPrincipalExtensions
         return fullName.Length > 0 ? fullName : user.Identity?.Name ?? string.Empty;
     }
 
+    public static string GetFirstName(this ClaimsPrincipal user) =>
+        user.FindFirstValue(ClaimTypes.GivenName)?.Trim() ?? string.Empty;
+
     public static string GetInitial(this ClaimsPrincipal user)
     {
         string name = user.GetDisplayName();

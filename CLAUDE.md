@@ -34,6 +34,7 @@ Follow [README.md](README.md): put `POSTGRES_USER`, `POSTGRES_PASSWORD`, `RABBIT
 | `Messaging/Consumers/` | This app's RabbitMQ consumers |
 | `Hubs/` | SignalR hubs and the notifiers that send their events (`IOrderNotifier`, `OrderHubNotifier`) |
 | `Options/` | Settings classes used by only this app (e.g. `StripeOptions`) |
+| `ViewComponents/` | View components for parts of the layout that need data (e.g. Admin `PendingOrdersBadgeViewComponent`). They call a service, like a controller. |
 
 - Register every service and repository in `ServiceExtensions.cs` (`AddClientServices()` / `AddAdminServices()`), not in `Program.cs`. Use `AddScoped`, the same lifetime as the `DbContext`. A SignalR notifier is `AddSingleton`, because it only wraps the singleton `IHubContext`.
 - `IExampleService` and `IExampleRepository` in `Admin.Web` only show the pattern. Delete them in the PR that adds Admin's first real service (Client's were deleted in UNI-63).
@@ -134,6 +135,7 @@ Hubs live in `Hubs/`. Services send events after the save succeeded, through a s
 - Services send through `IAdminNotifier` only after `SaveChangesAsync` saved a change: `OrderService` sends `NewOrder` for a new order, `PaymentService` sends `OrderUpdated` when an order becomes paid, `OrderCancellationService` sends `OrderUpdated` when it cancels an order. A duplicate, ignored or refused message pushes nothing. A failed push is logged as a warning, like the Client.
 - `PendingCountChanged` (UNI-103) is sent after every save that changes how many orders are `Placed`: a new order, accept, reject and a customer cancel. Moving an accepted order forward doesn't send it.
 - "Today" on the dashboard is the restaurant's local day (`Restaurant:TimeZone` in `appsettings.json`, `Asia/Beirut`), turned into a UTC range and compared with `PlacedAt`.
+- `wwwroot/js/admin-hub.js` (UNI-104) is loaded by `_Layout` for every signed-in user. It reads the hub path and event name from `data-admin-hub` and `data-pending-count-event` on `<body>`, and on `PendingCountChanged` updates every `[data-pending-count]`, the sidebar badge (`[data-pending-badge]`, hidden at 0) and the dashboard hero (`[data-pending-hero]`). It opens the page's only hub connection, retries every 15 seconds when it is offline, and shares it as `window.adminHub` (`on(eventName, handler)` and `onStateChange(listener)` with `connecting`, `live`, `reconnecting` or `offline`). `admin-board.js` adds its listeners to that connection and never loads SignalR or connects on its own.
 - `orderCard` is `OrderCardViewModel` in camelCase JSON, with `deliveryType` and `status` as text: `connection.on("NewOrder", card => ...)`, `connection.on("OrderUpdated", (orderId, status, isPaid) => ...)`.
 
 ## Authorization
@@ -162,6 +164,8 @@ Both apps use ASP.NET Core Identity with cookies (no JWT).
 | `CanManageOrders` | Admin, Staff | `Orders.Board`, `Orders.Accept`, `Orders.Reject`, `Orders.UpdateStatus`, `MenuItems.Index`, `MenuItems.Details`, `MenuItems.ToggleAvailability` |
 | `CanViewReports` | Admin, Manager | `Ratings`, `Reports` |
 | `AdminOnly` | Admin | `Categories`, `MenuItems` Create/Edit/Delete, `Staff`, `Messages` |
+
+The sidebar links, their groups (Service, Manage) and the roles of each policy are in `Services/AdminNavigation.cs` (UNI-104); `_Sidebar` shows only the links the user's role can open. Keep it in step with this table: `AdminNavigationTests` checks it against the registered policies.
 
 Use `[Authorize(Policy = AdminPolicies.CanManageOrders)]` with the constants in `Models/Identity/AdminPolicies.cs`, never `[Authorize(Roles = ...)]` in Admin. A page with no `[Authorize]` still needs a login (the fallback policy) and is open to any staff. An inactive user (`IsActive = false`) can't log in.
 
@@ -197,6 +201,7 @@ Fast tests with no database, no RabbitMQ and no Docker. Put each test in the fol
 | `Admin/` | Admin.Web app setup, e.g. `ErrorHandlingExtensions` with an in-memory `TestServer` |
 | `Admin/Consumers/` | RabbitMQ consumers in Admin.Web |
 | `Admin/Services/` | Services in Admin.Web |
+| `Admin/ViewComponents/` | View components in Admin.Web, invoked directly with substituted services |
 | `Helpers/` | Shared test helpers, e.g. `MessageExamples` (reads the JSON examples from `docs/messages.md`) |
 
 ### Integration tests: `FoodOrdering.IntegrationTests`

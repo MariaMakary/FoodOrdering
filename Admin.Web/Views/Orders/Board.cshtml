@@ -17,11 +17,11 @@
 }
 
 @section Styles {
+    <link rel="stylesheet" href="~/css/admin-orders.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin-board.css" asp-append-version="true" />
 }
 
 <div class="board" id="kb-board"
-     data-hub-path="@AdminHub.Path"
      data-new-order-event="@AdminHub.NewOrderEvent"
      data-order-updated-event="@AdminHub.OrderUpdatedEvent"
      data-pending-count-event="@AdminHub.PendingCountChangedEvent"
@@ -66,7 +66,9 @@
     </div>
 </div>
 
+<partial name="_RejectOrderModal" />
+
 @section Scripts {
-    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+    <script src="~/js/admin-order-actions.js" asp-append-version="true"></script>
     <script src="~/js/admin-board.js" asp-append-version="true"></script>
 }
