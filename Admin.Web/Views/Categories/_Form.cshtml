@@ -1,14 +1,14 @@
 @model Admin.Web.Models.ViewModels.CategoryViewModel
 
-<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-<div class="mb-3">
+<div asp-validation-summary="ModelOnly" class="alert alert-danger mb-0" role="alert"></div>
+<div class="mn-field">
     <label asp-for="Name" class="form-label"></label>
-    <input asp-for="Name" class="form-control" />
-    <span asp-validation-for="Name" class="text-danger"></span>
+    <input asp-for="Name" class="form-control" autocomplete="off" />
+    <span asp-validation-for="Name" class="text-danger small"></span>
 </div>
-<div class="mb-3">
+<div class="mn-field">
     <label asp-for="SortOrder" class="form-label"></label>
-    <input asp-for="SortOrder" class="form-control" />
-    <div class="form-text">Lowest first on the customer menu.</div>
-    <span asp-validation-for="SortOrder" class="text-danger"></span>
+    <input asp-for="SortOrder" class="form-control mn-mono" min="0" max="1000" />
+    <span class="mn-hint">Lowest first on the customer menu.</span>
+    <span asp-validation-for="SortOrder" class="text-danger small"></span>
 </div>

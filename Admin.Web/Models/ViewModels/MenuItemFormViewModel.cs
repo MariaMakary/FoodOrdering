@@ -6,6 +6,8 @@ namespace Admin.Web.Models.ViewModels;
 
 public class MenuItemFormViewModel
 {
+    private const long BytesPerMegabyte = 1024 * 1024;
+
     public Guid? Id { get; set; }
 
     [Required]
@@ -28,8 +30,15 @@ public class MenuItemFormViewModel
     [Display(Name = "Available")]
     public bool IsAvailable { get; set; } = true;
 
-    [Display(Name = "Photo (jpg or png, up to 2 MB)")]
+    [Display(Name = "Photo")]
     public IFormFile? Photo { get; set; }
+
+    [ValidateNever]
+    public long MaxPhotoBytes { get; set; }
+
+    public string MaxPhotoText => MaxPhotoBytes >= BytesPerMegabyte && MaxPhotoBytes % BytesPerMegabyte == 0
+        ? $"{MaxPhotoBytes / BytesPerMegabyte} MB"
+        : $"{Math.Ceiling(MaxPhotoBytes / 1024m)} KB";
 
     [ValidateNever]
     public string? PhotoUrl { get; set; }

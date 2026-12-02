@@ -1,0 +1,86 @@
+@model Admin.Web.Models.ViewModels.MenuItemFormViewModel
+@{
+    int extraCount = Model.Extras.Count;
+    Model.Extras.Add(new Admin.Web.Models.ViewModels.MenuItemExtraFormViewModel());
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger mb-0" role="alert"></div>
+<input asp-for="PhotoUrl" type="hidden" />
+
+<div class="mn-field">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" autocomplete="off" />
+    <span asp-validation-for="Name" class="text-danger small"></span>
+</div>
+
+<fieldset class="mn-field">
+    <legend class="mn-label">Category</legend>
+    @if (Model.Categories.Count == 0)
+    {
+        <p class="mn-hint">There are no categories yet. <a asp-controller="Categories" asp-action="Create">Add a category</a> first.</p>
+    }
+    else
+    {
+        <div class="mn-pills">
+            @foreach (var category in Model.Categories)
+            {
+                string inputId = $"category-{category.Value}";
+                <input asp-for="CategoryId" type="radio" value="@category.Value" id="@inputId" class="mn-pill-input" />
+                <label class="mn-pill" for="@inputId">@category.Text</label>
+            }
+        </div>
+    }
+    <span asp-validation-for="CategoryId" class="text-danger small"></span>
+</fieldset>
+
+<div class="mn-grid">
+    <div class="mn-field">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Description" class="text-danger small"></span>
+    </div>
+    <div class="mn-field">
+        <label asp-for="Price" class="form-label">Price ($)</label>
+        <input asp-for="Price" class="form-control mn-mono" step="0.01" min="0" inputmode="decimal" />
+        <span asp-validation-for="Price" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mn-checks">
+    <div class="form-check">
+        <input asp-for="IsVegetarian" class="form-check-input" />
+        <label asp-for="IsVegetarian" class="form-check-label"></label>
+    </div>
+    <div class="form-check">
+        <input asp-for="IsAvailable" class="form-check-input" />
+        <label asp-for="IsAvailable" class="form-check-label"></label>
+    </div>
+</div>
+
+<div class="mn-field">
+    <label asp-for="Photo" class="form-label"></label>
+    <div class="mn-photo" data-photo data-max-bytes="@Model.MaxPhotoBytes" data-max-text="@Model.MaxPhotoText">
+        <img class="mn-photo-preview" src="@Model.PhotoUrl" alt="Photo preview" width="96" height="96" data-photo-preview hidden="@(Model.PhotoUrl is null)" />
+        <div class="mn-photo-body">
+            <span class="mn-photo-text">Photo · JPG or PNG, up to @Model.MaxPhotoText</span>
+            <input asp-for="Photo" type="file" class="form-control" accept=".jpg,.jpeg,.png,image/jpeg,image/png" data-photo-input />
+            <span asp-validation-for="Photo" class="text-danger small" data-photo-error></span>
+        </div>
+    </div>
+</div>
+
+<fieldset class="mn-field" data-extras>
+    <legend class="mn-label">Extras</legend>
+    <div class="mn-extras-head" aria-hidden="true" data-extras-head hidden="@(extraCount == 0)"><span>Name</span><span>Price ($)</span><span></span></div>
+    <div class="mn-extras-list" data-extras-list>
+        @for (int i = 0; i < extraCount; i++)
+        {
+            <partial name="_MenuItemExtraRow" model="Model" view-data="@(new ViewDataDictionary(ViewData) { ["ExtraIndex"] = i })" />
+        }
+    </div>
+    <p class="mn-hint" data-extras-empty hidden="@(extraCount > 0)">No extras for this dish.</p>
+    <button type="button" class="btn btn-sm btn-outline-secondary mn-add-extra" data-extra-add>+ Add extra</button>
+    <template data-extra-template>
+        <partial name="_MenuItemExtraRow" model="Model" view-data="@(new ViewDataDictionary(ViewData) { ["ExtraIndex"] = extraCount })" />
+    </template>
+</fieldset>

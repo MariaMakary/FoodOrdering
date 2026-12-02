@@ -136,6 +136,34 @@ public class MenuServiceTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task GetMenuItemsAsync_ShouldFilterByCategoryAndNameAndCountEveryDishThatIsNotDeleted()
+    {
+        string connectionString = await postgres.CreateMigratedDatabaseAsync<AdminDbContext>();
+        (Category burgers, MenuItem chicken) = await SeedDishAsync(connectionString, "Extra cheese", "Bacon");
+        MenuItem beef = await SeedDishInAsync(connectionString, burgers.Id, "Beef Burger", deleted: false);
+        await SeedDishInAsync(connectionString, burgers.Id, "Old Chicken Wrap", deleted: true);
+        Category drinks = await SeedCategoryAsync(connectionString, "Drinks", 6);
+        await SeedDishInAsync(connectionString, drinks.Id, "Chicken Soup", deleted: false);
+
+        await using (AdminDbContext context = postgres.NewDbContext<AdminDbContext>(connectionString))
+        {
+            (await NewService(context).ToggleAvailabilityAsync(beef.Id)).Succeeded.ShouldBeTrue();
+        }
+
+        await using AdminDbContext check = postgres.NewDbContext<AdminDbContext>(connectionString);
+        MenuService menu = NewService(check);
+        MenuItemListViewModel filtered = await menu.GetMenuItemsAsync(burgers.Id, " CHICKEN ");
+        MenuItemListViewModel all = await menu.GetMenuItemsAsync(null, null);
+
+        MenuItemDetailsViewModel found = filtered.Items.ShouldHaveSingleItem();
+        found.Id.ShouldBe(chicken.Id);
+        found.Extras.Select(e => e.Name).ShouldBe(["Bacon", "Extra cheese"]);
+        filtered.DishCount.ShouldBe(3);
+        filtered.SoldOutCount.ShouldBe(1);
+        all.Items.Select(i => i.Name).ShouldBe(["Beef Burger", "Chicken Burger", "Chicken Soup"]);
+    }
+
+    [Fact]
     public async Task ToggleAvailabilityAsync_ShouldMarkTheDishSoldOutAndQueueAnUpdatedMessage()
     {
         string connectionString = await postgres.CreateMigratedDatabaseAsync<AdminDbContext>();

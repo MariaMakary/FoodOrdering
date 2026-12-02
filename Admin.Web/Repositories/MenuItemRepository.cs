@@ -11,6 +11,7 @@ public class MenuItemRepository(AdminDbContext context) : IMenuItemRepository
         IQueryable<MenuItem> query = context.MenuItems
             .AsNoTracking()
             .Include(m => m.Category)
+            .Include(m => m.Extras)
             .Where(m => !m.IsDeleted);
 
         if (categoryId is not null)
@@ -29,6 +30,14 @@ public class MenuItemRepository(AdminDbContext context) : IMenuItemRepository
             .ThenBy(m => m.Category.Name)
             .ThenBy(m => m.Name)
             .ToListAsync(ct);
+    }
+
+    public async Task<(int Dishes, int SoldOut)> CountActiveAsync(CancellationToken ct = default)
+    {
+        IQueryable<MenuItem> active = context.MenuItems.Where(m => !m.IsDeleted);
+        int dishes = await active.CountAsync(ct);
+        int soldOut = await active.CountAsync(m => !m.IsAvailable, ct);
+        return (dishes, soldOut);
     }
 
     public Task<MenuItem?> GetByIdAsync(Guid id, CancellationToken ct = default) =>

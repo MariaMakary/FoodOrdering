@@ -3,34 +3,42 @@
     ViewData["Title"] = "Categories";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Categories</h1>
-    <a class="btn btn-primary" asp-action="Create">New category</a>
-</div>
-
-@if (Model.Count == 0)
-{
-    <p class="text-muted">No categories yet.</p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-menu.css" asp-append-version="true" />
 }
-else
-{
-    <table class="table align-middle">
-        <thead>
-            <tr><th>Position</th><th>Name</th><th>Dishes</th><th></th></tr>
-        </thead>
-        <tbody>
+
+<div class="mn-page">
+    <header class="mn-head">
+        <h1 class="mn-title">Categories</h1>
+        <span class="mn-counts">@Model.Count @(Model.Count == 1 ? "category" : "categories")</span>
+        <a class="btn btn-primary mn-head-action" asp-action="Create">+ New category</a>
+    </header>
+
+    <section class="mn-list" aria-label="Categories">
+        @if (Model.Count == 0)
+        {
+            <p class="mn-empty">No categories yet. Add one to start building the menu.</p>
+        }
+        else
+        {
+            <div class="mn-list-head mn-category-row" aria-hidden="true">
+                <span class="mn-row-main"><span>Name</span><span>Dishes</span><span class="mn-category-position">Position</span></span>
+                <span class="mn-actions"></span>
+            </div>
             @foreach (var category in Model)
             {
-                <tr>
-                    <td>@category.SortOrder</td>
-                    <td>@category.Name</td>
-                    <td>@category.DishCount</td>
-                    <td class="text-end">
-                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@category.Id">Edit</a>
-                        <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@category.Id">Delete</a>
-                    </td>
-                </tr>
+                <div class="mn-row mn-category-row">
+                    <a class="mn-row-main" asp-controller="MenuItems" asp-action="Index" asp-route-categoryId="@category.Id">
+                        <span class="mn-category-name">@category.Name</span>
+                        <span class="mn-category-count">@category.DishCount @(category.DishCount == 1 ? "dish" : "dishes")</span>
+                        <span class="mn-category-count mn-mono mn-category-position">@category.SortOrder</span>
+                    </a>
+                    <div class="mn-actions">
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@category.Id" aria-label="Edit @category.Name">Edit</a>
+                        <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@category.Id" aria-label="Delete @category.Name">Delete</a>
+                    </div>
+                </div>
             }
-        </tbody>
-    </table>
-}
+        }
+    </section>
+</div>
