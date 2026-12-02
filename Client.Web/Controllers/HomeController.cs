@@ -18,11 +18,6 @@ public class HomeController(IMenuService menu, ILogger<HomeController> logger) :
         return View(model);
     }
 
-    public IActionResult Privacy()
-    {
-        return View();
-    }
-
     [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

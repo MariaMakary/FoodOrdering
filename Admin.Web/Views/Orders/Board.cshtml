@@ -1,109 +1,76 @@
-@using System.Globalization
 @using Admin.Web.Hubs
-@using Admin.Web.Services
+@using Admin.Web.Models.ViewModels
 @using Shared.Contracts.Enums
-@model Admin.Web.Models.ViewModels.OrderBoardViewModel
+@model OrderBoardViewModel
 @{
     ViewData["Title"] = "Live orders";
-    string returnUrl = Url.Action("Board")!;
+
+    string SummaryGroupOf(OrderStatus status) => status switch
+    {
+        OrderStatus.Placed => "waiting",
+        OrderStatus.Accepted or OrderStatus.Preparing => "kitchen",
+        OrderStatus.OutForDelivery => "out",
+        _ => string.Empty
+    };
+
+    int CountOf(string group) => Model.Columns.Where(c => SummaryGroupOf(c.Status) == group).Sum(c => c.Orders.Count);
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Live orders</h1>
-    <span id="live-status" class="badge text-bg-secondary">Connecting…</span>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-orders.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-board.css" asp-append-version="true" />
+}
+
+<div class="board" id="kb-board"
+     data-hub-path="@AdminHub.Path"
+     data-new-order-event="@AdminHub.NewOrderEvent"
+     data-order-updated-event="@AdminHub.OrderUpdatedEvent"
+     data-pending-count-event="@AdminHub.PendingCountChangedEvent"
+     data-board-url="@Url.Action("Board", "Orders")">
+    <header class="kb-header">
+        <h1 class="kb-title">The pass</h1>
+        <span class="kb-live" id="kb-live" data-state="connecting" role="status">
+            <span class="kb-live-dot" aria-hidden="true"></span>
+            <span class="kb-live-text">Connecting…</span>
+        </span>
+        <button type="button" class="kb-sound" id="kb-sound" hidden>Turn on sound</button>
+        <p class="kb-summary" aria-live="polite">
+            <strong>@CountOf("waiting") waiting</strong>
+            · @CountOf("kitchen") in the kitchen
+            · @CountOf("out") out
+        </p>
+    </header>
+
+    <div class="kb-grid">
+        @foreach (var column in Model.Columns)
+        {
+            <section class="kb-col"
+                     aria-labelledby="kb-col-@column.Status"
+                     data-status="@column.Status"
+                     data-late-after="@column.LateAfterMinutes">
+                <h2 id="kb-col-@column.Status" class="kb-col-title">
+                    <span>@column.Title</span>
+                    <span class="kb-col-count">@column.Orders.Count</span>
+                </h2>
+                @if (column.Orders.Count == 0)
+                {
+                    <p class="kb-empty">@column.EmptyText</p>
+                }
+                <div class="kb-cards">
+                    @foreach (var order in column.Orders)
+                    {
+                        <partial name="_OrderCard" model="order" />
+                    }
+                </div>
+            </section>
+        }
+    </div>
 </div>
 
-<div class="row row-cols-1 row-cols-md-3 row-cols-xl-5 g-3">
-    @foreach (var column in Model.Columns)
-    {
-        <section class="col" aria-labelledby="column-@column.Status">
-            <div class="bg-light rounded p-2 h-100">
-                <h2 id="column-@column.Status" class="h6 d-flex justify-content-between px-1">
-                    <span>@column.Title</span>
-                    <span class="badge text-bg-secondary">@column.Orders.Count</span>
-                </h2>
-                @foreach (var order in column.Orders)
-                {
-                    <article class="card mb-2" id="order-@order.Id">
-                        <div class="card-body p-2">
-                            <div class="d-flex justify-content-between">
-                                <strong>@order.OrderNumber</strong>
-                                <small class="text-muted">@order.PlacedAt.ToString("HH:mm", CultureInfo.InvariantCulture) UTC</small>
-                            </div>
-                            <div class="small">@order.CustomerName · @order.DeliveryType</div>
-                            <div class="small text-muted">@order.ItemsSummary</div>
-                            <div class="d-flex justify-content-between align-items-center mt-1">
-                                <span class="fw-semibold">$@order.Total.ToString("0.00", CultureInfo.InvariantCulture)</span>
-                                @if (order.IsPaid)
-                                {
-                                    <span class="badge text-bg-success">Paid</span>
-                                }
-                                else
-                                {
-                                    <span class="badge text-bg-warning">Not paid</span>
-                                }
-                            </div>
-                            @if (order.Status == OrderStatus.Placed)
-                            {
-                                <form asp-action="Accept" asp-route-id="@order.Id" method="post" class="input-group input-group-sm mt-2">
-                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
-                                    <input type="number" name="estimatedMinutes" value="30" min="@OrderErrors.MinEstimatedMinutes" max="@OrderErrors.MaxEstimatedMinutes" class="form-control" aria-label="Minutes until ready" />
-                                    <button type="submit" class="btn btn-success">Accept</button>
-                                </form>
-                                <form asp-action="Reject" asp-route-id="@order.Id" method="post" class="input-group input-group-sm mt-1">
-                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
-                                    <input type="text" name="reason" maxlength="@OrderErrors.MaxReasonLength" required class="form-control" placeholder="Reason" aria-label="Reason for rejecting" />
-                                    <button type="submit" class="btn btn-outline-danger">Reject</button>
-                                </form>
-                            }
-                            else if (OrderStatusRules.GetNextStatus(order.Status, order.DeliveryType) is OrderStatus next)
-                            {
-                                <form asp-action="UpdateStatus" asp-route-id="@order.Id" method="post" class="mt-2">
-                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
-                                    <button type="submit" class="btn btn-sm btn-primary w-100">Move to @OrderCards.TitleOf(next)</button>
-                                </form>
-                            }
-                        </div>
-                    </article>
-                }
-            </div>
-        </section>
-    }
-</div>
+<partial name="_RejectOrderModal" />
 
 @section Scripts {
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
-    <script>
-        (() => {
-            const status = document.getElementById("live-status");
-            const connection = new signalR.HubConnectionBuilder()
-                .withUrl("@AdminHub.Path")
-                .withAutomaticReconnect()
-                .build();
-
-            connection.on("@AdminHub.NewOrderEvent", orderCard => {
-                console.log("@AdminHub.NewOrderEvent", orderCard);
-                location.reload();
-            });
-
-            connection.on("@AdminHub.OrderUpdatedEvent", (orderId, newStatus, isPaid) => {
-                console.log("@AdminHub.OrderUpdatedEvent", orderId, newStatus, isPaid);
-                location.reload();
-            });
-
-            connection.onreconnecting(() => status.textContent = "Reconnecting…");
-            connection.onreconnected(() => status.textContent = "Live");
-
-            connection.start()
-                .then(() => {
-                    status.textContent = "Live";
-                    status.className = "badge text-bg-success";
-                })
-                .catch(error => {
-                    console.error(error);
-                    status.textContent = "Offline";
-                    status.className = "badge text-bg-danger";
-                });
-        })();
-    </script>
+    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+    <script src="~/js/admin-order-actions.js" asp-append-version="true"></script>
+    <script src="~/js/admin-board.js" asp-append-version="true"></script>
 }

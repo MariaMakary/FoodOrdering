@@ -1,9 +1,21 @@
 @{
     ViewData["Title"] = "Access denied";
+    Layout = "_AuthLayout";
+    string role = User.GetRoleName();
 }
 
-<div class="text-center py-5">
-    <h1 class="h3">Access denied</h1>
-    <p class="text-muted">Your role can't open this page.</p>
-    <a class="btn btn-outline-primary" asp-controller="Dashboard" asp-action="Index">Back to the dashboard</a>
+<span class="denied-mark" aria-hidden="true">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2"></path></svg>
+</span>
+<div class="auth-title">
+    <h1>You don't have access to this page</h1>
+    @if (role.Length > 0)
+    {
+        <p>You are signed in as <strong>@User.GetDisplayName()</strong> (@role). Ask an Admin if you need this page.</p>
+    }
+    else
+    {
+        <p>Ask an Admin if you need this page.</p>
+    }
 </div>
+<a class="btn btn-primary auth-submit" asp-controller="Dashboard" asp-action="Index">Back to the dashboard</a>

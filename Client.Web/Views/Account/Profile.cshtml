@@ -1,0 +1,70 @@
+@model Client.Web.Models.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "Your profile";
+    string initial = string.IsNullOrWhiteSpace(Model.FirstName) ? "?" : Model.FirstName.Trim()[..1].ToUpperInvariant();
+}
+
+<link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
+
+<div class="profile-page">
+    <header class="profile-header">
+        <span class="profile-header__avatar" aria-hidden="true">@initial</span>
+        <div>
+            <h1 class="display-title mb-1">Your profile</h1>
+            <p class="text-secondary mb-0">These details fill in your checkout, so ordering is quicker.</p>
+        </div>
+    </header>
+
+    <nav class="profile-tabs" aria-label="Account">
+        <a class="profile-tabs__link profile-tabs__link--active" aria-current="page" asp-action="Profile">Details</a>
+        <a class="profile-tabs__link" asp-action="ChangePassword">Password</a>
+    </nav>
+
+    <section class="profile-card" aria-labelledby="details-title">
+        <h2 id="details-title" class="visually-hidden">Your details</h2>
+        <form asp-action="Profile" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="profile-grid">
+                <div>
+                    <label asp-for="FirstName" class="form-label"></label>
+                    <input asp-for="FirstName" class="form-control" autocomplete="given-name" />
+                    <span asp-validation-for="FirstName" class="text-danger"></span>
+                </div>
+                <div>
+                    <label asp-for="LastName" class="form-label"></label>
+                    <input asp-for="LastName" class="form-control" autocomplete="family-name" />
+                    <span asp-validation-for="LastName" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="profile-field">
+                <label for="Email" class="form-label">Email</label>
+                <input id="Email" type="email" class="form-control" value="@Model.Email" disabled aria-describedby="email-help" />
+                <p id="email-help" class="form-text mb-0">You log in with this email, so it can't be changed here.</p>
+            </div>
+
+            <div class="profile-field">
+                <label asp-for="Phone" class="form-label"></label>
+                <input asp-for="Phone" type="tel" class="form-control" autocomplete="tel" />
+                <span asp-validation-for="Phone" class="text-danger"></span>
+            </div>
+
+            <div class="profile-field">
+                <label asp-for="DefaultAddress" class="form-label"></label>
+                <textarea asp-for="DefaultAddress" class="form-control" rows="3" autocomplete="street-address" aria-describedby="address-help"></textarea>
+                <p id="address-help" class="form-text mb-0">Optional. We put it in the address box when you order for delivery.</p>
+                <span asp-validation-for="DefaultAddress" class="text-danger"></span>
+            </div>
+
+            <div class="profile-actions">
+                <button type="submit" class="ck-save">Save changes</button>
+                <a class="profile-link" asp-action="ChangePassword">Change password</a>
+            </div>
+        </form>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

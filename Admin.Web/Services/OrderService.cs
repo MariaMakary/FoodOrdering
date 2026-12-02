@@ -73,7 +73,7 @@ public class OrderService(
             return ServiceResult.Failure(error);
         }
 
-        if (order!.PaymentMethod == PaymentMethod.Online && order.PaymentStatus == PaymentStatus.Unpaid)
+        if (OrderStatusRules.IsAwaitingOnlinePayment(order!.PaymentMethod, order.PaymentStatus))
         {
             return ServiceResult.Failure(OrderErrors.AwaitingOnlinePayment);
         }
@@ -128,7 +128,9 @@ public class OrderService(
                 .Select(status => new OrderBoardColumnViewModel
                 {
                     Status = status,
-                    Title = OrderCards.TitleOf(status),
+                    Title = OrderCards.BoardTitleOf(status),
+                    EmptyText = OrderCards.EmptyTextOf(status),
+                    LateAfterMinutes = OrderCards.LateAfterMinutesOf(status),
                     Orders = active.Where(o => o.Status == status).Select(OrderCards.From).ToList()
                 })
                 .ToList()

@@ -29,7 +29,8 @@ public static class ServiceExtensions
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
             })
             .AddEntityFrameworkStores<ClientDbContext>()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddClaimsPrincipalFactory<ClientClaimsPrincipalFactory>();
 
         services.ConfigureApplicationCookie(options =>
         {

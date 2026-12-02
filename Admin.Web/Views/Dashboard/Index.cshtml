@@ -1,82 +1,91 @@
 @using System.Globalization
-@using Admin.Web.Hubs
+@using Admin.Web.Models.Identity
 @using Admin.Web.Services
 @model Admin.Web.Models.ViewModels.DashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
+    bool busy = Model.PendingOrders > 0;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
-    <h1 class="h3 mb-0">Dashboard</h1>
-    <span class="text-muted">@Model.Today.ToString("dddd d MMMM yyyy", CultureInfo.InvariantCulture) · signed in as @Model.UserRole</span>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-dashboard.css" asp-append-version="true" />
+}
+
+<div class="kd">
+    <header class="kd-head">
+        <span class="kd-date">@Model.DateLine</span>
+        <h1 class="kd-greeting">@Model.Greeting</h1>
+    </header>
+
+    <section class="kd-hero" aria-labelledby="pending-title"
+             data-pending-hero
+             data-state="@(busy ? "busy" : "clear")"
+             data-text-one="@DashboardTexts.PendingOneText"
+             data-text-many="@DashboardTexts.PendingManyText"
+             data-text-none="@DashboardTexts.CaughtUpText">
+        <div class="kd-hero-body">
+            <h2 id="pending-title" class="kd-hero-label">Waiting to be accepted</h2>
+            <div class="kd-hero-figure" aria-live="polite">
+                <span id="pending-count" class="kd-hero-count" data-pending-count>@Model.PendingOrders</span>
+                <span class="kd-hero-text" data-pending-text>@Model.PendingText</span>
+            </div>
+        </div>
+        @if (AdminNavigation.Allows(User, AdminPolicies.CanManageOrders))
+        {
+            <a class="kd-cta" asp-controller="Orders" asp-action="Board">
+                Open the pass
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+            </a>
+        }
+    </section>
+
+    <section class="kd-tiles" aria-label="Today">
+        <div class="kd-tile">
+            <span class="kd-tile-label">Orders today</span>
+            <span class="kd-tile-value">@Model.TodayOrders</span>
+        </div>
+        <div class="kd-tile">
+            <span class="kd-tile-label">Revenue today</span>
+            <span class="kd-tile-value">$@Model.TodayRevenue.ToString("0.00", CultureInfo.InvariantCulture)</span>
+            <span class="kd-tile-note">Paid orders only</span>
+        </div>
+        <div class="kd-tile">
+            <span class="kd-tile-label">Average rating</span>
+            <span class="kd-tile-rating">
+                <span class="kd-tile-value">@(Model.AverageRating?.ToString("0.0", CultureInfo.InvariantCulture) ?? "-")</span>
+                @if (Model.AverageRating is not null)
+                {
+                    <span class="kd-star" aria-hidden="true">★</span>
+                    <span class="visually-hidden">out of 5 stars</span>
+                }
+            </span>
+        </div>
+    </section>
+
+    <section class="kd-latest" aria-labelledby="latest-title">
+        <div class="kd-latest-head">
+            <h2 id="latest-title" class="kd-latest-title">Latest orders</h2>
+            <a class="kd-latest-link" asp-controller="Orders" asp-action="Index">Order history</a>
+        </div>
+        @if (Model.LatestOrders.Count == 0)
+        {
+            <p class="kd-empty">No orders yet. They will show up here as soon as customers start ordering.</p>
+        }
+        else
+        {
+            <ul class="kd-rows">
+                @foreach (var order in Model.LatestOrders)
+                {
+                    <li>
+                        <a class="kd-row" asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id">
+                            <span class="kd-row-number">@order.OrderNumber</span>
+                            <span class="kd-row-who">@order.CustomerName <span class="kd-row-time">· @order.PlacedAtLocal.ToString("HH:mm", CultureInfo.InvariantCulture)</span></span>
+                            <partial name="_StatusBadge" model="order.Status" />
+                            <span class="kd-row-total">$@order.Total.ToString("0.00", CultureInfo.InvariantCulture)</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
 </div>
-
-<div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
-    <div class="col">
-        <div class="card h-100"><div class="card-body">
-            <div class="text-muted small">Today's orders</div>
-            <div class="fs-2 fw-bold">@Model.TodayOrders</div>
-        </div></div>
-    </div>
-    <div class="col">
-        <div class="card h-100"><div class="card-body">
-            <div class="text-muted small">Today's revenue</div>
-            <div class="fs-2 fw-bold">$@Model.TodayRevenue.ToString("0.00", CultureInfo.InvariantCulture)</div>
-        </div></div>
-    </div>
-    <div class="col">
-        <div class="card h-100"><div class="card-body">
-            <div class="text-muted small">Waiting to be accepted</div>
-            <div class="fs-2 fw-bold" id="pending-count" aria-live="polite">@Model.PendingOrders</div>
-        </div></div>
-    </div>
-    <div class="col">
-        <div class="card h-100"><div class="card-body">
-            <div class="text-muted small">Average rating</div>
-            <div class="fs-2 fw-bold">@(Model.AverageRating?.ToString("0.0", CultureInfo.InvariantCulture) ?? "-")</div>
-        </div></div>
-    </div>
-</div>
-
-<h2 class="h5">Latest orders</h2>
-@if (Model.LatestOrders.Count == 0)
-{
-    <p class="text-muted">No orders yet.</p>
-}
-else
-{
-    <table class="table align-middle">
-        <tbody>
-            @foreach (var order in Model.LatestOrders)
-            {
-                <tr>
-                    <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id">@order.OrderNumber</a></td>
-                    <td>@order.CustomerName</td>
-                    <td>@OrderCards.TitleOf(order.Status)</td>
-                    <td class="text-end">$@order.Total.ToString("0.00", CultureInfo.InvariantCulture)</td>
-                    <td class="text-muted small">@order.PlacedAt.ToString("HH:mm", CultureInfo.InvariantCulture) UTC</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
-
-@section Scripts {
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
-    <script>
-        (() => {
-            const pending = document.getElementById("pending-count");
-            const connection = new signalR.HubConnectionBuilder()
-                .withUrl("@AdminHub.Path")
-                .withAutomaticReconnect()
-                .build();
-
-            connection.on("@AdminHub.PendingCountChangedEvent", count => {
-                console.log("@AdminHub.PendingCountChangedEvent", count);
-                pending.textContent = count;
-            });
-
-            connection.start().catch(error => console.error(error));
-        })();
-    </script>
-}

@@ -1,0 +1,47 @@
+@using Admin.Web.Services
+@using Admin.Web.ViewComponents
+@{
+    string? currentController = ViewContext.RouteData.Values["controller"] as string;
+    string? currentAction = ViewContext.RouteData.Values["action"] as string;
+}
+
+<nav class="admin-nav" aria-label="Admin">
+    <div class="d-flex align-items-center justify-content-between">
+        <a class="admin-brand" asp-controller="Dashboard" asp-action="Index" aria-label="Wasel Kitchen, dashboard">
+            <img src="~/img/wasel-kitchen-logo.svg" width="32" height="32" alt="" />
+            <span class="admin-brand-name"><strong>Wasel</strong><small>Kitchen</small></span>
+        </a>
+        <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#admin-sidebar" aria-label="Close the menu"></button>
+    </div>
+
+    @foreach (AdminNavGroup group in AdminNavigation.VisibleTo(User))
+    {
+        <div class="side-group">
+            <span class="side-label">@group.Label</span>
+            @foreach (AdminNavLink link in group.Links)
+            {
+                <a class="side-link" asp-controller="@link.Controller" asp-action="@link.Action" aria-current="@(AdminNavigation.IsCurrent(link, currentController, currentAction) ? "page" : "false")">
+                    <partial name="_Icon" model="link.Icon" />
+                    <span class="side-link-text">@link.Label</span>
+                    @if (link.ShowsPendingCount)
+                    {
+                        @await Component.InvokeAsync(typeof(PendingOrdersBadgeViewComponent))
+                    }
+                </a>
+            }
+        </div>
+    }
+
+    <div class="user-card">
+        <span class="user-avatar" aria-hidden="true">@User.GetInitial()</span>
+        <span class="user-meta">
+            <span class="user-name" title="@User.Identity?.Name">@User.GetDisplayName()</span>
+            <span class="role-badge">@User.GetRoleName()</span>
+        </span>
+        <form asp-controller="Account" asp-action="Logout" method="post">
+            <button type="submit" class="logout-btn" aria-label="Log out" title="Log out">
+                <partial name="_Icon" model="@("logout")" />
+            </button>
+        </form>
+    </div>
+</nav>
