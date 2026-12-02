@@ -31,7 +31,7 @@ RABBITMQ_PASSWORD=<password>
 SEED_DEMO_PASSWORD=<password>
 ```
 
-`SEED_DEMO_PASSWORD` is the password of Admin's demo users when Admin runs in Docker (see step 4).
+`SEED_DEMO_PASSWORD` is the password of the demo staff and customer accounts when the apps run in Docker (see step 4).
 
 Only Docker Compose reads `.env`. The apps under `dotnet run` still read `appsettings.Development.json` (step 4). A variable set in your shell wins over the same one in `.env`.
 
@@ -76,9 +76,19 @@ Both apps run in the `Development` environment, so each one loads `appsettings.D
   "RabbitMq": {
     "Username": "<RABBITMQ_USER>",
     "Password": "<RABBITMQ_PASSWORD>"
+  },
+  "Seed": {
+    "DemoPassword": "<SEED_DEMO_PASSWORD>"
+  },
+  "Stripe": {
+    "SecretKey": "sk_test_...",
+    "PublishableKey": "pk_test_...",
+    "WebhookSecret": "whsec_..."
   }
 }
 ```
+
+The Stripe values come from your own free Stripe account, in **test mode** (see [Online payments with Stripe](#online-payments-with-stripe)). The Client refuses to start without a secret key, or with a live one (`sk_live_`).
 
 `Admin.Web/appsettings.Development.json`:
 
@@ -98,6 +108,23 @@ Both apps run in the `Development` environment, so each one loads `appsettings.D
 ```
 
 In Development, Admin creates one demo user per role on startup, if they don't exist yet: `admin@demo.com`, `staff@demo.com` and `manager@demo.com`, all with the `Seed:DemoPassword` password. It must have at least 8 characters with an uppercase letter, a lowercase letter and a digit.
+
+#### Demo data
+
+In Development, each app fills an empty database with demo data on startup (`Data/DemoSeeder.cs`), so the menu, the order pages and the report charts aren't empty:
+
+- A menu of 6 categories and 30 dishes with photos and extras. The photos are in `Admin.Web/wwwroot/images/demo`, and the Client shows them from Admin (`Seed:MenuPhotoBaseUrl`, `http://localhost:5115`).
+- About 150 orders over the last 6 weeks, busier at lunch, dinner and weekends, mostly delivered with a few cancelled or rejected, with payments, status history and ratings.
+- In the Client, 5 customers with the `Seed:DemoPassword` password.
+
+| App | Login | Role |
+|---|---|---|
+| Admin | `admin@demo.com` | Admin |
+| Admin | `staff@demo.com` | Staff |
+| Admin | `manager@demo.com` | Manager |
+| Client | `customer1@demo.com` to `customer5@demo.com` | Customer |
+
+Both apps write the same menu and orders with the same Ids (`Shared.Contracts/Seed`), straight to their own database, without RabbitMQ. The seed runs only when the app's database has no menu and no orders, so it never runs twice and never touches data you created. To get the demo data on a database that already has data, drop both databases (step 5) and start the apps again.
 
 If a setting is missing, the app stops at startup with a message like `RabbitMq:Password is missing. Set it in appsettings.Development.json.`
 
@@ -140,6 +167,23 @@ RabbitMQ: localhost:5672, vhost /, exchange food.events, user <RABBITMQ_USER>
 
 Check that each app reaches its database and RabbitMQ at http://localhost:5211/health (Client.Web) and http://localhost:5115/health (Admin.Web). Both should say `Healthy`. How to use `/health` and the RabbitMQ Management UI in the demo: [docs/demo-monitoring.md](docs/demo-monitoring.md).
 
+### Online payments with Stripe
+
+Online orders are paid on Stripe's own hosted Checkout page, through the official `Stripe.net` library and your Stripe test keys (UNI-75). Card numbers never reach our app.
+
+1. Create a free account at https://dashboard.stripe.com/register and stay in **test mode** (or a sandbox).
+2. Copy the test keys from https://dashboard.stripe.com/test/apikeys into `Stripe:SecretKey` (`sk_test_...`) and `Stripe:PublishableKey` (`pk_test_...`) in `Client.Web/appsettings.Development.json`.
+3. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) (`winget install Stripe.StripeCli` on Windows) and run `stripe login` once.
+4. While you test payments, keep this running in its own terminal. It prints a `whsec_...` signing secret; put it in `Stripe:WebhookSecret` and restart the Client:
+
+   ```bash
+   stripe listen --forward-to http://localhost:5211/Payment/Webhook --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired
+   ```
+
+Test cards (any future date, any CVC): `4242 4242 4242 4242` pays, `4000 0000 0000 0002` is declined. After a successful payment the order shows "Paid" in the Client, and in Admin once `PaymentCompleted` arrives.
+
+The success page and the webhook both confirm the payment by asking Stripe for the session; whichever comes first marks the order paid, and `PaymentCompleted` is sent only once.
+
 ## Run everything with Docker
 
 One command builds both apps and starts them with PostgreSQL and RabbitMQ. You only need Docker Desktop and the `.env` file from [step 2](#2-set-the-container-logins), no .NET SDK and no `appsettings.Development.json`. Use it to run the whole project on a machine without .NET, to check that a fresh setup works from scratch, or for the demo.
@@ -156,7 +200,7 @@ docker compose --profile apps up --build
 
 - The apps start after the databases and RabbitMQ are healthy.
 - Docker checks each app's `/health` every 10 seconds, so `docker compose ps` shows `healthy` or `unhealthy` for the apps too. If an app loses its database or RabbitMQ, it turns `unhealthy` after about 50 seconds. The same pages are at http://localhost:5001/health and http://localhost:5002/health.
-- They run in `Development`, so each app creates its tables on startup and seeds its roles. Admin also creates the demo users with `SEED_DEMO_PASSWORD`.
+- They run in `Development`, so each app creates its tables on startup, seeds its roles and fills an empty database with the [demo data](#demo-data). The demo staff and customers use `SEED_DEMO_PASSWORD`.
 - Menu photos uploaded in Admin are kept in the `admin-web-photos` volume, and their links point to `http://localhost:5002`.
 - All settings come from environment variables in `docker-compose.yml`, and the logins come from `.env`. Inside Docker the hostnames are the service names (`client-postgres`, `admin-postgres`, `rabbitmq`), and both databases use port 5432.
 - The apps use the same database volumes as the local flow, so data you created with `dotnet run` is still there.
@@ -168,7 +212,7 @@ docker compose stop admin-web
 docker compose start admin-web
 ```
 
-**Stripe and AI keys.** Never write them in `docker-compose.yml`. Set them in your shell before `docker compose up`, and compose passes them to the apps. Without them the values are empty.
+**Stripe and AI keys.** Never write them in `docker-compose.yml`. Set them in your shell before `docker compose up`, and compose passes them to the apps. The Client container doesn't start without `STRIPE__SECRETKEY`. For webhooks, forward to the container's port: `stripe listen --forward-to http://localhost:5001/Payment/Webhook`.
 
 ```bash
 export STRIPE__SECRETKEY=sk_test_...
@@ -248,13 +292,19 @@ If a setting is in more than one place, the later one wins: `appsettings.json` â
 | `RabbitMq:Password` | both | none | `appsettings.Development.json` / `RabbitMq__Password` | Yes |
 | `Outbox:PollInterval` | both | `00:00:02` | code default, override in any settings file | No |
 | `Outbox:BatchSize` | both | `50` | code default, override in any settings file | No |
-
-The `RabbitMq` section is read into `Shared.Messaging.RabbitMqOptions` by `builder.Services.AddRabbitMq(builder.Configuration)` in each app's `Program.cs`. Use it in a class by injecting `IOptions<RabbitMqOptions>`. The optional `Outbox` section is read into `Shared.Persistence.Outbox.OutboxOptions` by `builder.Services.AddOutbox<TContext>()`.
-
+| `Stripe:SecretKey` | Client.Web | none, must start with `sk_test_` | `appsettings.Development.json` / `Stripe__SecretKey` | Yes |
+| `Stripe:PublishableKey` | Client.Web | none | `appsettings.Development.json` / `Stripe__PublishableKey` | No, but keep it with the others |
+| `Stripe:WebhookSecret` | Client.Web | none (webhooks are refused without it) | `appsettings.Development.json` / `Stripe__WebhookSecret` | Yes |
+| `Stripe:Currency` | Client.Web | `usd` | `appsettings.json` | No |
+| `Stripe:ProductPrefix` | Client.Web | `Wasel order` | `appsettings.json` | No |
 | `Ai:ApiKey` | Client.Web | empty | `appsettings.Development.json` / `Ai__ApiKey` | Yes |
 | `Ai:Model` | Client.Web | empty | `appsettings.Development.json` / `Ai__Model` | No |
 | `Ai:BaseUrl` | Client.Web | Google Gemini API | `appsettings.json` | No |
 | `Ai:Timeout` | Client.Web | `00:00:10` | `appsettings.json` | No |
+
+The `RabbitMq` section is read into `Shared.Messaging.RabbitMqOptions` by `builder.Services.AddRabbitMq(builder.Configuration)` in each app's `Program.cs`. Use it in a class by injecting `IOptions<RabbitMqOptions>`. The optional `Outbox` section is read into `Shared.Persistence.Outbox.OutboxOptions` by `builder.Services.AddOutbox<TContext>()`.
+
+The `Stripe` section is read into `Client.Web.Options.StripeOptions` by `builder.Services.AddClientPayments(builder.Configuration)` in the Client's `Program.cs`.
 
 The `Ai` section is read into `Client.Web.Options.AiOptions` by `AddClientAi()` (UNI-34). It powers "Recommended for you" on the Client home and menu pages with Google's Gemini API. Get a free key at https://aistudio.google.com (Get API key) and add it to `Client.Web/appsettings.Development.json`:
 
@@ -266,8 +316,6 @@ The `Ai` section is read into `Client.Web.Options.AiOptions` by `AddClientAi()` 
 ```
 
 Without a key, or when the AI is slow or down, the pages show the most ordered dishes instead, so the app works the same without AI.
-
-Stripe (UNI-75) settings will be added here with their own options class when that ticket is done.
 
 ### Changing a setting locally
 

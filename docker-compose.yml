@@ -72,6 +72,8 @@ services:
       RabbitMq__Port: "5672"
       RabbitMq__Username: ${RABBITMQ_USER:?}
       RabbitMq__Password: ${RABBITMQ_PASSWORD:?}
+      Seed__DemoPassword: ${SEED_DEMO_PASSWORD:?}
+      Seed__MenuPhotoBaseUrl: http://localhost:5002
       Stripe__SecretKey: ${STRIPE__SECRETKEY:-}
       Stripe__PublishableKey: ${STRIPE__PUBLISHABLEKEY:-}
       Stripe__WebhookSecret: ${STRIPE__WEBHOOKSECRET:-}

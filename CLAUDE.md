@@ -6,7 +6,7 @@ Shared code is split in three:
 
 | Project | Holds | Depends on |
 |---|---|---|
-| `Shared.Contracts` | Plain classes only: messages, enums, JSON options, routing keys and queue names | nothing |
+| `Shared.Contracts` | Plain classes only: messages, enums, JSON options, routing keys, queue names and the demo seed data (`Seed/`) | nothing |
 | `Shared.Messaging` | RabbitMQ code: connection, topology, `AddRabbitMq`, `RabbitMqConsumerBase`, `IProcessedMessageStore` | `Shared.Contracts`, RabbitMQ.Client |
 | `Shared.Persistence` | EF Core code both apps use: `AuditableEntity`, `IAuditable`, `AuditInterceptor`, `MigrateDatabaseAsync`, the outbox (`Outbox/`) and the processed-message store (`ProcessedMessages/`) | EF Core, Npgsql, `Shared.Messaging` |
 
@@ -92,6 +92,16 @@ The 6 messages, their fields and JSON examples are in [docs/messages.md](docs/me
 - `AiService` never throws for an AI problem: a missing key, an error status, a timeout (`Ai:Timeout`) or an answer that isn't a JSON list returns no names, and `RecommendationService` shows the most ordered dishes instead.
 - Picks are cached in `IMemoryCache` per customer and latest order: 6 hours for AI picks, 5 minutes for the fallback. A new order means new picks. Names the AI invents are dropped.
 
+## Payments (Stripe, UNI-75)
+
+- Online orders are paid on **Stripe Checkout** (Stripe's hosted page) through the official `Stripe.net` library. We never build our own payment form or touch card numbers.
+- Only `StripeGateway` (behind `IStripeGateway`) uses Stripe types, so tests can substitute it. `PaymentService` holds the rules; `PaymentController` only calls it.
+- `AddClientPayments(configuration)` registers Stripe and is called from `Program.cs`, not from `AddClientServices()`, so tests that build the Client services don't need a Stripe key. It refuses to start without `Stripe:SecretKey` or with a key that isn't `sk_test_`.
+- Never trust the success URL. `ConfirmCheckoutAsync` and the webhook both read the session from Stripe and check `payment_status == "paid"`, the order id in the metadata, and that the amount and currency match the order.
+- One `Payment` row per order (unique `OrderId`). A retry reuses it with the new session id.
+- Marking an order paid, updating the `Payment` row and adding `PaymentCompleted` to the outbox happen in one `SaveChangesAsync`. If the order is already `Paid`, nothing is saved. When the webhook and the success page race, the second save fails on `xmin` or the unique index, reads the order again, sees `Paid`, and does nothing, so `PaymentCompleted` is sent once.
+- The webhook (`/Payment/Webhook`) is `[AllowAnonymous]` and checked with `EventUtility.ConstructEvent` and `Stripe:WebhookSecret`. A bad signature gets `400`; anything else gets `200` so Stripe stops retrying, except a database error, which returns `500` so Stripe retries.
+
 ## Order statuses
 
 The full rules, the cancel race and the scenarios are DEC-001 in [docs/decisions-log.md](docs/decisions-log.md). Any change not in this table is refused and logged as a warning.
@@ -152,6 +162,7 @@ Both apps use ASP.NET Core Identity with cookies (no JWT).
 - Each app registers Identity in `ServiceExtensions.cs` (`AddClientIdentity()`), not in `Program.cs`, so the tests use the same settings.
 - **Each app has its own auth cookie name** (`FoodOrdering.Client.Auth`, `FoodOrdering.Admin.Auth`). Browsers share cookies across ports on `localhost`, so with the default name, logging in to one app would log you out of the other.
 - Roles are seeded on startup in every environment by `Data/IdentitySeeder.cs`, only if they don't exist. Admin also seeds one demo user per role (`admin@demo.com`, `staff@demo.com`, `manager@demo.com`) in Development only, with the password from `Seed:DemoPassword`.
+- In Development only, `Data/DemoSeeder.cs` fills an empty database (no menu and no orders) with the demo menu, 5 customers (`customer1@demo.com` ...) and about 150 orders (UNI-43). Both apps build it from `Shared.Contracts/Seed`, so the Ids match, and write it straight to their own database, never through RabbitMQ or the outbox.
 - Write role names with the constants (`ClientRoles.Customer`), never as a typed string.
 - Controllers call `IAccountService`, never `UserManager` or `SignInManager` directly.
 

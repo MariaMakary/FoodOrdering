@@ -1,0 +1,26 @@
+@model Client.Web.Models.ViewModels.PaymentFailedViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Payment not completed";
+}
+
+<link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+
+<header class="menu-header">
+    <div>
+        <h1 class="display-title mb-2">Payment not completed</h1>
+        <p class="text-secondary mb-0">
+            Order <strong>@Model.OrderNumber</strong> · $@Model.Total.ToString("0.00", CultureInfo.InvariantCulture). @Model.Message
+        </p>
+    </div>
+</header>
+
+<div class="order-actions mb-5">
+    @if (Model.CanRetry)
+    {
+        <form asp-controller="Payment" asp-action="Checkout" asp-route-orderId="@Model.OrderId" method="post">
+            <button type="submit" class="btn btn-action btn-lg">Try again</button>
+        </form>
+    }
+    <a class="btn btn-link" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">View my order</a>
+</div>

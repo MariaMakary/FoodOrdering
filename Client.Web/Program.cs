@@ -23,6 +23,7 @@ builder.Services.AddProcessedMessages<ClientDbContext, ProcessedMessage>();
 
 builder.Services.AddClientIdentity();
 builder.Services.AddClientServices();
+builder.Services.AddClientPayments(builder.Configuration);
 builder.Services.AddClientHealthChecks(clientDbConnection);
 
 var app = builder.Build();
@@ -33,6 +34,11 @@ if (app.Environment.IsDevelopment())
 }
 
 await IdentitySeeder.SeedRolesAsync(app.Services);
+
+if (app.Environment.IsDevelopment())
+{
+    await DemoSeeder.SeedAsync(app.Services);
+}
 
 app.UseErrorPages();
 
