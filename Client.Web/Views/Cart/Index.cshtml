@@ -1,0 +1,109 @@
+@model Client.Web.Models.ViewModels.CartViewModel
+@using System.Globalization
+@using Client.Web.Models.ViewModels
+@{
+    ViewData["Title"] = "Your cart";
+    string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
+    int itemCount = Model.Items.Sum(i => i.Quantity);
+}
+
+<div class="cart-page">
+    <header class="cart-header">
+        <h1 class="display-title mb-1">Your cart</h1>
+        @if (!Model.IsEmpty)
+        {
+            <p class="text-secondary mb-0">@(itemCount == 1 ? "1 item" : $"{itemCount} items")</p>
+        }
+    </header>
+
+    @if (Model.IsEmpty)
+    {
+        <div class="empty-state">
+            <h2 class="h4">Your cart is empty</h2>
+            <p class="text-secondary mb-3">Pick a few dishes and they'll wait for you here.</p>
+            <a class="btn btn-brand" asp-controller="Menu" asp-action="Index">Browse the menu</a>
+        </div>
+    }
+    else
+    {
+        <div class="cart-layout">
+            <section aria-label="Items in your cart" class="cart-items">
+                @if (Model.HasUnavailableItems)
+                {
+                    <div class="alert alert-warning mb-0" role="alert">A dish in your cart has sold out. Remove it to check out.</div>
+                }
+
+                @foreach (CartItemViewModel item in Model.Items)
+                {
+                    <article class="cart-line @(item.IsAvailable ? "" : "cart-line--sold-out")" aria-label="@item.Name">
+                        <div class="cart-line__info">
+                            <h2 class="cart-line__name">
+                                <a asp-controller="Menu" asp-action="Details" asp-route-id="@item.MenuItemId">@item.Name</a>
+                            </h2>
+                            @if (item.Extras.Count > 0)
+                            {
+                                <p class="cart-line__extras">@string.Join(", ", item.Extras.Select(e => $"{e.Name} +{Money(e.Price)}"))</p>
+                            }
+                            <p class="cart-line__unit">@Money(item.UnitPrice) each</p>
+                            @if (!item.IsAvailable)
+                            {
+                                <span class="badge text-bg-dark">Sold out</span>
+                            }
+                        </div>
+
+                        <div class="cart-line__qty" role="group" aria-label="Quantity of @item.Name">
+                            @if (item.Quantity <= CartLimits.MinQuantity)
+                            {
+                                <form asp-controller="Cart" asp-action="Remove" asp-route-cartItemId="@item.CartItemId" method="post">
+                                    <button type="submit" class="qty-btn" aria-label="Remove @item.Name">−</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form asp-controller="Cart" asp-action="Update" method="post">
+                                    <input type="hidden" name="@nameof(UpdateCartItemViewModel.CartItemId)" value="@item.CartItemId" />
+                                    <input type="hidden" name="@nameof(UpdateCartItemViewModel.Quantity)" value="@(item.Quantity - 1)" />
+                                    <button type="submit" class="qty-btn" aria-label="One less @item.Name">−</button>
+                                </form>
+                            }
+                            <span class="qty-value" aria-live="polite">@item.Quantity</span>
+                            <form asp-controller="Cart" asp-action="Update" method="post">
+                                <input type="hidden" name="@nameof(UpdateCartItemViewModel.CartItemId)" value="@item.CartItemId" />
+                                <input type="hidden" name="@nameof(UpdateCartItemViewModel.Quantity)" value="@(item.Quantity + 1)" />
+                                <button type="submit" class="qty-btn" aria-label="One more @item.Name" disabled="@(item.Quantity >= CartLimits.MaxQuantity || !item.IsAvailable)">+</button>
+                            </form>
+                        </div>
+
+                        <div class="cart-line__total">
+                            <span>@Money(item.LineTotal)</span>
+                            <form asp-controller="Cart" asp-action="Remove" asp-route-cartItemId="@item.CartItemId" method="post">
+                                <button type="submit" class="cart-remove">Remove</button>
+                            </form>
+                        </div>
+                    </article>
+                }
+
+                <form asp-controller="Cart" asp-action="Clear" method="post" class="text-end">
+                    <button type="submit" class="cart-remove">Empty the cart</button>
+                </form>
+            </section>
+
+            <aside class="order-panel cart-summary" aria-label="Summary">
+                <div class="cart-summary__row">
+                    <span>Subtotal</span>
+                    <span class="cart-summary__total">@Money(Model.Subtotal)</span>
+                </div>
+                <p class="text-secondary small mb-3">Delivery or pickup and payment are chosen at checkout.</p>
+                @if (Model.HasUnavailableItems)
+                {
+                    <button type="button" class="btn btn-action btn-lg w-100" disabled>Checkout</button>
+                }
+                else
+                {
+                    <a class="btn btn-action btn-lg w-100" asp-controller="Checkout" asp-action="Index">Checkout</a>
+                }
+                <a class="btn btn-link w-100 mt-1" asp-controller="Menu" asp-action="Index">Add more dishes</a>
+            </aside>
+        </div>
+    }
+</div>
