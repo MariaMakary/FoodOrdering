@@ -1,65 +1,119 @@
 @using System.Globalization
-@model Admin.Web.Models.ViewModels.DishRatingsViewModel
+@using Admin.Web.Models.ViewModels
+@model DishRatingsViewModel
 @{
     ViewData["Title"] = Model.DishName + " ratings";
-    int highest = Math.Max(Model.Distribution.Max(), 1);
+    string chartLabels = Json.Serialize(Model.StarBars.Select(b => b.Stars + " â˜…")).ToString()!;
+    string chartCounts = Json.Serialize(Model.StarBars.Select(b => b.Count)).ToString()!;
+    string chartLabel = "Star split: " + string.Join(", ", Model.StarBars.Select(b => $"{b.Stars} {(b.Stars == 1 ? "star" : "stars")} {b.Count}"));
 }
 
-<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-    @if (Model.PhotoUrl is not null)
-    {
-        <img src="@Model.PhotoUrl" alt="" width="96" height="96" class="rounded object-fit-cover" />
-    }
-    <div>
-        <h1 class="h3 mb-1">@Model.DishName</h1>
-        @if (Model.HasRatings)
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-ratings.css" asp-append-version="true" />
+}
+
+<div class="rt-page">
+    <a class="rt-back" asp-action="Index">â† All ratings</a>
+
+    <section class="rt-hero" aria-labelledby="dish-title">
+        @if (Model.PhotoUrl is not null)
         {
-            <span class="fs-4 fw-bold">@Model.Average!.Value.ToString("0.0", CultureInfo.InvariantCulture) ★</span>
-            <span class="text-muted">from @Model.Count @(Model.Count == 1 ? "rating" : "ratings")</span>
+            <img class="rt-photo" src="@Model.PhotoUrl" alt="" width="96" height="96" />
         }
         else
         {
-            <span class="text-muted">No ratings yet</span>
+            <span class="rt-photo rt-photo-empty" aria-hidden="true">@Model.Initial</span>
         }
-    </div>
-</div>
-
-@if (Model.HasRatings)
-{
-    <div class="col-lg-6 mb-4">
-        @for (int stars = 5; stars >= 1; stars--)
-        {
-            int count = Model.Distribution[stars - 1];
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="text-nowrap" style="width: 3rem">@stars ★</span>
-                <div class="progress flex-grow-1" role="progressbar" aria-label="@stars stars" aria-valuenow="@count" aria-valuemin="0" aria-valuemax="@Model.Count">
-                    <div class="progress-bar bg-warning" style="width: @(count * 100 / highest)%"></div>
+        <div class="rt-hero-body">
+            <h1 id="dish-title" class="rt-dish-title">@Model.DishName</h1>
+            @if (Model.HasRatings)
+            {
+                <div class="rt-score">
+                    <span class="rt-average">@Model.AverageText</span>
+                    <span class="rt-average-star" aria-hidden="true">â˜…</span>
+                    <span class="visually-hidden">out of 5 stars</span>
                 </div>
-                <span class="text-muted small" style="width: 2rem">@count</span>
-            </div>
-        }
-    </div>
+                <div class="rt-score-meta">
+                    <partial name="_Stars" model="new StarsViewModel(Model.Average ?? 0)" />
+                    <span class="rt-count">from @Model.CountText</span>
+                </div>
+            }
+            else
+            {
+                <span class="rt-count">No ratings yet</span>
+            }
+        </div>
+    </section>
 
-    <h2 class="h5">Latest comments</h2>
-    @if (Model.LatestComments.Count == 0)
+    @if (Model.HasAiSummary)
     {
-        <p class="text-muted">No written comments yet.</p>
+        <section class="rt-ai" aria-labelledby="ai-title">
+            <h2 id="ai-title" class="rt-ai-label">AI summary</h2>
+            <p class="rt-ai-text">@Model.AiSummary</p>
+        </section>
+    }
+
+    @if (Model.HasRatings)
+    {
+        <div class="rt-grid">
+            <section class="rt-card" aria-labelledby="split-title">
+                <h2 id="split-title" class="rt-card-title">Star split</h2>
+                <div class="rt-chart">
+                    <canvas id="rt-chart" role="img" aria-label="@chartLabel"
+                            data-labels="@chartLabels"
+                            data-counts="@chartCounts"></canvas>
+                </div>
+                <ul class="rt-bars">
+                    @foreach (var bar in Model.StarBars)
+                    {
+                        <li class="rt-bar">
+                            <span class="rt-bar-stars">@bar.Stars <span class="rt-pill-star" aria-hidden="true">â˜…</span><span class="visually-hidden">@(bar.Stars == 1 ? "star" : "stars")</span></span>
+                            <span class="rt-bar-count">@bar.Count</span>
+                            <span class="rt-bar-percent">@bar.Percent%</span>
+                        </li>
+                    }
+                </ul>
+            </section>
+
+            <section class="rt-card" aria-labelledby="comments-title">
+                <h2 id="comments-title" class="rt-card-title">Latest comments</h2>
+                @if (Model.LatestComments.Count == 0)
+                {
+                    <p class="rt-empty">No written comments yet. Customers rated this dish with stars only.</p>
+                }
+                else
+                {
+                    <ul class="rt-comments">
+                        @foreach (var comment in Model.LatestComments)
+                        {
+                            <li class="rt-comment-item">
+                                <div class="rt-comment-head">
+                                    <partial name="_Stars" model="new StarsViewModel(comment.Stars)" />
+                                    <span class="rt-comment-who">@comment.CustomerName</span>
+                                    <span class="rt-date">@comment.RatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span>
+                                </div>
+                                <p class="rt-comment-text">@comment.Comment</p>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+
+        <a class="rt-all-link" asp-action="Index" asp-route-dishId="@Model.DishId">See every rating of this dish</a>
     }
     else
     {
-        <ul class="list-group mb-3">
-            @foreach (var comment in Model.LatestComments)
-            {
-                <li class="list-group-item">
-                    <div class="d-flex justify-content-between">
-                        <span>@(new string('★', comment.Stars)) · @comment.CustomerName</span>
-                        <span class="small text-muted">@comment.RatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span>
-                    </div>
-                    <div>@comment.Comment</div>
-                </li>
-            }
-        </ul>
+        <section class="rt-card">
+            <p class="rt-empty">Nobody has rated this dish yet. Ratings show up here after customers rate a delivered order.</p>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    @if (Model.HasRatings)
+    {
+        <script src="~/lib/chartjs/dist/chart.umd.min.js"></script>
+        <script src="~/js/admin-ratings.js" asp-append-version="true"></script>
     }
 }
-
-<a class="btn btn-link px-0" asp-action="Index" asp-route-dishId="@Model.DishId">See every rating of this dish</a>

@@ -39,6 +39,18 @@ public class RatingsControllerTests
     }
 
     [Fact]
+    public async Task Dish_ShouldShowTheDishRatings_WhenTheDishExists()
+    {
+        Guid dishId = Guid.NewGuid();
+        var dish = new DishRatingsViewModel { DishId = dishId, DishName = "Shawarma" };
+        _ratings.GetDishRatingsAsync(dishId, Arg.Any<CancellationToken>()).Returns(dish);
+
+        IActionResult result = await _controller.Dish(dishId, CancellationToken.None);
+
+        result.ShouldBeOfType<ViewResult>().Model.ShouldBeSameAs(dish);
+    }
+
+    [Fact]
     public async Task Index_ShouldPassTheFiltersAndPageToTheService()
     {
         Guid dishId = Guid.NewGuid();

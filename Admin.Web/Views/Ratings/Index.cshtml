@@ -1,72 +1,117 @@
 @using System.Globalization
-@model Admin.Web.Models.ViewModels.RatingsListViewModel
+@using Admin.Web.Models.ViewModels
+@model RatingsListViewModel
 @{
     ViewData["Title"] = "Ratings";
 }
 
-<h1 class="h3 mb-3">Ratings</h1>
-
-<form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
-    <div class="col-sm-5">
-        <label for="dishId" class="form-label small">Dish</label>
-        <select id="dishId" name="dishId" class="form-select" asp-items="Model.Dishes">
-            <option value="">All dishes</option>
-        </select>
-    </div>
-    <div class="col-sm-3">
-        <label for="stars" class="form-label small">Stars</label>
-        <select id="stars" name="stars" class="form-select">
-            <option value="">Any</option>
-            @for (int s = 5; s >= 1; s--)
-            {
-                <option value="@s" selected="@(Model.Stars == s)">@s ★</option>
-            }
-        </select>
-    </div>
-    <div class="col-sm-4 d-flex gap-2">
-        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
-        <a class="btn btn-outline-secondary" asp-action="Index">Clear</a>
-    </div>
-</form>
-
-<p class="text-muted small">@Model.TotalCount ratings · times are UTC</p>
-
-@if (Model.Rows.Count == 0)
-{
-    <p class="text-muted">No ratings yet.</p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-ratings.css" asp-append-version="true" />
 }
-else
-{
-    <table class="table align-middle">
-        <thead>
-            <tr><th>Dish</th><th>Stars</th><th>Comment</th><th>Customer</th><th>Rated</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var row in Model.Rows)
+
+<div class="rt-page">
+    <header class="rt-head">
+        <h1 class="rt-title">Ratings</h1>
+        <span class="rt-counts">@Model.CountText</span>
+        @if (Model.DishId is not null && Model.SelectedDishName is not null)
+        {
+            <a class="btn btn-secondary rt-head-action" asp-action="Dish" asp-route-dishId="@Model.DishId">Stats for @Model.SelectedDishName</a>
+        }
+    </header>
+
+    <div class="rt-filters">
+        <nav class="rt-pills" aria-label="Stars">
+            <a class="rt-pill" asp-action="Index" asp-route-dishId="@Model.DishId" aria-current="@(Model.Stars is null ? "page" : null)">All stars</a>
+            @for (int s = StarsViewModel.MaxStars; s >= 1; s--)
             {
-                <tr>
-                    <td><a asp-action="Dish" asp-route-dishId="@row.DishId">@row.DishName</a></td>
-                    <td class="text-nowrap" aria-label="@row.Stars out of 5 stars">@(new string('★', row.Stars))<span class="text-muted">@(new string('☆', 5 - row.Stars))</span></td>
-                    <td>@(row.Comment ?? "-")</td>
-                    <td>@row.CustomerName</td>
-                    <td class="text-nowrap">@row.RatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
-                </tr>
+                <a class="rt-pill" asp-action="Index" asp-route-dishId="@Model.DishId" asp-route-stars="@s" aria-current="@(Model.Stars == s ? "page" : null)" aria-label="@s @(s == 1 ? "star" : "stars")">@s <span class="rt-pill-star" aria-hidden="true">★</span></a>
             }
-        </tbody>
-    </table>
+        </nav>
+        <form class="rt-dish-filter" method="get" asp-action="Index">
+            @if (Model.Stars is not null)
+            {
+                <input type="hidden" name="stars" value="@Model.Stars" />
+            }
+            <label for="dishId" class="visually-hidden">Dish</label>
+            <select id="dishId" name="dishId" class="form-select" asp-items="Model.Dishes">
+                <option value="">All dishes</option>
+            </select>
+            <button type="submit" class="btn btn-outline-secondary">Show</button>
+        </form>
+    </div>
+
+    <section class="rt-list" aria-label="Ratings">
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="rt-empty">
+                @if (Model.IsFiltered)
+                {
+                    <span>No ratings match this filter. <a asp-action="Index">Show every rating</a></span>
+                }
+                else
+                {
+                    <span>No ratings yet. They show up here as soon as customers rate their dishes.</span>
+                }
+            </p>
+        }
+        else
+        {
+            <div class="rt-table-wrap">
+                <table class="rt-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Dish</th>
+                            <th scope="col">Stars</th>
+                            <th scope="col">Comment</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col" class="text-end">Rated (UTC)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            <tr>
+                                <td class="rt-dish"><a asp-action="Dish" asp-route-dishId="@row.DishId">@row.DishName</a></td>
+                                <td class="rt-nowrap"><partial name="_Stars" model="new StarsViewModel(row.Stars)" /></td>
+                                <td class="rt-comment">
+                                    @if (string.IsNullOrWhiteSpace(row.Comment))
+                                    {
+                                        <span class="rt-muted">No comment</span>
+                                    }
+                                    else
+                                    {
+                                        @row.Comment
+                                    }
+                                </td>
+                                <td class="rt-customer">@row.CustomerName</td>
+                                <td class="rt-date">@row.RatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
 
     @if (Model.TotalPages > 1)
     {
-        <nav aria-label="Pages">
+        <nav class="rt-pager" aria-label="Pages">
+            <span class="rt-pager-text">Page @Model.Page of @Model.TotalPages</span>
             <ul class="pagination">
+                <li class="page-item @(Model.Page == 1 ? "disabled" : null)">
+                    <a class="page-link" asp-action="Index" asp-route-dishId="@Model.DishId" asp-route-stars="@Model.Stars" asp-route-page="@(Model.Page - 1)" aria-disabled="@(Model.Page == 1 ? "true" : null)">Previous</a>
+                </li>
                 @for (int p = 1; p <= Model.TotalPages; p++)
                 {
-                    <li class="page-item @(p == Model.Page ? "active" : "")">
+                    <li class="page-item @(p == Model.Page ? "active" : null)">
                         <a class="page-link" aria-current="@(p == Model.Page ? "page" : null)"
                            asp-action="Index" asp-route-dishId="@Model.DishId" asp-route-stars="@Model.Stars" asp-route-page="@p">@p</a>
                     </li>
                 }
+                <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : null)">
+                    <a class="page-link" asp-action="Index" asp-route-dishId="@Model.DishId" asp-route-stars="@Model.Stars" asp-route-page="@(Model.Page + 1)" aria-disabled="@(Model.Page == Model.TotalPages ? "true" : null)">Next</a>
+                </li>
             </ul>
         </nav>
     }
-}
+</div>
