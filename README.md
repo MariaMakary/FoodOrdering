@@ -42,11 +42,11 @@ The containers save the login the first time they create their data. To change i
 ### 3. Start PostgreSQL and RabbitMQ
 
 ```bash
-docker compose up -d client-postgres admin-postgres rabbitmq
+docker compose up -d
 docker compose ps      # all three should show "healthy"
 ```
 
-Name the three services. A plain `docker compose up` also starts both apps in Docker (see [Run everything with Docker](#run-everything-with-docker)), and they would read from the same queues as your `dotnet run` apps.
+This starts only PostgreSQL and RabbitMQ. The two apps in `docker-compose.yml` are in the `apps` profile, so they start only with `--profile apps` (see [Run everything with Docker](#run-everything-with-docker)). That keeps a Docker copy of an app from reading the same queues as your `dotnet run` app.
 
 | Service | Address | Login |
 |---|---|---|
@@ -138,12 +138,14 @@ When an app starts, the console shows the RabbitMQ settings it is using (never t
 RabbitMQ: localhost:5672, vhost /, exchange food.events, user <RABBITMQ_USER>
 ```
 
+Check that each app reaches its database and RabbitMQ at http://localhost:5211/health (Client.Web) and http://localhost:5115/health (Admin.Web). Both should say `Healthy`. How to use `/health` and the RabbitMQ Management UI in the demo: [docs/demo-monitoring.md](docs/demo-monitoring.md).
+
 ## Run everything with Docker
 
-One command builds both apps and starts them with PostgreSQL and RabbitMQ. You only need Docker Desktop and the `.env` file from [step 2](#2-set-the-container-logins), no .NET SDK and no `appsettings.Development.json`.
+One command builds both apps and starts them with PostgreSQL and RabbitMQ. You only need Docker Desktop and the `.env` file from [step 2](#2-set-the-container-logins), no .NET SDK and no `appsettings.Development.json`. Use it to run the whole project on a machine without .NET, to check that a fresh setup works from scratch, or for the demo.
 
 ```bash
-docker compose up --build
+docker compose --profile apps up --build
 ```
 
 | App | Address |
@@ -153,6 +155,7 @@ docker compose up --build
 | RabbitMQ Management UI | http://localhost:15672 (`RABBITMQ_USER` / `RABBITMQ_PASSWORD`) |
 
 - The apps start after the databases and RabbitMQ are healthy.
+- Docker checks each app's `/health` every 10 seconds, so `docker compose ps` shows `healthy` or `unhealthy` for the apps too. If an app loses its database or RabbitMQ, it turns `unhealthy` after about 50 seconds. The same pages are at http://localhost:5001/health and http://localhost:5002/health.
 - They run in `Development`, so each app creates its tables on startup and seeds its roles. Admin also creates the demo users with `SEED_DEMO_PASSWORD`.
 - Menu photos uploaded in Admin are kept in the `admin-web-photos` volume, and their links point to `http://localhost:5002`.
 - All settings come from environment variables in `docker-compose.yml`, and the logins come from `.env`. Inside Docker the hostnames are the service names (`client-postgres`, `admin-postgres`, `rabbitmq`), and both databases use port 5432.
@@ -172,14 +175,16 @@ export STRIPE__SECRETKEY=sk_test_...
 export STRIPE__PUBLISHABLEKEY=pk_test_...
 export STRIPE__WEBHOOKSECRET=whsec_...
 export AI__APIKEY=...
-docker compose up --build
+docker compose --profile apps up --build
 ```
 
 In PowerShell, use `$env:STRIPE__SECRETKEY = "sk_test_..."`.
 
-**Rebuild after a code change:** `docker compose up --build` again.
+**Rebuild after a code change:** `docker compose --profile apps up --build` again.
 
-**Reset everything:** `docker compose down -v` removes the containers, both databases, the RabbitMQ data, the apps' login keys and the uploaded menu photos.
+**Stop only the apps:** `docker compose stop client-web admin-web`. Naming a service works without `--profile apps`.
+
+**Reset everything:** `docker compose --profile apps down -v` removes the containers, both databases, the RabbitMQ data, the apps' login keys and the uploaded menu photos.
 
 The local flow above (`dotnet run`) still works as before. Stop the Docker apps first with `docker compose stop client-web admin-web`, so only one copy of each app reads the queues.
 
@@ -205,6 +210,8 @@ docker compose stop      # stop, keep data
 docker compose down      # remove containers, keep data
 docker compose down -v   # remove containers AND data (databases are recreated on next up)
 ```
+
+Add `--profile apps` to these commands when the apps also run in Docker, so they are stopped or removed too.
 
 ### Troubleshooting
 

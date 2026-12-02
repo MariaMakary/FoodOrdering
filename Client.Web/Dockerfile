@@ -16,6 +16,9 @@ RUN dotnet publish Client.Web/Client.Web.csproj -c Release --no-restore -o /app/
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 RUN mkdir -p /home/app/.aspnet/DataProtection-Keys && chown -R $APP_UID /home/app/.aspnet
 COPY --from=build /app/publish .
 USER $APP_UID

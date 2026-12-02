@@ -26,6 +26,7 @@ builder.Services.AddProcessedMessages<AdminDbContext, ProcessedMessage>();
 
 builder.Services.AddAdminIdentity();
 builder.Services.AddAdminServices();
+builder.Services.AddAdminHealthChecks(adminDbConnection);
 
 var app = builder.Build();
 
@@ -58,5 +59,6 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.MapHub<AdminHub>(AdminHub.Path);
+app.MapHealthEndpoint();
 
 app.Run();

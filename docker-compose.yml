@@ -61,6 +61,7 @@ services:
       context: .
       dockerfile: Client.Web/Dockerfile
     image: foodordering-client-web
+    profiles: ["apps"]
     container_name: foodordering-client-web
     restart: unless-stopped
     environment:
@@ -79,6 +80,12 @@ services:
       - "127.0.0.1:5001:8080"
     volumes:
       - client-web-keys:/home/app/.aspnet/DataProtection-Keys
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     depends_on:
       client-postgres:
         condition: service_healthy
@@ -90,6 +97,7 @@ services:
       context: .
       dockerfile: Admin.Web/Dockerfile
     image: foodordering-admin-web
+    profiles: ["apps"]
     container_name: foodordering-admin-web
     restart: unless-stopped
     environment:
@@ -108,6 +116,12 @@ services:
     volumes:
       - admin-web-keys:/home/app/.aspnet/DataProtection-Keys
       - admin-web-photos:/app/wwwroot/images/menu
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     depends_on:
       admin-postgres:
         condition: service_healthy
