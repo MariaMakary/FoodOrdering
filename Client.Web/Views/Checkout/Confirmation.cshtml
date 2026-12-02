@@ -1,5 +1,6 @@
 @model Client.Web.Models.ViewModels.OrderConfirmationViewModel
 @using System.Globalization
+@using Client.Web.Hubs
 @using Client.Web.Models.ViewModels
 @using Shared.Contracts.Enums
 @{
@@ -45,7 +46,7 @@
 <div class="order-columns">
     <section class="order-card order-status-card" aria-labelledby="status-title">
         <h2 id="status-title" class="order-card__label">Order status</h2>
-        <div id="status-@Model.OrderId" class="order-status" data-order-id="@Model.OrderId" data-status="@Model.Status" data-delivery-type="@Model.DeliveryType" role="status" aria-live="polite">
+        <div id="status-@Model.OrderId" class="order-status" data-order-id="@Model.OrderId" data-status="@Model.Status" data-delivery-type="@Model.DeliveryType" data-order-number="@Model.OrderNumber" role="status" aria-live="polite">
             <span class="order-status__dot @(Model.Status == OrderStatus.Placed ? "order-status__dot--waiting" : "")" aria-hidden="true"></span>
             <div>
                 <p class="order-status__text" data-status-text>@statusText</p>
@@ -101,12 +102,7 @@
 </div>
 
 @section Scripts {
-    <script>
-        document.querySelectorAll("[data-local-time]").forEach((time) => {
-            const value = time.getAttribute("datetime");
-            if (value) {
-                time.textContent = new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-            }
-        });
-    </script>
+    <script src="~/js/local-time.js" asp-append-version="true"></script>
+    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+    <script src="~/js/order-tracking.js" asp-append-version="true" data-hub-url="@OrderHub.Path"></script>
 }

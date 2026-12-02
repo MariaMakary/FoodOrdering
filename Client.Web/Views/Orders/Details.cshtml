@@ -1,5 +1,6 @@
 @model Client.Web.Models.ViewModels.OrderDetailsViewModel
 @using System.Globalization
+@using Client.Web.Hubs
 @using Client.Web.Models.ViewModels
 @using Shared.Contracts.Enums
 @{
@@ -8,6 +9,7 @@
     string Iso(DateTime value) => value.ToString("O", CultureInfo.InvariantCulture);
     bool pickup = Model.DeliveryType == DeliveryType.Pickup;
     bool stopped = Model.Status is OrderStatus.Rejected or OrderStatus.Cancelled;
+    bool final = stopped || Model.Status == OrderStatus.Delivered;
 
     string statusText = Model.Status switch
     {
@@ -69,13 +71,15 @@
             Placed <time data-local-time="date" datetime="@Iso(Model.CreatedAt)">@Model.CreatedAt.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture) UTC</time>
         </p>
     </div>
-    <partial name="_StatusBadge" model="Model.Status" />
+    <div data-order-id="@Model.Id">
+        <partial name="_StatusBadge" model="Model.Status" />
+    </div>
 </header>
 
 <div class="order-columns order-columns--page">
     <section class="order-card order-status-card" aria-labelledby="status-title">
         <h2 id="status-title" class="order-card__label">Order status</h2>
-        <div id="status-@Model.Id" class="order-status" data-order-id="@Model.Id" data-status="@Model.Status" data-delivery-type="@Model.DeliveryType" role="status" aria-live="polite">
+        <div id="status-@Model.Id" class="order-status" data-order-id="@Model.Id" data-status="@Model.Status" data-delivery-type="@Model.DeliveryType" data-order-number="@Model.OrderNumber" role="status" aria-live="polite">
             <span class="order-status__dot @(Model.Status == OrderStatus.Placed ? "order-status__dot--waiting" : "") @(stopped ? "order-status__dot--stopped" : "")" aria-hidden="true"></span>
             <div>
                 <p class="order-status__text" data-status-text>@statusText</p>
@@ -120,16 +124,16 @@
             }
         </ol>
 
-        @if (Model.CanCancel || Model.CanRate)
+        @if (Model.CanCancel || Model.CanRate || !final)
         {
-            <div class="order-actions">
-                @if (Model.CanRate)
+            <div class="order-actions" data-order-actions hidden="@(!Model.CanCancel && !Model.CanRate)">
+                @if (Model.CanRate || !final)
                 {
-                    <a class="btn btn-action btn-lg" asp-controller="Ratings" asp-action="Create" asp-route-orderId="@Model.Id">Rate your order</a>
+                    <a class="btn btn-action btn-lg" asp-controller="Ratings" asp-action="Create" asp-route-orderId="@Model.Id" data-rate-link hidden="@(!Model.CanRate)">Rate your order</a>
                 }
                 @if (Model.CanCancel)
                 {
-                    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="Cancel order @Model.OrderNumber? This can't be undone.">
+                    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-cancel-form data-confirm="Cancel order @Model.OrderNumber? This can't be undone.">
                         <button type="submit" class="btn btn-outline-danger rounded-pill px-4">Cancel order</button>
                     </form>
                 }
@@ -185,6 +189,8 @@
 
 @section Scripts {
     <script src="~/js/local-time.js" asp-append-version="true"></script>
+    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+    <script src="~/js/order-tracking.js" asp-append-version="true" data-hub-url="@OrderHub.Path"></script>
     <script>
         document.querySelectorAll("form[data-confirm]").forEach((form) => {
             form.addEventListener("submit", (event) => {
