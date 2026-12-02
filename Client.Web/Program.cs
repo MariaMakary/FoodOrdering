@@ -23,6 +23,7 @@ builder.Services.AddProcessedMessages<ClientDbContext, ProcessedMessage>();
 
 builder.Services.AddClientIdentity();
 builder.Services.AddClientServices();
+builder.Services.AddClientHealthChecks(clientDbConnection);
 
 var app = builder.Build();
 
@@ -49,5 +50,6 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.MapHub<OrderHub>(OrderHub.Path);
+app.MapHealthEndpoint();
 
 app.Run();

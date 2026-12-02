@@ -105,4 +105,12 @@ public static class ServiceExtensions
 
         return services;
     }
+
+    public static IServiceCollection AddAdminHealthChecks(this IServiceCollection services, string connectionString)
+    {
+        services.AddHealthChecks()
+            .AddNpgSql(connectionString, name: HealthCheckExtensions.DatabaseCheckName);
+
+        return services;
+    }
 }

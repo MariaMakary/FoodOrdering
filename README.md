@@ -118,6 +118,8 @@ When an app starts, the console shows the RabbitMQ settings it is using (never t
 RabbitMQ: localhost:5672, vhost /, exchange food.events, user guest
 ```
 
+Check that each app reaches its database and RabbitMQ at http://localhost:5211/health (Client.Web) and http://localhost:5115/health (Admin.Web). Both should say `Healthy`. How to use `/health` and the RabbitMQ Management UI in the demo: [docs/demo-monitoring.md](docs/demo-monitoring.md).
+
 ### Run the tests
 
 ```bash

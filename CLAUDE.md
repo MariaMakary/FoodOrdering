@@ -82,6 +82,7 @@ The 6 messages, their fields and JSON examples are in [docs/messages.md](docs/me
 - **Every consumer is idempotent** (UNI-18). `RabbitMqConsumerBase` acks without calling `HandleAsync` when the `MessageId` is already in `ProcessedMessages`; otherwise it adds the row to the scoped `DbContext` so the handler's one `SaveChangesAsync` saves it with the change. A `23505` on the `ProcessedMessages` primary key counts as a duplicate; any other error does not. Each app registers it with `builder.Services.AddProcessedMessages<TContext, ProcessedMessage>()`. A handler also checks its business key (e.g. `OrderId` already exists). Details: "Idempotent consumers" in [docs/messages.md](docs/messages.md).
 - A message is a full snapshot. The receiver never needs to ask the sender for more data.
 - **Every message event is logged** (UNI-19), to the console and to the app's `MessageLogs` table, by the consumer base and the outbox dispatcher, never by hand. Each app registers its `MessageLogWriter` as `IMessageLogWriter` in `ServiceExtensions.cs`. A "Consumed" row is saved with the handler's data, so a handler that throws leaves only a "Failed" row.
+- **Health checks** (UNI-45): `AddRabbitMq` registers `RabbitMqHealthCheck` as `rabbitmq`. It only reads `RabbitMqConnection.IsOpen` and never connects. Each app adds its Npgsql check `database` in `AddClientHealthChecks()` / `AddAdminHealthChecks()` and maps the anonymous `/health` with `app.MapHealthEndpoint()` (`HealthCheckExtensions.cs`).
 
 ## Order statuses
 
@@ -153,7 +154,7 @@ Both apps use ASP.NET Core Identity with cookies (no JWT).
 | `Cart`, `Checkout`, `Orders`, `Ratings`, `Payment`, `Account` (Profile, ChangePassword, Logout), `OrderHub` (`/hubs/orders`) | `[Authorize(Roles = "Customer")]` |
 | `Payment.Webhook` | `[AllowAnonymous]`, checked with the Stripe signature |
 
-**Admin** has the roles `Admin`, `Staff` and `Manager`, and no public registration. A fallback policy requires login on every page unless it has `[AllowAnonymous]` (only `Account.Login`).
+**Admin** has the roles `Admin`, `Staff` and `Manager`, and no public registration. A fallback policy requires login on every page unless it has `[AllowAnonymous]` (only `Account.Login` and the `/health` endpoint).
 
 | Policy | Roles | Used by |
 |---|---|---|
@@ -226,5 +227,6 @@ Tests that need a real PostgreSQL or RabbitMQ, for example foreign keys, unique 
 
 - [docs/decisions-log.md](docs/decisions-log.md): DEC-001 order statuses, DEC-002 exchange and queues, DEC-003 audit columns, DEC-004 outbox, DEC-005 dead letters
 - [docs/messages.md](docs/messages.md): the 6 messages with JSON examples
+- [docs/demo-monitoring.md](docs/demo-monitoring.md): the `/health` page and the RabbitMQ Management UI in the demo
 - [docs/erd-client.md](docs/erd-client.md) and [docs/erd-admin.md](docs/erd-admin.md): the database diagrams and rules
 - Linear: [Decisions Log](https://linear.app/onlinefoodordering/document/decisions-log-85ab510ce1df) (early decisions and demo questions) and [Endpoints & Pages Catalogue](https://linear.app/onlinefoodordering/document/endpoints-and-pages-catalogue-6f73ed46121b) (every route, its access and its issue)
