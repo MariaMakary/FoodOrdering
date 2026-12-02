@@ -75,13 +75,46 @@ public static class OrderCards
         _ => int.MaxValue
     };
 
-    public static string NextActionLabelOf(OrderStatus next) => next switch
+    public static string? NextActionLabelOf(OrderStatus current, DeliveryType deliveryType) =>
+        OrderStatusRules.GetNextStatus(current, deliveryType) switch
+        {
+            OrderStatus.Preparing => "Start cooking",
+            OrderStatus.Ready => "Mark ready",
+            OrderStatus.OutForDelivery => "Send out",
+            OrderStatus.Delivered when current == OrderStatus.OutForDelivery => "Mark delivered",
+            OrderStatus.Delivered => "Picked up",
+            _ => null
+        };
+
+    public static OrderActionsViewModel ActionsOf(OrderCardViewModel card, string returnUrl) =>
+        ActionsOf(card.Id, card.OrderNumber, card.Status, card.DeliveryType, card.IsAwaitingPayment, returnUrl);
+
+    public static OrderActionsViewModel ActionsOf(AdminOrderDetailsViewModel details, string returnUrl) =>
+        ActionsOf(
+            details.Id,
+            details.OrderNumber,
+            details.Status,
+            details.DeliveryType,
+            OrderStatusRules.IsAwaitingOnlinePayment(details.PaymentMethod, details.PaymentStatus),
+            returnUrl);
+
+    private static OrderActionsViewModel ActionsOf(
+        Guid id,
+        string orderNumber,
+        OrderStatus status,
+        DeliveryType deliveryType,
+        bool isAwaitingPayment,
+        string returnUrl) => new()
     {
-        OrderStatus.Preparing => "Start cooking",
-        OrderStatus.Ready => "Mark ready",
-        OrderStatus.OutForDelivery => "Send out",
-        OrderStatus.Delivered => "Delivered",
-        _ => $"Move to {TitleOf(next)}"
+        Id = id,
+        OrderNumber = orderNumber,
+        Status = status,
+        DeliveryType = deliveryType,
+        IsAwaitingPayment = isAwaitingPayment,
+        ReturnUrl = returnUrl,
+        CanAcceptOrReject = OrderStatusRules.CanChange(status, OrderStatus.Accepted, deliveryType),
+        NextActionLabel = NextActionLabelOf(status, deliveryType),
+        IsFinal = OrderStatusRules.IsFinal(status)
     };
 
     public static string PayStateOf(bool isPaid, PaymentMethod paymentMethod) => isPaid

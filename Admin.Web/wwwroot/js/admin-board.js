@@ -10,6 +10,7 @@
     const live = document.getElementById("kb-live");
     const liveText = live.querySelector(".kb-live-text");
     const soundButton = document.getElementById("kb-sound");
+    const rejectModal = document.getElementById("reject-order-modal");
     const highlighted = new Set();
     const arriving = new Set();
 
@@ -43,29 +44,18 @@
         board.querySelectorAll(".kb-ticket").forEach(refreshAge);
     }
 
-    function selectMinutes(form, minutes) {
-        const input = form.querySelector("[data-estimated-minutes]");
-        if (!input) {
-            return;
-        }
-
-        input.value = minutes;
-        form.querySelector("[data-accept-minutes]").textContent = minutes;
-        form.querySelectorAll("[data-minutes]").forEach(button => {
-            button.setAttribute("aria-pressed", String(button.dataset.minutes === String(minutes)));
-        });
-    }
-
     function readBoardPage(html) {
         const page = new DOMParser().parseFromString(html, "text/html");
         return page.querySelector("#kb-board .kb-grid") ? page : null;
     }
 
     function applyBoardPage(page) {
-        const pickedMinutes = new Map();
-        board.querySelectorAll(".kb-ticket [data-estimated-minutes]").forEach(input => {
-            pickedMinutes.set(input.closest(".kb-ticket").id, input.value);
+        const picks = new Map();
+        board.querySelectorAll(".kb-ticket .oa-accept").forEach(form => {
+            picks.set(form.closest(".kb-ticket").id, window.orderActions.readPick(form));
         });
+        const focused = document.activeElement;
+        const typingIn = focused && focused.matches("[data-other-minutes]") ? focused.closest(".kb-ticket").id : null;
 
         ["#kb-board .kb-grid", "#kb-board .kb-summary"].forEach(selector => {
             const fresh = page.querySelector(selector);
@@ -75,12 +65,17 @@
             }
         });
 
-        pickedMinutes.forEach((minutes, id) => {
-            const form = document.querySelector("#" + CSS.escape(id) + " .kb-accept");
+        picks.forEach((pick, id) => {
+            const form = document.querySelector("#" + CSS.escape(id) + " .oa-accept");
             if (form) {
-                selectMinutes(form, minutes);
+                window.orderActions.restorePick(form, pick);
             }
         });
+
+        const other = typingIn && document.querySelector("#" + CSS.escape(typingIn) + " [data-other-minutes]");
+        if (other) {
+            other.focus();
+        }
 
         highlighted.forEach(id => {
             const card = document.getElementById(id);
@@ -109,16 +104,13 @@
         main.prepend(...alerts);
     }
 
-    function rejectIsOpen() {
-        return board.querySelector(".kb-reject[open]") !== null;
-    }
-
+    let rejectShown = false;
     let syncing = false;
     let syncAgain = false;
     let syncAfterReject = false;
 
     async function syncBoard() {
-        if (rejectIsOpen()) {
+        if (rejectShown) {
             syncAfterReject = true;
             return;
         }
@@ -168,6 +160,10 @@
                 return;
             }
 
+            const modal = form.closest(".modal");
+            if (modal) {
+                bootstrap.Modal.getOrCreateInstance(modal).hide();
+            }
             showAlertsFrom(page);
             applyBoardPage(page);
         } catch (error) {
@@ -176,10 +172,6 @@
         } finally {
             if (form.isConnected) {
                 buttons.forEach(button => button.disabled = false);
-            }
-            if (syncAfterReject && !rejectIsOpen()) {
-                syncAfterReject = false;
-                syncBoard();
             }
         }
     }
@@ -244,27 +236,26 @@
         liveText.textContent = liveLabels[state];
     }
 
-    board.addEventListener("click", event => {
-        const minutesButton = event.target.closest("[data-minutes]");
-        if (minutesButton) {
-            selectMinutes(minutesButton.closest("form"), minutesButton.dataset.minutes);
-        }
-    });
-
-    board.addEventListener("submit", event => {
+    document.addEventListener("submit", event => {
         const form = event.target;
-        if (form.closest(".kb-ticket")) {
+        if (form.closest(".kb-ticket") || (rejectModal && rejectModal.contains(form))) {
             event.preventDefault();
             sendAction(form, event.submitter);
         }
     });
 
-    board.addEventListener("toggle", event => {
-        if (event.target.matches(".kb-reject") && !event.target.open && syncAfterReject && !rejectIsOpen()) {
-            syncAfterReject = false;
-            syncBoard();
-        }
-    }, true);
+    if (rejectModal) {
+        rejectModal.addEventListener("show.bs.modal", () => {
+            rejectShown = true;
+        });
+        rejectModal.addEventListener("hidden.bs.modal", () => {
+            rejectShown = false;
+            if (syncAfterReject) {
+                syncAfterReject = false;
+                syncBoard();
+            }
+        });
+    }
 
     const clearHighlight = event => {
         const card = event.target.closest && event.target.closest(".kb-ticket.kb-new");

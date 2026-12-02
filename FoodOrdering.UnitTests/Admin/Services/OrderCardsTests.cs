@@ -81,13 +81,119 @@ public class OrderCardsTests
     }
 
     [Theory]
-    [InlineData(OrderStatus.Preparing, "Start cooking")]
-    [InlineData(OrderStatus.Ready, "Mark ready")]
-    [InlineData(OrderStatus.OutForDelivery, "Send out")]
-    [InlineData(OrderStatus.Delivered, "Delivered")]
-    public void NextActionLabelOf_ShouldNameTheKitchenStep(OrderStatus next, string expected)
+    [InlineData(OrderStatus.Accepted, DeliveryType.Delivery, "Start cooking")]
+    [InlineData(OrderStatus.Accepted, DeliveryType.Pickup, "Start cooking")]
+    [InlineData(OrderStatus.Preparing, DeliveryType.Delivery, "Mark ready")]
+    [InlineData(OrderStatus.Preparing, DeliveryType.Pickup, "Mark ready")]
+    [InlineData(OrderStatus.Ready, DeliveryType.Delivery, "Send out")]
+    [InlineData(OrderStatus.Ready, DeliveryType.Pickup, "Picked up")]
+    [InlineData(OrderStatus.OutForDelivery, DeliveryType.Delivery, "Mark delivered")]
+    public void NextActionLabelOf_ShouldNameTheNextKitchenStep(OrderStatus current, DeliveryType deliveryType, string expected)
     {
-        OrderCards.NextActionLabelOf(next).ShouldBe(expected);
+        OrderCards.NextActionLabelOf(current, deliveryType).ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Placed)]
+    [InlineData(OrderStatus.Delivered)]
+    [InlineData(OrderStatus.Rejected)]
+    [InlineData(OrderStatus.Cancelled)]
+    public void NextActionLabelOf_ShouldBeNull_WhenThereIsNoNextStep(OrderStatus current)
+    {
+        OrderCards.NextActionLabelOf(current, DeliveryType.Delivery).ShouldBeNull();
+        OrderCards.NextActionLabelOf(current, DeliveryType.Pickup).ShouldBeNull();
+    }
+
+    [Fact]
+    public void ActionsOf_ShouldCopyTheCardAndTheReturnUrl()
+    {
+        var card = new OrderCardViewModel
+        {
+            Id = Guid.NewGuid(),
+            OrderNumber = "FO-1051",
+            Status = OrderStatus.Placed,
+            DeliveryType = DeliveryType.Pickup,
+            IsAwaitingPayment = true
+        };
+
+        OrderActionsViewModel actions = OrderCards.ActionsOf(card, "/Orders/Board");
+
+        actions.Id.ShouldBe(card.Id);
+        actions.OrderNumber.ShouldBe("FO-1051");
+        actions.Status.ShouldBe(OrderStatus.Placed);
+        actions.DeliveryType.ShouldBe(DeliveryType.Pickup);
+        actions.IsAwaitingPayment.ShouldBeTrue();
+        actions.ReturnUrl.ShouldBe("/Orders/Board");
+    }
+
+    [Fact]
+    public void ActionsOf_ShouldOfferOnlyAcceptAndReject_WhenTheOrderIsPlaced()
+    {
+        OrderActionsViewModel actions = OrderCards.ActionsOf(CreateCard(OrderStatus.Placed, DeliveryType.Delivery), "/Orders/Board");
+
+        actions.CanAcceptOrReject.ShouldBeTrue();
+        actions.NextActionLabel.ShouldBeNull();
+        actions.IsFinal.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Accepted, DeliveryType.Delivery, "Start cooking")]
+    [InlineData(OrderStatus.Preparing, DeliveryType.Pickup, "Mark ready")]
+    [InlineData(OrderStatus.Ready, DeliveryType.Delivery, "Send out")]
+    [InlineData(OrderStatus.Ready, DeliveryType.Pickup, "Picked up")]
+    [InlineData(OrderStatus.OutForDelivery, DeliveryType.Delivery, "Mark delivered")]
+    public void ActionsOf_ShouldOfferOnlyTheNextStep_WhenTheOrderIsInTheKitchen(
+        OrderStatus status,
+        DeliveryType deliveryType,
+        string expected)
+    {
+        OrderActionsViewModel actions = OrderCards.ActionsOf(CreateCard(status, deliveryType), "/Orders/Board");
+
+        actions.CanAcceptOrReject.ShouldBeFalse();
+        actions.NextActionLabel.ShouldBe(expected);
+        actions.IsFinal.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Delivered)]
+    [InlineData(OrderStatus.Rejected)]
+    [InlineData(OrderStatus.Cancelled)]
+    public void ActionsOf_ShouldOfferNoAction_WhenTheOrderIsFinal(OrderStatus status)
+    {
+        OrderActionsViewModel actions = OrderCards.ActionsOf(CreateCard(status, DeliveryType.Delivery), "/Orders/Board");
+
+        actions.CanAcceptOrReject.ShouldBeFalse();
+        actions.NextActionLabel.ShouldBeNull();
+        actions.IsFinal.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(PaymentMethod.Online, PaymentStatus.Unpaid, true)]
+    [InlineData(PaymentMethod.Online, PaymentStatus.Paid, false)]
+    [InlineData(PaymentMethod.Cash, PaymentStatus.CashOnDelivery, false)]
+    public void ActionsOf_ShouldUseTheDetailsPaymentAndReturnUrl_WhenGivenTheOrderDetails(
+        PaymentMethod method,
+        PaymentStatus paymentStatus,
+        bool expectedAwaiting)
+    {
+        var details = new AdminOrderDetailsViewModel
+        {
+            Id = Guid.NewGuid(),
+            OrderNumber = "FO-1046",
+            Status = OrderStatus.Ready,
+            DeliveryType = DeliveryType.Pickup,
+            PaymentMethod = method,
+            PaymentStatus = paymentStatus
+        };
+        string returnUrl = $"/Orders/Details/{details.Id}";
+
+        OrderActionsViewModel actions = OrderCards.ActionsOf(details, returnUrl);
+
+        actions.Id.ShouldBe(details.Id);
+        actions.OrderNumber.ShouldBe("FO-1046");
+        actions.IsAwaitingPayment.ShouldBe(expectedAwaiting);
+        actions.ReturnUrl.ShouldBe(returnUrl);
+        actions.NextActionLabel.ShouldBe("Picked up");
     }
 
     [Theory]
@@ -106,6 +212,14 @@ public class OrderCardsTests
         OrderCards.QuickEstimatedMinutes.ShouldContain(OrderCards.DefaultEstimatedMinutes);
         OrderCards.QuickEstimatedMinutes.ShouldAllBe(m => m >= OrderErrors.MinEstimatedMinutes && m <= OrderErrors.MaxEstimatedMinutes);
     }
+
+    private static OrderCardViewModel CreateCard(OrderStatus status, DeliveryType deliveryType) => new()
+    {
+        Id = Guid.NewGuid(),
+        OrderNumber = "FO-1051",
+        Status = status,
+        DeliveryType = deliveryType
+    };
 
     private static Order CreateOrder(PaymentMethod method, PaymentStatus status) => new()
     {

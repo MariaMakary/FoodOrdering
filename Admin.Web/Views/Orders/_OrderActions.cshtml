@@ -1,0 +1,41 @@
+@using Admin.Web.Services
+@model Admin.Web.Models.ViewModels.OrderActionsViewModel
+<div class="order-actions">
+    @if (Model.CanAcceptOrReject)
+    {
+        <form asp-controller="Orders" asp-action="Accept" asp-route-id="@Model.Id" method="post" class="oa-accept">
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+            <input type="hidden" name="estimatedMinutes" value="@OrderCards.DefaultEstimatedMinutes" data-estimated-minutes />
+            <div class="oa-minutes" role="group" aria-label="Ready in">
+                @foreach (int quickMinutes in OrderCards.QuickEstimatedMinutes)
+                {
+                    <button type="button" class="btn btn-sm oa-min" data-minutes="@quickMinutes" aria-pressed="@(quickMinutes == OrderCards.DefaultEstimatedMinutes ? "true" : "false")">@(quickMinutes)m</button>
+                }
+                <input type="number" class="form-control form-control-sm oa-other" data-other-minutes
+                       min="@OrderErrors.MinEstimatedMinutes" max="@OrderErrors.MaxEstimatedMinutes" step="1" inputmode="numeric"
+                       placeholder="Other…" title="From @OrderErrors.MinEstimatedMinutes to @OrderErrors.MaxEstimatedMinutes minutes"
+                       aria-label="Other time in minutes, from @OrderErrors.MinEstimatedMinutes to @OrderErrors.MaxEstimatedMinutes" />
+            </div>
+            <button type="submit" class="btn btn-primary oa-go" disabled="@Model.IsAwaitingPayment">
+                <span class="oa-go-ready">Accept · <span data-accept-minutes>@OrderCards.DefaultEstimatedMinutes</span> min</span>
+                <span class="oa-go-waiting">Waiting for payment</span>
+            </button>
+        </form>
+        <button type="button" class="btn btn-outline-danger oa-reject"
+                data-bs-toggle="modal" data-bs-target="#reject-order-modal"
+                data-reject-url="@Url.Action("Reject", "Orders", new { id = Model.Id })"
+                data-return-url="@Model.ReturnUrl"
+                data-order-number="@Model.OrderNumber">Reject…</button>
+    }
+    else if (Model.NextActionLabel is string nextActionLabel)
+    {
+        <form asp-controller="Orders" asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post" class="oa-step">
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+            <button type="submit" class="btn btn-secondary oa-next">@nextActionLabel →</button>
+        </form>
+    }
+    else if (Model.IsFinal)
+    {
+        <p class="oa-final">This order is finished and can't change.</p>
+    }
+</div>
