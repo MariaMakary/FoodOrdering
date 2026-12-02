@@ -1,0 +1,112 @@
+@model Client.Web.Models.ViewModels.OrderConfirmationViewModel
+@using System.Globalization
+@using Client.Web.Models.ViewModels
+@using Shared.Contracts.Enums
+@{
+    ViewData["Title"] = $"Order {Model.OrderNumber} placed";
+    string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
+    bool pickup = Model.DeliveryType == DeliveryType.Pickup;
+    string statusText = Model.Status switch
+    {
+        OrderStatus.Placed => "Waiting for the restaurant",
+        OrderStatus.Accepted => "Accepted",
+        OrderStatus.Preparing => "Being prepared",
+        OrderStatus.Ready => pickup ? "Ready to collect" : "Ready, waiting for the driver",
+        OrderStatus.OutForDelivery => "On the way",
+        OrderStatus.Delivered => pickup ? "Collected" : "Delivered",
+        OrderStatus.Rejected => "The restaurant couldn't take this order",
+        OrderStatus.Cancelled => "Cancelled",
+        _ => Model.Status.ToString()
+    };
+    string statusHint = Model.Status == OrderStatus.Placed
+        ? "This page updates by itself the moment they accept it."
+        : "Open the order to follow every step.";
+    (string payLabel, string payClass) = Model.PaymentStatus switch
+    {
+        PaymentStatus.Paid => ("Paid", "pay-badge--paid"),
+        PaymentStatus.CashOnDelivery => (pickup ? "Pay at the counter" : "Cash on delivery", "pay-badge--cash"),
+        _ => ("Waiting for payment", "pay-badge--waiting")
+    };
+    string? eta = Model.EstimatedTime?.ToString("O", CultureInfo.InvariantCulture);
+}
+
+<link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+
+<section class="thanks-hero">
+    <span class="thanks-hero__check" aria-hidden="true">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+    </span>
+    <div>
+        <h1 class="thanks-hero__title">Thank you!</h1>
+        <p class="thanks-hero__lead">Your order <strong>@Model.OrderNumber</strong> was placed.</p>
+    </div>
+</section>
+
+<div class="order-columns">
+    <section class="order-card order-status-card" aria-labelledby="status-title">
+        <h2 id="status-title" class="order-card__label">Order status</h2>
+        <div id="status-@Model.OrderId" class="order-status" data-order-id="@Model.OrderId" data-status="@Model.Status" data-delivery-type="@Model.DeliveryType" role="status" aria-live="polite">
+            <span class="order-status__dot @(Model.Status == OrderStatus.Placed ? "order-status__dot--waiting" : "")" aria-hidden="true"></span>
+            <div>
+                <p class="order-status__text" data-status-text>@statusText</p>
+                <p class="order-status__hint" data-status-hint>@statusHint</p>
+            </div>
+        </div>
+
+        <div id="eta-@Model.OrderId" class="order-eta" hidden="@(eta is null)">
+            <span>@(pickup ? "Ready around" : "Arriving around")</span>
+            <time class="order-eta__time" datetime="@eta" data-local-time>@Model.EstimatedTime?.ToString("HH:mm", CultureInfo.InvariantCulture)</time>
+        </div>
+
+        <div class="order-actions">
+            <a class="btn btn-action btn-lg" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">Track my order</a>
+            <a class="btn btn-link" asp-controller="Menu" asp-action="Index">Back to the menu</a>
+        </div>
+    </section>
+
+    <section class="order-card order-ticket" aria-labelledby="ticket-title">
+        <div class="order-ticket__head">
+            <h2 id="ticket-title" class="h4 mb-0">Order @Model.OrderNumber</h2>
+            <span class="pay-badge @payClass">@payLabel</span>
+        </div>
+        <div class="order-ticket__perforation" aria-hidden="true"></div>
+        <ul class="order-lines">
+            @foreach (OrderItemViewModel item in Model.Items)
+            {
+                <li>
+                    <span class="order-lines__qty">@(item.Quantity)×</span>
+                    <span>
+                        @item.Name
+                        @if (item.Extras.Count > 0)
+                        {
+                            <span class="order-lines__extras">@string.Join(", ", item.Extras.Select(e => e.Name))</span>
+                        }
+                    </span>
+                    <span class="order-lines__price">@Money(item.LineTotal)</span>
+                </li>
+            }
+        </ul>
+        <div class="order-total">
+            <span>Total</span>
+            <span class="order-total__value">@Money(Model.Total)</span>
+        </div>
+        <div class="order-where">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+            <div>
+                <strong>@(pickup ? "Pickup" : "Delivery")</strong>
+                <span>@(pickup ? "Collect it at the counter" : Model.Address)</span>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll("[data-local-time]").forEach((time) => {
+            const value = time.getAttribute("datetime");
+            if (value) {
+                time.textContent = new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            }
+        });
+    </script>
+}
