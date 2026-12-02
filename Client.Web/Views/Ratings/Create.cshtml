@@ -1,0 +1,85 @@
+@model Client.Web.Models.ViewModels.RateOrderViewModel
+@using Client.Web.Models.ViewModels
+@{
+    ViewData["Title"] = "Rate your order";
+}
+
+<div class="rate-page">
+    <a class="ck-back" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+        Back to order @Model.OrderNumber
+    </a>
+
+    <header class="rate-header">
+        <h1 class="display-title mb-2">How was your food?</h1>
+        <p class="text-secondary mb-0">Order @Model.OrderNumber · Give each dish 1 to 5 stars. Skip any dish and rate it later.</p>
+    </header>
+
+    <form asp-controller="Ratings" asp-action="Create" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <input type="hidden" asp-for="OrderId" />
+        <input type="hidden" asp-for="OrderNumber" />
+
+        <div class="rate-list">
+            @for (int i = 0; i < Model.Dishes.Count; i++)
+            {
+                RateDishViewModel dish = Model.Dishes[i];
+                string group = $"dish-{i}";
+                <section class="rate-dish" aria-labelledby="@group-name">
+                    <input type="hidden" asp-for="Dishes[i].MenuItemId" />
+                    <input type="hidden" asp-for="Dishes[i].Name" />
+                    <input type="hidden" asp-for="Dishes[i].PhotoUrl" />
+
+                    <div class="rate-dish__photo">
+                        @if (dish.PhotoUrl is not null)
+                        {
+                            <img src="@dish.PhotoUrl" alt="" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span aria-hidden="true">@dish.Name[..1]</span>
+                        }
+                    </div>
+
+                    <div class="rate-dish__body">
+                        <h2 id="@group-name" class="rate-dish__name">@dish.Name</h2>
+
+                        <fieldset class="rate-stars" data-stars-group="@group">
+                            <legend class="visually-hidden">Stars for @dish.Name</legend>
+                            <div class="star-picker">
+                                @for (int stars = RateDishViewModel.MaxStars; stars >= RateDishViewModel.MinStars; stars--)
+                                {
+                                    string id = $"{group}-star-{stars}";
+                                    <input type="radio" id="@id" name="Dishes[@i].Stars" value="@stars" checked="@(dish.Stars == stars)" />
+                                    <label for="@id" title="@(stars == 1 ? "1 star" : $"{stars} stars")">
+                                        <span aria-hidden="true">★</span>
+                                        <span class="visually-hidden">@(stars == 1 ? "1 star" : $"{stars} stars")</span>
+                                    </label>
+                                }
+                            </div>
+                            <div class="rate-stars__meta">
+                                <span class="rate-stars__status" data-stars-status aria-live="polite">@(dish.Stars is null ? "Not rated yet, will be skipped" : $"{dish.Stars} of 5 stars")</span>
+                                <button type="button" class="rate-clear" data-stars-clear>Clear</button>
+                            </div>
+                            <span asp-validation-for="Dishes[i].Stars" class="text-danger"></span>
+                        </fieldset>
+
+                        <label asp-for="Dishes[i].Comment" class="form-label rate-comment-label">Comment <span class="text-secondary fw-normal">(optional)</span></label>
+                        <textarea asp-for="Dishes[i].Comment" class="form-control rate-comment" rows="2" maxlength="@RateDishViewModel.MaxCommentLength" placeholder="What did you like, or what could be better?"></textarea>
+                        <span asp-validation-for="Dishes[i].Comment" class="text-danger"></span>
+                    </div>
+                </section>
+            }
+        </div>
+
+        <div class="rate-actions">
+            <button type="submit" class="btn btn-action btn-lg">Submit ratings</button>
+            <a class="btn btn-link" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">Rate later</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/stars.js" asp-append-version="true"></script>
+}
