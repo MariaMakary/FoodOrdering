@@ -59,7 +59,9 @@ public class AdminHubNotifierTests
             OrderNumber = "FO-1042",
             DeliveryType = DeliveryType.Pickup,
             Status = OrderStatus.OutForDelivery,
-            IsPaid = true
+            PaymentMethod = PaymentMethod.Cash,
+            IsPaid = true,
+            Items = [new OrderCardItemViewModel { Quantity = 2, Name = "Falafel Wrap", Extras = "Garlic sauce" }]
         };
 
         string payload = Encoding.UTF8.GetString(json.GetMessageBytes(
@@ -70,6 +72,8 @@ public class AdminHubNotifierTests
         payload.ShouldContain("\"deliveryType\":\"Pickup\"");
         payload.ShouldContain("\"status\":\"OutForDelivery\"");
         payload.ShouldContain("\"isPaid\":true");
+        payload.ShouldContain("\"paymentMethod\":\"Cash\"");
+        payload.ShouldContain("\"items\":[{\"quantity\":2,\"name\":\"Falafel Wrap\",\"extras\":\"Garlic sauce\"}]");
     }
 
     [Fact]

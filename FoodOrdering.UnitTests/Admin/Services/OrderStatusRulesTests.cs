@@ -83,4 +83,17 @@ public class OrderStatusRulesTests
     {
         OrderStatusRules.IsFinal(status).ShouldBe(final);
     }
+
+    [Theory]
+    [InlineData(PaymentMethod.Online, PaymentStatus.Unpaid, true)]
+    [InlineData(PaymentMethod.Online, PaymentStatus.Paid, false)]
+    [InlineData(PaymentMethod.Cash, PaymentStatus.CashOnDelivery, false)]
+    [InlineData(PaymentMethod.Cash, PaymentStatus.Paid, false)]
+    public void IsAwaitingOnlinePayment_ShouldBeTrue_OnlyWhenAnOnlineOrderIsNotPaidYet(
+        PaymentMethod method,
+        PaymentStatus status,
+        bool expected)
+    {
+        OrderStatusRules.IsAwaitingOnlinePayment(method, status).ShouldBe(expected);
+    }
 }

@@ -13,7 +13,7 @@ namespace FoodOrdering.IntegrationTests.Admin;
 public class OrderRepositoryTests(PostgresFixture postgres)
 {
     [Fact]
-    public async Task GetActiveAsync_ShouldReturnOnlyActiveOrdersWithTheirItemsOldestFirst()
+    public async Task GetActiveAsync_ShouldReturnOnlyActiveOrdersWithTheirItemsAndExtrasOldestFirst()
     {
         string connectionString = await postgres.CreateMigratedDatabaseAsync<AdminDbContext>();
         Guid menuItemId;
@@ -38,7 +38,8 @@ public class OrderRepositoryTests(PostgresFixture postgres)
                 MenuItemId = menuItemId,
                 Name = "Chicken Burger",
                 UnitPrice = 9.50m,
-                Quantity = 2
+                Quantity = 2,
+                Extras = [new OrderItemExtra { Id = Guid.NewGuid(), Name = "Extra cheese", Price = 1.00m }]
             });
             await context.SaveChangesAsync();
             expected = [oldest.Id, middle.Id, newest.Id];
@@ -48,7 +49,9 @@ public class OrderRepositoryTests(PostgresFixture postgres)
         List<Order> active = await new OrderRepository(readContext).GetActiveAsync(OrderCards.ActiveStatuses);
 
         active.Select(o => o.Id).ShouldBe(expected);
-        active[^1].Items.ShouldHaveSingleItem().Quantity.ShouldBe(2);
+        OrderItem item = active[^1].Items.ShouldHaveSingleItem();
+        item.Quantity.ShouldBe(2);
+        item.Extras.ShouldHaveSingleItem().Name.ShouldBe("Extra cheese");
     }
 
     [Fact]
