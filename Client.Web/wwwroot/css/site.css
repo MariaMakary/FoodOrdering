@@ -1741,3 +1741,7 @@ h1, h2, h3, .display-title {
   background: var(--well);
   color: #6E685C;
 }
+
+.btn.is-busy {
+  cursor: progress;
+}

@@ -21,7 +21,7 @@
     <dt>Category</dt>
     <dd>@Model.CategoryName</dd>
     <dt>Price</dt>
-    <dd class="mn-mono">@Model.Price.ToString("0.00")</dd>
+    <dd class="mn-mono">@Money.Format(Model.Price)</dd>
     <dt>Description</dt>
     <dd>@(Model.Description ?? "No description")</dd>
     <dt>Vegetarian</dt>
@@ -37,7 +37,7 @@
             <ul class="mn-extras-facts">
                 @foreach (var extra in Model.Extras)
                 {
-                    <li><span>@extra.Name</span><span class="mn-mono">+@extra.Price.ToString("0.00")</span></li>
+                    <li><span>@extra.Name</span><span class="mn-mono">+@Money.Format(extra.Price)</span></li>
                 }
             </ul>
         }

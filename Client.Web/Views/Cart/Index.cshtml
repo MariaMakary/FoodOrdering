@@ -1,9 +1,7 @@
 @model Client.Web.Models.ViewModels.CartViewModel
-@using System.Globalization
 @using Client.Web.Models.ViewModels
 @{
     ViewData["Title"] = "Your cart";
-    string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
     int itemCount = Model.Items.Sum(i => i.Quantity);
 }
 
@@ -42,9 +40,9 @@
                             </h2>
                             @if (item.Extras.Count > 0)
                             {
-                                <p class="cart-line__extras">@string.Join(", ", item.Extras.Select(e => $"{e.Name} +{Money(e.Price)}"))</p>
+                                <p class="cart-line__extras">@string.Join(", ", item.Extras.Select(e => $"{e.Name} +{Money.Format(e.Price)}"))</p>
                             }
-                            <p class="cart-line__unit">@Money(item.UnitPrice) each</p>
+                            <p class="cart-line__unit">@Money.Format(item.UnitPrice) each</p>
                             @if (!item.IsAvailable)
                             {
                                 <span class="badge text-bg-dark">Sold out</span>
@@ -75,7 +73,7 @@
                         </div>
 
                         <div class="cart-line__total">
-                            <span>@Money(item.LineTotal)</span>
+                            <span>@Money.Format(item.LineTotal)</span>
                             <form asp-controller="Cart" asp-action="Remove" asp-route-cartItemId="@item.CartItemId" method="post">
                                 <button type="submit" class="cart-remove">Remove</button>
                             </form>
@@ -91,7 +89,7 @@
             <aside class="order-panel cart-summary" aria-label="Summary">
                 <div class="cart-summary__row">
                     <span>Subtotal</span>
-                    <span class="cart-summary__total">@Money(Model.Subtotal)</span>
+                    <span class="cart-summary__total">@Money.Format(Model.Subtotal)</span>
                 </div>
                 <p class="text-secondary small mb-3">Delivery or pickup and payment are chosen at checkout.</p>
                 @if (Model.HasUnavailableItems)

@@ -11,6 +11,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using Shared.Contracts.Formatting;
 using Shared.Messaging;
 
 namespace Admin.Web;
@@ -78,7 +80,11 @@ public static class ServiceExtensions
         services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IReportExportService, ReportExportService>();
-        services.AddOptions<RestaurantOptions>().BindConfiguration(RestaurantOptions.SectionName);
+        services.AddOptions<RestaurantOptions>()
+            .BindConfiguration(RestaurantOptions.SectionName)
+            .Validate(o => TimeZoneInfo.TryFindSystemTimeZoneById(o.TimeZone, out _), "Restaurant:TimeZone must be a known time zone, for example Asia/Beirut.")
+            .ValidateOnStart();
+        services.AddSingleton(sp => RestaurantTime.FromId(sp.GetRequiredService<IOptions<RestaurantOptions>>().Value.TimeZone));
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IOrderCancellationService, OrderCancellationService>();

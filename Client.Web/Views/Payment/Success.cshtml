@@ -1,9 +1,9 @@
 @model Client.Web.Models.ViewModels.PaymentSuccessViewModel
-@using System.Globalization
 @using Shared.Contracts.Enums
+@inject Shared.Contracts.Formatting.RestaurantTime Clock
 @{
     ViewData["Title"] = "Payment confirmed";
-    string amount = "$" + Model.Amount.ToString("0.00", CultureInfo.InvariantCulture);
+    string amount = Money.Format(Model.Amount);
 }
 
 <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
@@ -35,7 +35,7 @@
         </div>
         <div>
             <dt>Paid</dt>
-            <dd><time data-local-time="date" datetime="@Model.PaidAt.ToString("O", CultureInfo.InvariantCulture)">@Model.PaidAt.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture) UTC</time></dd>
+            <dd><time datetime="@RestaurantTime.Iso(Model.PaidAt)">@Clock.DateAndTime(Model.PaidAt)</time></dd>
         </div>
         <div>
             <dt>Method</dt>
@@ -53,7 +53,3 @@
         <a class="btn btn-link" asp-controller="Menu" asp-action="Index">Back to the menu</a>
     </div>
 </section>
-
-@section Scripts {
-    <script src="~/js/local-time.js" asp-append-version="true"></script>
-}

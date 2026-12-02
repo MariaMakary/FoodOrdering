@@ -89,7 +89,7 @@
                             <span class="mn-dish-extras">@item.ExtrasText</span>
                         </span>
                         <span class="mn-dish-category">@item.CategoryName</span>
-                        <span class="mn-price">@item.Price.ToString("0.00")</span>
+                        <span class="mn-price">@Money.Format(item.Price)</span>
                     </a>
                     <div class="mn-status">
                         <partial name="_AvailabilitySwitch" model="item" />

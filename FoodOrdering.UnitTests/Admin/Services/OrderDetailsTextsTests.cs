@@ -115,10 +115,4 @@ public class OrderDetailsTextsTests
     {
         OrderDetailsTexts.IsStaffName(changedBy).ShouldBe(expected);
     }
-
-    [Fact]
-    public void Money_ShouldUseTwoDecimalsAndADollarSign()
-    {
-        OrderDetailsTexts.Money(4.5m).ShouldBe("$4.50");
-    }
 }

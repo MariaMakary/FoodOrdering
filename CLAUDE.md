@@ -204,6 +204,9 @@ Staff accounts are managed only through `IStaffService` (`/Staff`, `AdminOnly`, 
 - Client order status words (badge, headline, hint, timeline step) come only from `Client.Web/Services/OrderStatusTexts.cs`. Views call it, and `order-tracking.js` gets the same texts as JSON from `_OrderTrackingScripts`, so never type a status text in a view or in JavaScript (UNI-105).
 - The SignalR browser client comes from libman (`libman.json`, `@microsoft/signalr@11.0.0`) in both apps. Run `dotnet libman restore` in the app folder; never copy the file by hand.
 - Admin `/Reports` (UNI-92) draws its charts with Chart.js from libman (`chart.js@4.5.1` in `wwwroot/lib/chartjs`). `wwwroot/js/reports.js` reads `/Reports/Data`, takes every chart colour from the CSS tokens, and points the Excel and PDF buttons at the range shown on screen.
+- Show every price with `Money.Format` (`Shared.Contracts/Formatting`, e.g. `$1,250.50`). Never write `"$" + price.ToString(...)` in a view (UNI-36).
+- Show every date and time in the restaurant time zone (`Restaurant:TimeZone`, `Asia/Beirut`) with the `RestaurantTime` singleton: `@inject Shared.Contracts.Formatting.RestaurantTime Clock`, then `Clock.DateAndTime(...)`, `Clock.Date(...)` or `Clock.Time(...)`. Never show raw UTC. Date filters count days in the restaurant time zone too (UNI-36).
+- `wwwroot/js/site.js` disables the buttons of a POST form once it really submits, so a double click cannot send it twice.
 
 ## Tests
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Admin.Web.Models.ViewModels;
 using Shared.Contracts.Enums;
+using Shared.Contracts.Formatting;
 
 namespace Admin.Web.Services;
 
@@ -53,7 +54,7 @@ public static class OrderDetailsTexts
         string payState = OrderCards.PayStateOf(isPaid, order.PaymentMethod);
         string state = (isPaid, order.PaidAmount, order.PaidAt) switch
         {
-            (true, decimal amount, DateTime paidAt) => $"Paid {Money(amount)} at {LocalTime(paidAt, zone, nowUtc)}",
+            (true, decimal amount, DateTime paidAt) => $"Paid {Money.Format(amount)} at {LocalTime(paidAt, zone, nowUtc)}",
             (true, _, _) => "Paid",
             _ when order.PaymentMethod == PaymentMethod.Cash => "Pay on " + (order.DeliveryType == DeliveryType.Delivery ? "delivery" : "pickup"),
             _ => "Awaiting payment"
@@ -64,8 +65,6 @@ public static class OrderDetailsTexts
 
     public static bool IsStaffName(string changedBy) =>
         changedBy is not (OrderDetailsMapping.CustomerName or OrderDetailsMapping.DeletedUserName);
-
-    public static string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
 
     private static DateTime ToLocal(DateTime utc, TimeZoneInfo zone) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone);

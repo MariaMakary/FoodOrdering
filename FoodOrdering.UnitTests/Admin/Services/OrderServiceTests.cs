@@ -6,6 +6,7 @@ using Admin.Web.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Shared.Contracts.Enums;
+using Shared.Contracts.Formatting;
 using Shared.Contracts.Messages;
 using Shared.Persistence.Outbox;
 using Shouldly;
@@ -21,7 +22,7 @@ public class OrderServiceTests
 
     public OrderServiceTests()
     {
-        _service = new OrderService(_orders, _outbox, _notifier, NullLogger<OrderService>.Instance);
+        _service = new OrderService(_orders, _outbox, _notifier, RestaurantTime.FromId("Asia/Beirut"), NullLogger<OrderService>.Instance);
     }
 
     [Fact]
@@ -496,4 +497,18 @@ public class OrderServiceTests
             .Single(call => call.GetMethodInfo().Name == nameof(IOutbox.Add))
             .GetArguments()[0]
             .ShouldBeOfType<OrderStatusChanged>();
+
+    [Fact]
+    public async Task GetHistoryAsync_ShouldFilterByRestaurantDays_WhenGivenADateRange()
+    {
+        _orders.CountHistoryAsync(Arg.Any<OrderHistoryFilter>(), Arg.Any<CancellationToken>()).Returns(0);
+
+        await _service.GetHistoryAsync(null, new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 2), null, 1);
+
+        await _orders.Received(1).CountHistoryAsync(
+            Arg.Is<OrderHistoryFilter>(f =>
+                f.PlacedFromUtc == new DateTime(2026, 12, 1, 22, 0, 0, DateTimeKind.Utc)
+                && f.PlacedBeforeUtc == new DateTime(2026, 12, 2, 22, 0, 0, DateTimeKind.Utc)),
+            Arg.Any<CancellationToken>());
+    }
 }

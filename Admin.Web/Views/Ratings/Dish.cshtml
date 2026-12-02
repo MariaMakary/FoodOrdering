@@ -1,6 +1,7 @@
 @using System.Globalization
 @using Admin.Web.Models.ViewModels
 @model DishRatingsViewModel
+@inject Shared.Contracts.Formatting.RestaurantTime Clock
 @{
     ViewData["Title"] = Model.DishName + " ratings";
     string chartLabels = Json.Serialize(Model.StarBars.Select(b => b.Stars + " â˜…")).ToString()!;
@@ -90,7 +91,7 @@
                                 <div class="rt-comment-head">
                                     <partial name="_Stars" model="new StarsViewModel(comment.Stars)" />
                                     <span class="rt-comment-who">@comment.CustomerName</span>
-                                    <span class="rt-date">@comment.RatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span>
+                                    <span class="rt-date">@Clock.Date(comment.RatedAt)</span>
                                 </div>
                                 <p class="rt-comment-text">@comment.Comment</p>
                             </li>

@@ -65,19 +65,19 @@
                         <span class="od-qty">@(item.Quantity)×</span>
                         <span class="od-item-name">
                             @item.Name
-                            <span class="od-item-price">@OrderDetailsTexts.Money(item.UnitPrice) each</span>
+                            <span class="od-item-price">@Money.Format(item.UnitPrice) each</span>
                             @if (item.Extras.Count > 0)
                             {
-                                <span class="od-extras">@string.Join(" · ", item.Extras.Select(e => $"+ {e.Name} {OrderDetailsTexts.Money(e.Price)}"))</span>
+                                <span class="od-extras">@string.Join(" · ", item.Extras.Select(e => $"+ {e.Name} {Money.Format(e.Price)}"))</span>
                             }
                         </span>
-                        <span class="od-line-total">@OrderDetailsTexts.Money(item.LineTotal)</span>
+                        <span class="od-line-total">@Money.Format(item.LineTotal)</span>
                     </li>
                 }
             </ul>
             <div class="od-total">
                 <span>Total</span>
-                <span class="od-total-value">@OrderDetailsTexts.Money(Model.Total)</span>
+                <span class="od-total-value">@Money.Format(Model.Total)</span>
             </div>
             <div class="od-ticket-foot">
                 <span><strong>Payment</strong> · @payment.Method · <span class="od-pay" data-pay="@payment.PayState">@payment.State</span></span>

@@ -10,6 +10,7 @@ using Client.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Shared.Contracts.Formatting;
 using Shared.Messaging;
 
 namespace Client.Web;
@@ -53,6 +54,11 @@ public static class ServiceExtensions
 
     public static IServiceCollection AddClientServices(this IServiceCollection services)
     {
+        services.AddOptions<RestaurantOptions>()
+            .BindConfiguration(RestaurantOptions.SectionName)
+            .Validate(o => TimeZoneInfo.TryFindSystemTimeZoneById(o.TimeZone, out _), "Restaurant:TimeZone must be a known time zone, for example Asia/Beirut.")
+            .ValidateOnStart();
+        services.AddSingleton(sp => RestaurantTime.FromId(sp.GetRequiredService<IOptions<RestaurantOptions>>().Value.TimeZone));
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IMenuRepository, MenuRepository>();
         services.AddScoped<IMenuService, MenuService>();

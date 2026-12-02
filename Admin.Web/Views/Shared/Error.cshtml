@@ -3,17 +3,17 @@
     ViewData["Title"] = "Something went wrong";
 }
 
-<div class="text-center py-5">
-    <h1 class="display-6 text-danger">Something went wrong</h1>
-    <p class="lead">We couldn't finish your request. Please try again in a moment.</p>
+<div class="page-state" role="alert">
+    <h1 class="page-state-title">Something went wrong</h1>
+    <p class="page-state-text">We couldn't finish your request. Please try again in a moment.</p>
 
     @if (Model.ShowRequestId)
     {
-        <p class="text-muted">
-            If you contact support, give them this request id:
+        <p class="page-state-text">
+            If you report this, give this request id:
             <code>@Model.RequestId</code>
         </p>
     }
 
-    <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Back to home</a>
+    <a class="btn btn-primary" asp-controller="Dashboard" asp-action="Index">Back to home</a>
 </div>

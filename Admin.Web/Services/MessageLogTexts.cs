@@ -1,5 +1,6 @@
 using System.Globalization;
 using Admin.Web.Models.Enums;
+using Shared.Contracts.Formatting;
 
 namespace Admin.Web.Services;
 
@@ -25,6 +26,6 @@ public static class MessageLogTexts
         _ => status.ToString()
     };
 
-    public static string TimeOf(DateTime utc) =>
-        utc.ToString("d MMM · HH:mm:ss", CultureInfo.InvariantCulture);
+    public static string TimeOf(DateTime utc, RestaurantTime clock) =>
+        clock.ToLocal(utc).ToString("d MMM · HH:mm:ss", CultureInfo.InvariantCulture);
 }

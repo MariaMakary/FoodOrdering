@@ -6,12 +6,6 @@ namespace FoodOrdering.UnitTests.Admin.Services;
 public class ReportFormatTests
 {
     [Fact]
-    public void Money_ShouldShowDollarsWithThousandsAndTwoDecimals()
-    {
-        ReportFormat.Money(12345.5m).ShouldBe("$12,345.50");
-    }
-
-    [Fact]
     public void Minutes_ShouldShowADash_WhenThereIsNoValue()
     {
         ReportFormat.Minutes(null).ShouldBe("-");
