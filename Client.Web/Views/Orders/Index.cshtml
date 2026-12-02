@@ -1,0 +1,51 @@
+@model IReadOnlyList<Client.Web.Models.ViewModels.OrderListItemViewModel>
+@using System.Globalization
+@using Client.Web.Models.ViewModels
+@{
+    ViewData["Title"] = "My orders";
+    string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
+}
+
+<link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+
+<header class="menu-header">
+    <div>
+        <h1 class="display-title mb-2">My orders</h1>
+        <p class="text-secondary mb-0">
+            @(Model.Count == 1 ? "1 order" : $"{Model.Count} orders"), newest first.
+        </p>
+    </div>
+    <a class="btn btn-brand" asp-controller="Menu" asp-action="Index">Order again</a>
+</header>
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state" role="status">
+        <h2 class="h4">No orders yet</h2>
+        <p class="text-secondary mb-3">When you place an order, it shows up here so you can follow it.</p>
+        <a class="btn btn-action" asp-controller="Menu" asp-action="Index">Browse the menu</a>
+    </div>
+}
+else
+{
+    <ul class="order-list">
+        @foreach (OrderListItemViewModel order in Model)
+        {
+            <li class="order-row" data-order-id="@order.Id">
+                <div class="order-row__main">
+                    <span class="order-row__number">@order.OrderNumber</span>
+                    <time class="order-row__date" data-local-time="date" datetime="@order.CreatedAt.ToString("O", CultureInfo.InvariantCulture)">@order.CreatedAt.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture) UTC</time>
+                </div>
+                <div class="order-row__status">
+                    <partial name="_StatusBadge" model="order.Status" />
+                </div>
+                <span class="order-row__total">@Money(order.Total)</span>
+                <a class="btn btn-sm btn-brand order-row__view" asp-action="Details" asp-route-id="@order.Id" aria-label="View order @order.OrderNumber">View</a>
+            </li>
+        }
+    </ul>
+}
+
+@section Scripts {
+    <script src="~/js/local-time.js" asp-append-version="true"></script>
+}

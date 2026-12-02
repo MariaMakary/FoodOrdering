@@ -506,3 +506,50 @@ h1, h2, h3, .display-title {
     transform: none;
   }
 }
+
+.status-badge {
+  padding: 0.45em 0.85em;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.status-badge--placed {
+  background: var(--peel-wash);
+  color: var(--peel-deep);
+}
+
+.status-badge--accepted {
+  background: var(--basil-wash);
+  color: var(--basil);
+}
+
+.status-badge--preparing {
+  background: #F4F9D2;
+  color: var(--basil);
+}
+
+.status-badge--ready {
+  background: var(--zest);
+  color: var(--basil-deep);
+}
+
+.status-badge--outfordelivery {
+  background: var(--basil);
+  color: #FFFFFF;
+}
+
+.status-badge--delivered {
+  background: var(--basil-deep);
+  color: var(--zest);
+}
+
+.status-badge--rejected {
+  background: #FCE4E1;
+  color: #A1271B;
+}
+
+.status-badge--cancelled {
+  background: var(--well);
+  color: #6E685C;
+}
