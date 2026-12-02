@@ -28,7 +28,14 @@ public class ReportsController(IReportService reports, IReportExportService expo
     public async Task<IActionResult> Index(DateOnly? from, DateOnly? to, CancellationToken ct)
     {
         ReportDataDto data = await reports.GetReportAsync(from, to, ct);
-        return View(new ReportsViewModel { From = data.From, To = data.To, Summary = data.Summary });
+        DateOnly today = DateOnly.FromDateTime(reports.GetRestaurantNow());
+        return View(new ReportsViewModel
+        {
+            From = data.From,
+            To = data.To,
+            Summary = data.Summary,
+            Periods = ReportPeriods.For(today, data.From, data.To)
+        });
     }
 
     [HttpGet]

@@ -95,6 +95,9 @@ public class ReportService(
         };
     }
 
+    public DateTime GetRestaurantNow() =>
+        TimeZoneInfo.ConvertTimeFromUtc(time.GetUtcNow().UtcDateTime, TimeZoneInfo.FindSystemTimeZoneById(restaurant.Value.TimeZone));
+
     public static (DateOnly From, DateOnly To) Range(DateOnly? from, DateOnly? to, DateOnly today)
     {
         DateOnly last = to ?? today;
