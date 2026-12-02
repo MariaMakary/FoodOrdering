@@ -72,7 +72,13 @@ public class AccountService(UserManager<ApplicationUser> users, SignInManager<Ap
         user.PhoneNumber = model.Phone.Trim();
         user.DefaultAddress = string.IsNullOrWhiteSpace(model.DefaultAddress) ? null : model.DefaultAddress.Trim();
 
-        return await users.UpdateAsync(user);
+        IdentityResult updated = await users.UpdateAsync(user);
+        if (updated.Succeeded)
+        {
+            await signIn.RefreshSignInAsync(user);
+        }
+
+        return updated;
     }
 
     public async Task<IdentityResult> ChangePasswordAsync(ClaimsPrincipal principal, ChangePasswordViewModel model)
