@@ -1,0 +1,5 @@
+@using Admin.Web.Services
+@using Shared.Contracts.Enums
+@model OrderStatus
+
+<span class="status-badge" data-status="@Model"><span class="status-badge-dot" aria-hidden="true"></span>@OrderCards.BoardTitleOf(Model)</span>

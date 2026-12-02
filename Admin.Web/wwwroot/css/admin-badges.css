@@ -1,0 +1,87 @@
+.status-badge {
+  --status-bg: var(--well);
+  --status-fg: var(--char-2);
+  --status-dot: var(--ash);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 6px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font: 700 12px/1 var(--text);
+  background: var(--status-bg);
+  color: var(--status-fg);
+}
+
+.status-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-dot);
+}
+
+.status-badge[data-status="Placed"],
+.status-badge[data-status="Preparing"] {
+  --status-bg: var(--peel-wash);
+  --status-fg: var(--peel-deep);
+  --status-dot: var(--peel);
+}
+
+.status-badge[data-status="Accepted"] {
+  --status-bg: var(--basil-wash);
+  --status-fg: var(--basil);
+  --status-dot: var(--basil);
+}
+
+.status-badge[data-status="Ready"] {
+  --status-bg: var(--zest);
+  --status-fg: var(--basil);
+  --status-dot: var(--basil);
+}
+
+.status-badge[data-status="OutForDelivery"] {
+  --status-bg: var(--basil);
+  --status-fg: #FFFFFF;
+  --status-dot: var(--zest);
+}
+
+.status-badge[data-status="Delivered"] {
+  --status-bg: #FFFFFF;
+  --status-fg: var(--basil);
+  --status-dot: var(--basil);
+  box-shadow: 0 0 0 1.5px var(--basil) inset;
+}
+
+.status-badge[data-status="Rejected"] {
+  --status-bg: var(--chili-wash);
+  --status-fg: #8E1B12;
+  --status-dot: var(--chili);
+}
+
+.status-badge[data-status="Cancelled"] {
+  --status-bg: var(--well);
+  --status-fg: var(--ash);
+  --status-dot: #A39D90;
+}
+
+.side-link-text {
+  flex: 1 1 auto;
+}
+
+.side-badge {
+  flex: 0 0 auto;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--peel);
+  color: var(--char);
+  font: 800 12px/24px var(--text);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.side-badge[hidden] {
+  display: none;
+}
