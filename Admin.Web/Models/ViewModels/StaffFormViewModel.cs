@@ -43,4 +43,8 @@ public class StaffFormViewModel
 
     [ValidateNever]
     public IReadOnlyList<string> Roles { get; set; } = [];
+
+    public bool IsNew => Id is null;
+
+    public string FullName => StaffNames.FullName(FirstName, LastName, Email);
 }

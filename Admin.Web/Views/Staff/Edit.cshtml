@@ -1,17 +1,32 @@
 @model Admin.Web.Models.ViewModels.StaffFormViewModel
 @{
-    ViewData["Title"] = "Edit staff account";
+    ViewData["Title"] = "Edit staff member";
 }
 
-<h1 class="h3 mb-3">Edit @Model.FirstName @Model.LastName</h1>
-<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="col-lg-8">
-    <partial name="_Form" model="Model" />
-    <p class="form-text mt-3">Disabling the account or changing its role signs that person out within a minute.</p>
-    <div class="mt-2">
-        <button type="submit" class="btn btn-primary">Save</button>
-        <a class="btn btn-link" asp-action="Index">Cancel</a>
-    </div>
-</form>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-menu.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-staff.css" asp-append-version="true" />
+}
+
+<div class="mn-page">
+    <a class="mn-back" asp-action="Index">← Back to the staff</a>
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="mn-panel" novalidate>
+        <div>
+            <h1 class="mn-panel-title">Edit @Model.FullName</h1>
+            <p class="mn-panel-sub">@(Model.IsActive ? "Active, can log in" : "Disabled, can't log in")</p>
+        </div>
+        <partial name="_StaffForm" model="Model" />
+        <div class="mn-form-actions">
+            <button type="submit" class="btn btn-secondary">Save</button>
+            @if (!Model.IsCurrentUser)
+            {
+                <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+            }
+            <a class="btn btn-link" asp-action="Index">Cancel</a>
+        </div>
+        <p class="mn-hint">Disabling the account or changing its role signs that person out within a minute.</p>
+    </form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

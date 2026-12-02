@@ -9,4 +9,8 @@ public class StaffListItemViewModel
     public string Role { get; init; } = string.Empty;
     public bool IsActive { get; init; }
     public bool IsCurrentUser { get; init; }
+
+    public string FullName => StaffNames.FullName(FirstName, LastName, Email);
+
+    public string Initial => StaffNames.Initial(FullName);
 }

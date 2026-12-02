@@ -1,0 +1,66 @@
+@using Admin.Web.Services
+@model Admin.Web.Models.ViewModels.StaffFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger mb-0" role="alert"></div>
+
+<div class="st-grid">
+    <div class="mn-field">
+        <label asp-for="FirstName" class="form-label"></label>
+        <input asp-for="FirstName" class="form-control" autocomplete="off" />
+        <span asp-validation-for="FirstName" class="text-danger small"></span>
+    </div>
+    <div class="mn-field">
+        <label asp-for="LastName" class="form-label"></label>
+        <input asp-for="LastName" class="form-control" autocomplete="off" />
+        <span asp-validation-for="LastName" class="text-danger small"></span>
+    </div>
+    <div class="mn-field">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+    <div class="mn-field">
+        <label asp-for="Phone" class="form-label"></label>
+        <input asp-for="Phone" class="form-control mn-mono" autocomplete="off" />
+        <span asp-validation-for="Phone" class="text-danger small"></span>
+    </div>
+    <div class="mn-field">
+        <label asp-for="Role" class="form-label"></label>
+        @if (Model.IsCurrentUser)
+        {
+            <select asp-for="Role" asp-items="@(new SelectList(Model.Roles))" class="form-select" disabled></select>
+            <input type="hidden" asp-for="Role" id="RoleValue" />
+            <span class="mn-hint">You can't change your own role.</span>
+        }
+        else
+        {
+            <select asp-for="Role" asp-items="@(new SelectList(Model.Roles))" class="form-select"></select>
+            <span class="mn-hint">Staff run the orders, Managers see ratings and reports, Admins manage everything.</span>
+        }
+        <span asp-validation-for="Role" class="text-danger small"></span>
+    </div>
+    @if (Model.IsNew)
+    {
+        <div class="mn-field">
+            <label asp-for="Password" class="form-label"></label>
+            <input asp-for="Password" class="form-control" autocomplete="new-password" data-val-required="@StaffErrors.PasswordRequired.Message" />
+            <span class="mn-hint">At least 8 characters with an uppercase letter, a lowercase letter and a digit.</span>
+            <span asp-validation-for="Password" class="text-danger small"></span>
+        </div>
+    }
+</div>
+
+@if (Model.IsCurrentUser)
+{
+    <input type="hidden" asp-for="IsActive" />
+    <p class="mn-hint">This is your own account, so you can't disable it.</p>
+}
+else
+{
+    <div class="mn-checks">
+        <div class="form-check">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label"></label>
+        </div>
+    </div>
+}

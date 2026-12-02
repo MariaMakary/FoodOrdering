@@ -1,0 +1,109 @@
+.st-row .mn-row-main {
+    grid-template-columns: 36px minmax(0, 1fr) 110px;
+}
+
+.st-row .mn-status {
+    flex-basis: 110px;
+}
+
+.st-row .mn-actions {
+    flex-basis: 300px;
+}
+
+.st-row.is-disabled .user-avatar {
+    background: var(--well);
+    color: var(--ash);
+}
+
+.st-row.is-disabled .st-name {
+    color: var(--char-2);
+}
+
+.st-person {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.st-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font: 700 15px/1.2 var(--text);
+}
+
+.st-name-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.st-email {
+    font: 500 13px/1.2 var(--text);
+    color: var(--ash);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.role-badge.st-role {
+    justify-self: start;
+    background: var(--pass);
+}
+
+.st-you {
+    min-height: 20px;
+    padding: 0 8px;
+    background: var(--well);
+    color: var(--char-2);
+    font-size: 11px;
+}
+
+.st-inline-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.st-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+}
+
+.st-password {
+    display: block;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--zest-wash);
+    box-shadow: 0 0 0 1px var(--ring) inset;
+    color: var(--pass);
+    font: 700 28px/1 var(--mono);
+    letter-spacing: .08em;
+    text-align: center;
+    user-select: all;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 767.98px) {
+    .st-row .mn-row-main {
+        grid-template-columns: 36px minmax(0, 1fr) auto;
+    }
+
+    .st-row .mn-status {
+        flex: 1 1 auto;
+        margin-left: 50px;
+    }
+
+    .st-row .mn-actions {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        margin-left: 50px;
+    }
+
+    .st-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
