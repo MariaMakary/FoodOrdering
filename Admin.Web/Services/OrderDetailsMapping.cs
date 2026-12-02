@@ -17,6 +17,7 @@ public static class OrderDetailsMapping
         PlacedAt = order.PlacedAt,
         Total = order.Total,
         IsPaid = order.PaymentStatus == PaymentStatus.Paid,
+        PaymentMethod = order.PaymentMethod,
         Status = order.Status
     };
 

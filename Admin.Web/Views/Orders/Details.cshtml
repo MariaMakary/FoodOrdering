@@ -1,92 +1,160 @@
 @using System.Globalization
+@using Admin.Web.Models.Identity
+@using Admin.Web.Models.ViewModels
+@using Admin.Web.Options
 @using Admin.Web.Services
-@model Admin.Web.Models.ViewModels.AdminOrderDetailsViewModel
+@using Microsoft.Extensions.Options
+@using Shared.Contracts.Enums
+@model AdminOrderDetailsViewModel
+@inject IOptions<RestaurantOptions> Restaurant
+@inject TimeProvider Clock
 @{
     ViewData["Title"] = Model.OrderNumber;
-    string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
-    string Time(DateTime value) => value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
+    TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById(Restaurant.Value.TimeZone);
+    DateTime nowUtc = Clock.GetUtcNow().UtcDateTime;
+    bool canAct = AdminNavigation.Allows(User, AdminPolicies.CanManageOrders);
+    bool isFinal = OrderStatusRules.IsFinal(Model.Status);
+    OrderActionsViewModel actions = OrderCards.ActionsOf(Model, Url.Action("Details", "Orders", new { id = Model.Id })!);
+    OrderPaymentSummary payment = OrderDetailsTexts.Payment(Model, zone, nowUtc);
+    bool endedBadly = Model.Status is OrderStatus.Rejected or OrderStatus.Cancelled;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 mb-0">Order @Model.OrderNumber</h1>
-    <span class="badge text-bg-secondary fs-6">@OrderCards.TitleOf(Model.Status)</span>
-</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-orders.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-order-pages.css" asp-append-version="true" />
+}
 
-<div class="row g-4">
-    <div class="col-lg-7">
-        <h2 class="h5">Items</h2>
-        <table class="table align-middle">
-            <tbody>
+<div class="od-page">
+    <a class="od-back" asp-action="Index">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+        Order history
+    </a>
+
+    <header class="od-head">
+        <div class="od-head-main">
+            <div class="od-title-row">
+                <h1 class="od-number">@Model.OrderNumber</h1>
+                <span class="od-badge"><partial name="_StatusBadge" model="Model.Status" /></span>
+            </div>
+            <p class="od-placed">@OrderDetailsTexts.PlacedLine(Model, zone, nowUtc)</p>
+        </div>
+        <div class="od-head-actions">
+            @if (canAct)
+            {
+                <partial name="_OrderActions" model="actions" />
+            }
+            else if (isFinal)
+            {
+                <p class="oa-final">This order is finished and can't change.</p>
+            }
+        </div>
+    </header>
+
+    <div class="od-grid">
+        <section class="od-card od-ticket" aria-labelledby="od-ticket-title">
+            <h2 id="od-ticket-title" class="od-card-title">Ticket</h2>
+            <div class="od-tear" aria-hidden="true">
+                <span class="od-notch"></span>
+                <span class="od-tear-line"></span>
+                <span class="od-notch"></span>
+            </div>
+            <ul class="od-items">
                 @foreach (var item in Model.Items)
                 {
-                    <tr>
-                        <td style="width: 3rem">@item.Quantity×</td>
-                        <td>
-                            @item.Name <span class="text-muted small">(@Money(item.UnitPrice))</span>
+                    <li class="od-item">
+                        <span class="od-qty">@(item.Quantity)×</span>
+                        <span class="od-item-name">
+                            @item.Name
+                            <span class="od-item-price">@OrderDetailsTexts.Money(item.UnitPrice) each</span>
                             @if (item.Extras.Count > 0)
                             {
-                                <div class="small text-muted">@string.Join(", ", item.Extras.Select(e => $"{e.Name} +{Money(e.Price)}"))</div>
+                                <span class="od-extras">@string.Join(" · ", item.Extras.Select(e => $"+ {e.Name} {OrderDetailsTexts.Money(e.Price)}"))</span>
                             }
-                        </td>
-                        <td class="text-end">@Money(item.LineTotal)</td>
-                    </tr>
+                        </span>
+                        <span class="od-line-total">@OrderDetailsTexts.Money(item.LineTotal)</span>
+                    </li>
                 }
-            </tbody>
-            <tfoot>
-                <tr><th colspan="2">Total</th><th class="text-end">@Money(Model.Total)</th></tr>
-            </tfoot>
-        </table>
+            </ul>
+            <div class="od-total">
+                <span>Total</span>
+                <span class="od-total-value">@OrderDetailsTexts.Money(Model.Total)</span>
+            </div>
+            <div class="od-ticket-foot">
+                <span><strong>Payment</strong> · @payment.Method · <span class="od-pay" data-pay="@payment.PayState">@payment.State</span></span>
+                @if (Model.EstimatedDeliveryTime is DateTime estimated && !isFinal)
+                {
+                    <span><strong>Ready by</strong> · @OrderDetailsTexts.LocalTime(estimated, zone, nowUtc)</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Notes))
+                {
+                    <span class="od-note"><strong>Note</strong> · "@Model.Notes"</span>
+                }
+            </div>
+        </section>
 
-        <h2 class="h5 mt-4">Status history</h2>
-        <ol class="list-group list-group-numbered">
-            @foreach (var change in Model.StatusHistory)
-            {
-                <li class="list-group-item d-flex justify-content-between align-items-start">
-                    <div class="ms-2 me-auto">
-                        <div class="fw-semibold">@OrderCards.TitleOf(change.Status)</div>
-                        <span class="small text-muted">by @change.ChangedBy</span>
-                        @if (change.Note is not null)
+        <div class="od-side">
+            <section class="od-card od-pad" aria-labelledby="od-customer-title">
+                <h2 id="od-customer-title" class="od-card-title">Customer</h2>
+                <dl class="od-facts">
+                    <dt>Name</dt>
+                    <dd class="od-strong">@Model.CustomerName</dd>
+                    <dt>Phone</dt>
+                    <dd><a class="od-phone" href="tel:@Model.CustomerPhone">@Model.CustomerPhone</a></dd>
+                    @if (Model.DeliveryType == DeliveryType.Delivery)
+                    {
+                        <dt>Address</dt>
+                        <dd>@Model.Address</dd>
+                    }
+                    else
+                    {
+                        <dt>Pickup</dt>
+                        <dd>Collects at the counter</dd>
+                    }
+                </dl>
+            </section>
+
+            <section class="od-card od-pad" aria-labelledby="od-history-title">
+                <h2 id="od-history-title" class="od-card-title">Status history</h2>
+                @if (Model.StatusHistory.Count == 0)
+                {
+                    <p class="od-empty">No status changes yet.</p>
+                }
+                else
+                {
+                    <ol class="od-timeline" data-ended="@(endedBadly ? "true" : "false")">
+                        @foreach (var change in Model.StatusHistory)
                         {
-                            <div class="small">@change.Note</div>
+                            <li class="od-step">
+                                <span class="od-step-mark" aria-hidden="true">
+                                    <span class="od-step-dot"></span>
+                                    <span class="od-step-line"></span>
+                                </span>
+                                <span class="od-step-body">
+                                    <span class="od-step-status">@OrderCards.BoardTitleOf(change.Status)</span>
+                                    <span class="od-step-who">by <span class="@(OrderDetailsTexts.IsStaffName(change.ChangedBy) ? "od-staff" : "od-actor")">@change.ChangedBy</span></span>
+                                    @if (!string.IsNullOrWhiteSpace(change.Note))
+                                    {
+                                        <span class="od-step-note">"@change.Note"</span>
+                                    }
+                                </span>
+                                <time class="od-step-time" datetime="@DateTime.SpecifyKind(change.ChangedAt, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture)">@OrderDetailsTexts.LocalTime(change.ChangedAt, zone, nowUtc)</time>
+                            </li>
                         }
-                    </div>
-                    <span class="small text-muted">@Time(change.ChangedAt)</span>
-                </li>
-            }
-        </ol>
-    </div>
-
-    <div class="col-lg-5">
-        <h2 class="h5">Customer</h2>
-        <dl class="row">
-            <dt class="col-sm-4">Name</dt><dd class="col-sm-8">@Model.CustomerName</dd>
-            <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">@Model.CustomerPhone</dd>
-            <dt class="col-sm-4">@Model.DeliveryType</dt><dd class="col-sm-8">@(Model.Address ?? "Collect at the counter")</dd>
-            @if (Model.Notes is not null)
-            {
-                <dt class="col-sm-4">Notes</dt><dd class="col-sm-8">@Model.Notes</dd>
-            }
-        </dl>
-
-        <h2 class="h5">Payment</h2>
-        <dl class="row">
-            <dt class="col-sm-4">Method</dt><dd class="col-sm-8">@Model.PaymentMethod</dd>
-            <dt class="col-sm-4">Status</dt><dd class="col-sm-8">@Model.PaymentStatus</dd>
-            @if (Model.PaidAmount is not null)
-            {
-                <dt class="col-sm-4">Paid</dt><dd class="col-sm-8">@Money(Model.PaidAmount.Value) at @Time(Model.PaidAt!.Value)</dd>
-            }
-        </dl>
-
-        <h2 class="h5">Times</h2>
-        <dl class="row">
-            <dt class="col-sm-4">Placed</dt><dd class="col-sm-8">@Time(Model.PlacedAt)</dd>
-            @if (Model.EstimatedDeliveryTime is not null)
-            {
-                <dt class="col-sm-4">Estimated</dt><dd class="col-sm-8">@Time(Model.EstimatedDeliveryTime.Value)</dd>
-            }
-        </dl>
+                    </ol>
+                }
+            </section>
+        </div>
     </div>
 </div>
 
-<a class="btn btn-link px-0 mt-3" asp-action="Index">Back to order history</a>
+@if (canAct && actions.CanAcceptOrReject)
+{
+    <partial name="_RejectOrderModal" />
+}
+
+@section Scripts {
+    @if (canAct)
+    {
+        <script src="~/js/admin-order-actions.js" asp-append-version="true"></script>
+    }
+}
