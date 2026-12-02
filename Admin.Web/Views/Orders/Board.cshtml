@@ -1,6 +1,5 @@
 @using Admin.Web.Hubs
 @using Admin.Web.Models.ViewModels
-@using Admin.Web.Services
 @using Shared.Contracts.Enums
 @model OrderBoardViewModel
 @{
@@ -15,14 +14,6 @@
     };
 
     int CountOf(string group) => Model.Columns.Where(c => SummaryGroupOf(c.Status) == group).Sum(c => c.Orders.Count);
-
-    var templateCard = new OrderCardViewModel
-    {
-        Id = Guid.Empty,
-        PlacedAt = DateTime.UtcNow,
-        Status = OrderStatus.Placed,
-        Items = [new OrderCardItemViewModel { Quantity = 1, Extras = "-" }]
-    };
 }
 
 @section Styles {
@@ -34,8 +25,7 @@
      data-new-order-event="@AdminHub.NewOrderEvent"
      data-order-updated-event="@AdminHub.OrderUpdatedEvent"
      data-pending-count-event="@AdminHub.PendingCountChangedEvent"
-     data-board-url="@Url.Action("Board", "Orders")"
-     data-template-id="@Guid.Empty">
+     data-board-url="@Url.Action("Board", "Orders")">
     <header class="kb-header">
         <h1 class="kb-title">The pass</h1>
         <span class="kb-live" id="kb-live" data-state="connecting" role="status">
@@ -44,9 +34,9 @@
         </span>
         <button type="button" class="kb-sound" id="kb-sound" hidden>Turn on sound</button>
         <p class="kb-summary" aria-live="polite">
-            <strong><span data-summary-count="waiting">@CountOf("waiting")</span> waiting</strong>
-            · <span data-summary-count="kitchen">@CountOf("kitchen")</span> in the kitchen
-            · <span data-summary-count="out">@CountOf("out")</span> out
+            <strong>@CountOf("waiting") waiting</strong>
+            · @CountOf("kitchen") in the kitchen
+            · @CountOf("out") out
         </p>
     </header>
 
@@ -56,14 +46,16 @@
             <section class="kb-col"
                      aria-labelledby="kb-col-@column.Status"
                      data-status="@column.Status"
-                     data-late-after="@column.LateAfterMinutes"
-                     data-summary="@SummaryGroupOf(column.Status)">
+                     data-late-after="@column.LateAfterMinutes">
                 <h2 id="kb-col-@column.Status" class="kb-col-title">
                     <span>@column.Title</span>
-                    <span class="kb-col-count" data-column-count>@column.Orders.Count</span>
+                    <span class="kb-col-count">@column.Orders.Count</span>
                 </h2>
-                <p class="kb-empty" data-column-empty hidden="@(column.Orders.Count > 0)">@column.EmptyText</p>
-                <div class="kb-cards" data-column-cards>
+                @if (column.Orders.Count == 0)
+                {
+                    <p class="kb-empty">@column.EmptyText</p>
+                }
+                <div class="kb-cards">
                     @foreach (var order in column.Orders)
                     {
                         <partial name="_OrderCard" model="order" />
@@ -72,19 +64,6 @@
             </section>
         }
     </div>
-
-    <template id="kb-card-template">
-        <partial name="_OrderCard" model="templateCard" />
-    </template>
-    @foreach (OrderStatus status in OrderCards.ActiveStatuses)
-    {
-        foreach (DeliveryType deliveryType in Enum.GetValues<DeliveryType>())
-        {
-            <template data-actions-for="@($"{status}-{deliveryType}")">
-                <partial name="_OrderCardActions" model="@(new OrderCardViewModel { Id = Guid.Empty, Status = status, DeliveryType = deliveryType })" />
-            </template>
-        }
-    }
 </div>
 
 @section Scripts {

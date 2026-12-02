@@ -138,10 +138,6 @@
     color: var(--ash);
 }
 
-.kb-empty[hidden] {
-    display: none;
-}
-
 .kb-cards {
     display: flex;
     flex-direction: column;
@@ -462,13 +458,11 @@
 }
 
 .kb-new {
-    animation: kb-in .32s cubic-bezier(.23, 1, .32, 1) both;
     box-shadow: 0 0 0 3px var(--zest), 0 10px 24px -12px rgba(28, 26, 21, .35);
 }
 
-.kb-leaving {
-    animation: kb-out .28s ease-in both;
-    pointer-events: none;
+.kb-arrived {
+    animation: kb-in .32s cubic-bezier(.23, 1, .32, 1) both;
 }
 
 @keyframes kb-in {
@@ -480,13 +474,6 @@
     to {
         opacity: 1;
         transform: none;
-    }
-}
-
-@keyframes kb-out {
-    to {
-        opacity: 0;
-        transform: scale(.96);
     }
 }
 
@@ -521,8 +508,7 @@
         transition: none;
     }
 
-    .kb-new,
-    .kb-leaving,
+    .kb-arrived,
     .kb-live[data-state="live"] .kb-live-dot {
         animation: none;
     }

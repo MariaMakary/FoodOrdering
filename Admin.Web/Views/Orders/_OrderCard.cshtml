@@ -7,23 +7,19 @@
     bool late = minutes >= OrderCards.LateAfterMinutesOf(Model.Status);
 }
 <article class="kb-ticket" id="order-@Model.Id"
-         data-order-id="@Model.Id"
          data-status="@Model.Status"
          data-delivery-type="@Model.DeliveryType"
-         data-payment-method="@Model.PaymentMethod"
-         data-paid="@(Model.IsPaid ? "true" : "false")"
-         data-awaiting-payment="@(Model.IsAwaitingPayment ? "true" : "false")"
          data-placed-at="@placedAt.ToString("O", CultureInfo.InvariantCulture)"
          aria-label="Order @Model.OrderNumber">
     <div class="kb-ticket-head">
         <div class="kb-ticket-top">
-            <span class="kb-number" data-field="number">@Model.OrderNumber</span>
-            <span class="kb-age@(late ? " is-late" : string.Empty)" data-field="age" aria-label="@minutes minutes@(late ? ", running late" : string.Empty)">@(minutes)m</span>
+            <span class="kb-number">@Model.OrderNumber</span>
+            <span class="kb-age@(late ? " is-late" : string.Empty)" aria-label="@minutes minutes@(late ? ", running late" : string.Empty)">@(minutes)m</span>
         </div>
         <div class="kb-who">
             <svg class="kb-mode-icon kb-mode-delivery" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M6.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M17.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3"></path></svg>
             <svg class="kb-mode-icon kb-mode-pickup" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"></path></svg>
-            <span class="kb-who-text"><span data-field="customer">@Model.CustomerName</span> · <span data-field="mode">@Model.DeliveryType</span></span>
+            <span class="kb-who-text">@Model.CustomerName · @Model.DeliveryType</span>
         </div>
     </div>
     <div class="kb-tear" aria-hidden="true">
@@ -31,28 +27,28 @@
         <span class="kb-tear-line"></span>
         <span class="kb-notch"></span>
     </div>
-    <ul class="kb-items" data-field="items">
+    <ul class="kb-items">
         @foreach (var item in Model.Items)
         {
             <li class="kb-item">
-                <span class="kb-qty" data-field="quantity">@(item.Quantity)×</span>
-                <span><span data-field="name">@item.Name</span>@if (!string.IsNullOrEmpty(item.Extras))
+                <span class="kb-qty">@(item.Quantity)×</span>
+                <span>@item.Name@if (!string.IsNullOrEmpty(item.Extras))
                     {
-                        <span class="kb-extras" data-field="extras">@item.Extras</span>
+                        <span class="kb-extras">@item.Extras</span>
                     }</span>
             </li>
         }
     </ul>
     <div class="kb-foot">
         <div class="kb-foot-row">
-            <span class="kb-total" data-field="total">$@Model.Total.ToString("0.00", CultureInfo.InvariantCulture)</span>
-            <span class="kb-pay" data-field="pay" data-pay="@OrderCards.PayStateOf(Model.IsPaid, Model.PaymentMethod)">
+            <span class="kb-total">$@Model.Total.ToString("0.00", CultureInfo.InvariantCulture)</span>
+            <span class="kb-pay" data-pay="@OrderCards.PayStateOf(Model.IsPaid, Model.PaymentMethod)">
                 <span class="kb-pay-paid">Paid</span>
                 <span class="kb-pay-cash">Cash</span>
                 <span class="kb-pay-awaiting">Awaiting payment</span>
             </span>
         </div>
-        <div class="kb-actions" data-field="actions">
+        <div class="kb-actions">
             <partial name="_OrderCardActions" model="Model" />
         </div>
     </div>
