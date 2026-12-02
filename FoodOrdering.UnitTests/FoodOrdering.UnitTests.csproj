@@ -17,6 +17,7 @@
   <ItemGroup>
     <None Include="..\docs\messages.md" Link="TestData\messages.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Admin.Web\wwwroot\img\icons.svg" Link="TestData\icons.svg" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Admin.Web\wwwroot\images\demo\*.jpg" LinkBase="TestData\demo-photos" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

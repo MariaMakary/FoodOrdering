@@ -34,6 +34,11 @@ if (app.Environment.IsDevelopment())
 
 await IdentitySeeder.SeedRolesAsync(app.Services);
 
+if (app.Environment.IsDevelopment())
+{
+    await DemoSeeder.SeedAsync(app.Services);
+}
+
 app.UseErrorPages();
 
 app.UseHttpsRedirection();

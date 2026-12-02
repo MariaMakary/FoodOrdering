@@ -4,6 +4,7 @@ using Client.Web.Hubs;
 using Client.Web.Messaging;
 using Client.Web.Messaging.Consumers;
 using Client.Web.Models.Identity;
+using Client.Web.Options;
 using Client.Web.Repositories;
 using Client.Web.Services;
 using Microsoft.AspNetCore.Identity;
@@ -38,6 +39,8 @@ public static class ServiceExtensions
             options.LoginPath = "/Account/Login";
             options.LogoutPath = "/Account/Logout";
         });
+
+        services.AddOptions<SeedOptions>().BindConfiguration(SeedOptions.SectionName);
 
         return services;
     }
