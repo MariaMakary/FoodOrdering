@@ -96,6 +96,7 @@ public class OrderService(IOrderRepository orders, ICartRepository carts, IOutbo
                 CreatedAt = o.CreatedAt,
                 Total = o.Total,
                 Status = o.Status,
+                DeliveryType = o.DeliveryType,
                 PaymentStatus = o.PaymentStatus
             })
             .ToList();
@@ -134,6 +135,7 @@ public class OrderService(IOrderRepository orders, ICartRepository carts, IOutbo
                 .Select(h => new OrderStatusHistoryViewModel { Status = h.Status, ChangedAt = h.ChangedAt, Note = h.Note })
                 .ToList(),
             CanCancel = order.Status == OrderStatus.Placed,
+            CanPay = PaymentService.CanPayOnline(order),
             CanRate = order.Status == OrderStatus.Delivered && items.Any(i => !i.IsRated)
         };
     }

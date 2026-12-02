@@ -9,12 +9,6 @@
     bool pickup = Model.DeliveryType == DeliveryType.Pickup;
     string statusText = OrderStatusTexts.HeadlineOf(Model.Status, Model.DeliveryType);
     string statusHint = OrderStatusTexts.ConfirmationHintOf(Model.Status);
-    (string payLabel, string payClass) = Model.PaymentStatus switch
-    {
-        PaymentStatus.Paid => ("Paid", "pay-badge--paid"),
-        PaymentStatus.CashOnDelivery => (pickup ? "Pay at the counter" : "Cash on delivery", "pay-badge--cash"),
-        _ => ("Waiting for payment", "pay-badge--waiting")
-    };
     string? eta = Model.EstimatedTime?.ToString("O", CultureInfo.InvariantCulture);
 }
 
@@ -55,7 +49,7 @@
     <section class="order-card order-ticket" aria-labelledby="ticket-title">
         <div class="order-ticket__head">
             <h2 id="ticket-title" class="h4 mb-0">Order @Model.OrderNumber</h2>
-            <span class="pay-badge @payClass">@payLabel</span>
+            <partial name="_PaymentBadge" model="(Model.PaymentStatus, Model.DeliveryType, Model.Status)" />
         </div>
         <div class="order-ticket__perforation" aria-hidden="true"></div>
         <ul class="order-lines">

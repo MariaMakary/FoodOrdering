@@ -1,7 +1,9 @@
 @model Client.Web.Models.ViewModels.PaymentSuccessViewModel
 @using System.Globalization
+@using Shared.Contracts.Enums
 @{
     ViewData["Title"] = "Payment confirmed";
+    string amount = "$" + Model.Amount.ToString("0.00", CultureInfo.InvariantCulture);
 }
 
 <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
@@ -12,14 +14,46 @@
     </span>
     <div>
         <h1 class="thanks-hero__title">Payment confirmed</h1>
-        <p class="thanks-hero__lead">
-            You paid <strong>$@Model.Amount.ToString("0.00", CultureInfo.InvariantCulture)</strong> for order <strong>@Model.OrderNumber</strong>.
-            The restaurant can accept it now.
-        </p>
+        <p class="thanks-hero__lead">You paid <strong>@amount</strong> for order <strong>@Model.OrderNumber</strong>.</p>
     </div>
 </section>
 
-<div class="order-actions mb-5">
-    <a class="btn btn-action btn-lg" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">Track my order</a>
-    <a class="btn btn-link" asp-controller="Menu" asp-action="Index">Back to the menu</a>
-</div>
+<section class="order-card pay-result" aria-labelledby="receipt-title">
+    <div class="pay-result__head">
+        <h2 id="receipt-title" class="order-card__label">Receipt</h2>
+        <partial name="_PaymentBadge" model="(PaymentStatus.Paid, DeliveryType.Delivery, OrderStatus.Placed)" />
+    </div>
+
+    <dl class="pay-facts">
+        <div>
+            <dt>Order</dt>
+            <dd>@Model.OrderNumber</dd>
+        </div>
+        <div>
+            <dt>Amount</dt>
+            <dd class="pay-facts__amount">@amount</dd>
+        </div>
+        <div>
+            <dt>Paid</dt>
+            <dd><time data-local-time="date" datetime="@Model.PaidAt.ToString("O", CultureInfo.InvariantCulture)">@Model.PaidAt.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture) UTC</time></dd>
+        </div>
+        <div>
+            <dt>Method</dt>
+            <dd>Card, through Stripe</dd>
+        </div>
+    </dl>
+
+    <p class="pay-result__next">
+        <span class="order-status__dot order-status__dot--waiting" aria-hidden="true"></span>
+        The restaurant can accept your order now. Follow it live on the order page.
+    </p>
+
+    <div class="order-actions">
+        <a class="btn btn-action btn-lg" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">Track my order</a>
+        <a class="btn btn-link" asp-controller="Menu" asp-action="Index">Back to the menu</a>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/local-time.js" asp-append-version="true"></script>
+}
