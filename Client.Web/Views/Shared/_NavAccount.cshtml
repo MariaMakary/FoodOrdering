@@ -1,0 +1,16 @@
+@using Client.Web.Controllers
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <a class="site-user" asp-area="" asp-controller="Account" asp-action="Profile">
+        <span class="site-user__avatar" aria-hidden="true">@User.GetInitial()</span>
+        <span>Hi, @User.GetFirstName()</span>
+    </a>
+    <form class="d-inline-flex" asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+        <button type="submit" class="site-logout">Log out</button>
+    </form>
+}
+else
+{
+    <a class="site-login" asp-area="" asp-controller="Account" asp-action="Login">Log in</a>
+    <a class="site-register" asp-area="" asp-controller="Account" asp-action="Register">Register</a>
+}
