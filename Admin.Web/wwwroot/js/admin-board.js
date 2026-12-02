@@ -231,6 +231,43 @@
         });
     }
 
+    function readBoardPage(html) {
+        const page = new DOMParser().parseFromString(html, "text/html");
+        return page.getElementById("kb-board") ? page : null;
+    }
+
+    function applyBoardPage(page) {
+        const highlighted = new Set(Array.from(board.querySelectorAll(".kb-ticket.kb-new"), card => card.id));
+        page.querySelectorAll("#kb-board .kb-col").forEach(fresh => {
+            const column = columns.get(fresh.dataset.status);
+            if (!column) {
+                return;
+            }
+
+            const cards = Array.from(fresh.querySelectorAll("[data-column-cards] > .kb-ticket"), card => {
+                const imported = document.importNode(card, true);
+                if (highlighted.has(imported.id)) {
+                    imported.classList.add("kb-new");
+                }
+                return imported;
+            });
+            column.querySelector("[data-column-cards]").replaceChildren(...cards);
+        });
+        refreshAllAges();
+        refreshCounts();
+    }
+
+    function showAlertsFrom(page) {
+        const main = board.closest("main");
+        if (!main) {
+            return;
+        }
+
+        main.querySelectorAll(":scope > .alert").forEach(alert => alert.remove());
+        const alerts = Array.from(page.querySelectorAll("main > .alert"), alert => document.importNode(alert, true));
+        main.prepend(...alerts);
+    }
+
     let syncing = false;
     let syncAgain = false;
 
@@ -246,30 +283,13 @@
                 credentials: "same-origin",
                 headers: { Accept: "text/html" }
             });
-            const page = new DOMParser().parseFromString(await response.text(), "text/html");
-            if (!response.ok || !page.getElementById("kb-board")) {
+            const page = readBoardPage(await response.text());
+            if (!response.ok || !page) {
                 window.location.reload();
                 return;
             }
 
-            const highlighted = new Set(Array.from(board.querySelectorAll(".kb-ticket.kb-new"), card => card.id));
-            page.querySelectorAll("#kb-board .kb-col").forEach(fresh => {
-                const column = columns.get(fresh.dataset.status);
-                if (!column) {
-                    return;
-                }
-
-                const cards = Array.from(fresh.querySelectorAll("[data-column-cards] > .kb-ticket"), card => {
-                    const imported = document.importNode(card, true);
-                    if (highlighted.has(imported.id)) {
-                        imported.classList.add("kb-new");
-                    }
-                    return imported;
-                });
-                column.querySelector("[data-column-cards]").replaceChildren(...cards);
-            });
-            refreshAllAges();
-            refreshCounts();
+            applyBoardPage(page);
         } catch (error) {
             console.error(error);
         } finally {
@@ -343,6 +363,48 @@
         form.querySelectorAll("[data-minutes]").forEach(button => {
             button.setAttribute("aria-pressed", String(button === minutesButton));
         });
+    });
+
+    async function sendAction(form, submitter) {
+        const buttons = form.querySelectorAll("button");
+        buttons.forEach(button => button.disabled = true);
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: submitter ? new FormData(form, submitter) : new FormData(form),
+                credentials: "same-origin",
+                headers: { Accept: "text/html" }
+            });
+            const page = response.ok ? readBoardPage(await response.text()) : null;
+            if (!page) {
+                window.location.assign(response.ok ? response.url : settings.boardUrl);
+                return;
+            }
+
+            showAlertsFrom(page);
+            applyBoardPage(page);
+        } catch (error) {
+            console.error(error);
+            form.submit();
+        } finally {
+            if (form.isConnected) {
+                buttons.forEach(button => button.disabled = false);
+                const card = form.closest(".kb-ticket");
+                if (card) {
+                    applyPayment(card, card.dataset.paid === "true");
+                }
+            }
+        }
+    }
+
+    board.addEventListener("submit", event => {
+        const form = event.target;
+        if (!form.closest(".kb-ticket")) {
+            return;
+        }
+
+        event.preventDefault();
+        sendAction(form, event.submitter);
     });
 
     const clearHighlight = event => {

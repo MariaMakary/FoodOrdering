@@ -1,22 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap");
-
 .board {
-    --pass: #013D2F;
-    --basil: #015D47;
-    --basil-wash: #E6F0EC;
-    --peel: #FD550A;
-    --peel-deep: #9A3200;
-    --peel-wash: #FFE9DE;
-    --zest: #E0F354;
-    --zest-wash: #F4F9D2;
-    --rail: #F3EFE6;
-    --char: #1C1A15;
-    --char-2: #4D483F;
-    --ash: #6E685C;
-    --chili: #B42318;
-    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --display: 'Bricolage Grotesque', system-ui, sans-serif;
-    --text: 'Figtree', system-ui, sans-serif;
     --kb-col-bg: color-mix(in srgb, var(--char) 3.5%, var(--rail));
     display: flex;
     flex-direction: column;

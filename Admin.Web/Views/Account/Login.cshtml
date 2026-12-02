@@ -1,32 +1,32 @@
 @model Admin.Web.Models.ViewModels.LoginViewModel
 @{
-    ViewData["Title"] = "Log in";
+    ViewData["Title"] = "Staff log in";
+    Layout = "_AuthLayout";
 }
 
-<div class="row justify-content-center">
-    <div class="col-12 col-sm-8 col-md-6 col-lg-4">
-        <h1 class="h3 mb-4">Staff log in</h1>
-        <form asp-action="Login" method="post">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-            <input asp-for="ReturnUrl" type="hidden" />
-            <div class="mb-3">
-                <label asp-for="Email" class="form-label"></label>
-                <input asp-for="Email" class="form-control" autocomplete="username" autofocus />
-                <span asp-validation-for="Email" class="text-danger"></span>
-            </div>
-            <div class="mb-3">
-                <label asp-for="Password" class="form-label"></label>
-                <input asp-for="Password" class="form-control" autocomplete="current-password" />
-                <span asp-validation-for="Password" class="text-danger"></span>
-            </div>
-            <div class="form-check mb-3">
-                <input asp-for="RememberMe" class="form-check-input" />
-                <label asp-for="RememberMe" class="form-check-label"></label>
-            </div>
-            <button type="submit" class="btn btn-primary w-100">Log in</button>
-        </form>
+<form asp-action="Login" method="post" class="auth-card" novalidate>
+    <div class="auth-title">
+        <h1>Staff log in</h1>
+        <p>Use the account your Admin made for you. There is no sign-up.</p>
     </div>
-</div>
+    <div asp-validation-summary="ModelOnly" class="auth-error" role="alert"></div>
+    <input asp-for="ReturnUrl" type="hidden" />
+    <div class="auth-field">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" type="email" autocomplete="username" autofocus />
+        <span asp-validation-for="Email" class="small"></span>
+    </div>
+    <div class="auth-field">
+        <label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" class="form-control" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="small"></span>
+    </div>
+    <label class="auth-remember form-check">
+        <input asp-for="RememberMe" class="form-check-input" />
+        Remember me on this screen
+    </label>
+    <button type="submit" class="btn btn-primary auth-submit">Log in</button>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
