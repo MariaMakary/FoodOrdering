@@ -59,6 +59,25 @@ public class MessageLogServiceTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task GetLogAsync_ShouldCountTheDeadLettersForTheTab_WhenAFilterHidesThem()
+    {
+        string connectionString = await postgres.CreateMigratedDatabaseAsync<AdminDbContext>();
+        MessageLog first = Row("OrderPlaced", MessageDirection.In, MessageLogStatus.Failed, 1);
+        await SeedAsync(connectionString,
+            first,
+            Row("OrderPlaced", MessageDirection.Out, MessageLogStatus.Requeued, 2, messageId: first.MessageId),
+            Row("PaymentCompleted", MessageDirection.In, MessageLogStatus.Failed, 3, QueueNames.AdminPaymentCompleted),
+            Row("OrderPlaced", MessageDirection.In, MessageLogStatus.Failed, 4),
+            Row("OrderStatusChanged", MessageDirection.Out, MessageLogStatus.Published, 5));
+
+        MessageLogViewModel log = await InServiceAsync(connectionString,
+            s => s.GetLogAsync("OrderStatusChanged", null, null, page: 1));
+
+        log.TotalCount.ShouldBe(1);
+        log.DeadLetterCount.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task GetDeadLettersAsync_ShouldListFailedAdminMessagesAndTheWaitingCounts()
     {
         string connectionString = await postgres.CreateMigratedDatabaseAsync<AdminDbContext>();

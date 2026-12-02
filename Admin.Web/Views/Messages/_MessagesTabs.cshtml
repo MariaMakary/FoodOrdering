@@ -1,0 +1,13 @@
+@using System.Globalization
+@model Admin.Web.Models.ViewModels.MessagesTabsViewModel
+
+<header class="km-head">
+    <h1 class="km-title">Messages</h1>
+    <nav class="km-tabs" aria-label="Message views">
+        <a class="km-tab" asp-action="Index" aria-current="@(Model.DeadLettersSelected ? null : "page")">Message log</a>
+        <a class="km-tab" asp-action="DeadLetters" aria-current="@(Model.DeadLettersSelected ? "page" : null)">
+            Dead letters
+            <span class="km-tab-count" data-empty="@(Model.DeadLetterCount == 0 ? "true" : "false")">@Model.DeadLetterCount.ToString(CultureInfo.InvariantCulture)</span><span class="visually-hidden"> failed messages waiting</span>
+        </a>
+    </nav>
+</header>

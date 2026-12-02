@@ -1,0 +1,5 @@
+@using Admin.Web.Models.Enums
+@using Admin.Web.Services
+@model MessageLogStatus
+
+<span class="status-badge km-status" data-message-status="@Model"><span class="status-badge-dot" aria-hidden="true"></span>@MessageLogTexts.StatusTitleOf(Model)</span>

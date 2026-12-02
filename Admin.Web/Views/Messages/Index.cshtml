@@ -1,93 +1,173 @@
 @using System.Globalization
 @using Admin.Web.Models.Enums
-@model Admin.Web.Models.ViewModels.MessageLogViewModel
+@using Admin.Web.Models.ViewModels
+@using Admin.Web.Services
+@model MessageLogViewModel
 @{
     ViewData["Title"] = "Message log";
+    bool filtered = Model.Type is not null || Model.Direction is not null || Model.Status is not null;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 mb-0">Message log</h1>
-    <a class="btn btn-outline-danger" asp-action="DeadLetters">Dead letters</a>
-</div>
-
-<form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
-    <div class="col-sm-4">
-        <label for="type" class="form-label small">Type</label>
-        <select id="type" name="type" class="form-select">
-            <option value="">All types</option>
-            @foreach (string type in Model.Types)
-            {
-                <option value="@type" selected="@(Model.Type == type)">@type</option>
-            }
-        </select>
-    </div>
-    <div class="col-sm-3">
-        <label for="direction" class="form-label small">Direction</label>
-        <select id="direction" name="direction" class="form-select">
-            <option value="">In and out</option>
-            @foreach (MessageDirection direction in Enum.GetValues<MessageDirection>())
-            {
-                <option value="@direction" selected="@(Model.Direction == direction)">@direction</option>
-            }
-        </select>
-    </div>
-    <div class="col-sm-3">
-        <label for="status" class="form-label small">Status</label>
-        <select id="status" name="status" class="form-select">
-            <option value="">Any status</option>
-            @foreach (MessageLogStatus status in Enum.GetValues<MessageLogStatus>())
-            {
-                <option value="@status" selected="@(Model.Status == status)">@status</option>
-            }
-        </select>
-    </div>
-    <div class="col-sm-2 d-flex gap-2">
-        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
-    </div>
-</form>
-
-<p class="text-muted small">@Model.TotalCount messages · times are UTC</p>
-
-@if (Model.Rows.Count == 0)
-{
-    <p class="text-muted">No messages match these filters.</p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-messages.css" asp-append-version="true" />
 }
-else
-{
-    <div class="list-group mb-3">
-        @foreach (var row in Model.Rows)
-        {
-            <details class="list-group-item">
-                <summary class="d-flex flex-wrap gap-2 align-items-center">
-                    <span class="badge @(row.Status == MessageLogStatus.Failed ? "text-bg-danger" : "text-bg-secondary")">@row.Status</span>
-                    <span class="badge text-bg-light border">@row.Direction</span>
-                    <strong>@row.Type</strong>
-                    <span class="text-muted small">@row.Queue</span>
-                    <span class="ms-auto text-muted small">@row.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)</span>
-                </summary>
-                <div class="small mt-2">Message id: <code>@row.MessageId</code></div>
-                @if (row.Error is not null)
+
+<div class="km-page">
+    <partial name="_MessagesTabs" model="new MessagesTabsViewModel(false, Model.DeadLetterCount)" />
+
+    <form method="get" asp-action="Index" class="km-filters" aria-label="Filter messages">
+        <div class="km-filter">
+            <label for="type" class="form-label">Type</label>
+            <select id="type" name="type" class="form-select">
+                <option value="">All types</option>
+                @foreach (string type in Model.Types)
                 {
-                    <div class="small text-danger mt-1">@row.Error</div>
+                    <option value="@type" selected="@(Model.Type == type)">@type</option>
                 }
-                <pre class="small bg-light p-2 mt-2 mb-0 text-wrap">@row.Payload</pre>
-            </details>
+            </select>
+        </div>
+        <div class="km-filter">
+            <label for="direction" class="form-label">Direction</label>
+            <select id="direction" name="direction" class="form-select">
+                <option value="">In and out</option>
+                @foreach (MessageDirection direction in Enum.GetValues<MessageDirection>())
+                {
+                    <option value="@direction" selected="@(Model.Direction == direction)">@MessageLogTexts.ArrowOf(direction) @MessageLogTexts.DirectionTitleOf(direction)</option>
+                }
+            </select>
+        </div>
+        <div class="km-filter">
+            <label for="status" class="form-label">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Any status</option>
+                @foreach (MessageLogStatus status in Enum.GetValues<MessageLogStatus>())
+                {
+                    <option value="@status" selected="@(Model.Status == status)">@MessageLogTexts.StatusTitleOf(status)</option>
+                }
+            </select>
+        </div>
+        <div class="km-filter-actions">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            @if (filtered)
+            {
+                <a class="btn btn-outline-secondary" asp-action="Index">Clear</a>
+            }
+        </div>
+    </form>
+
+    <section class="km-panel" aria-labelledby="log-title">
+        <div class="km-panel-head">
+            <h2 id="log-title" class="km-panel-title">Newest first</h2>
+            <span class="km-panel-meta">@Model.TotalCount.ToString(CultureInfo.InvariantCulture) @(Model.TotalCount == 1 ? "message" : "messages") · times are UTC</span>
+        </div>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="km-empty">
+                @if (filtered)
+                {
+                    <span>No messages match these filters. <a asp-action="Index">Show every message</a></span>
+                }
+                else
+                {
+                    <span>No messages yet. Place an order in the Client app and it shows up here.</span>
+                }
+            </p>
         }
-    </div>
+        else
+        {
+            <div class="km-table-wrap">
+                <table class="km-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Time</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Message</th>
+                            <th scope="col">Direction</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (MessageLogRowViewModel row in Model.Rows)
+                        {
+                            <tr class="km-row" data-payload-row>
+                                <td class="km-time">@MessageLogTexts.TimeOf(row.CreatedAt)</td>
+                                <td>
+                                    <button type="button" class="km-open" data-bs-toggle="modal" data-bs-target="#message-payload-modal"
+                                            data-type="@row.Type"
+                                            data-message-id="@row.MessageId"
+                                            data-queue="@row.Queue"
+                                            data-direction="@MessageLogTexts.ArrowOf(row.Direction) @MessageLogTexts.DirectionTitleOf(row.Direction)"
+                                            data-status="@MessageLogTexts.StatusTitleOf(row.Status)"
+                                            data-time="@MessageLogTexts.TimeOf(row.CreatedAt) UTC"
+                                            data-error="@row.Error"
+                                            data-payload="@row.Payload">
+                                        <span class="km-type">@row.Type</span>
+                                        <span class="visually-hidden">, show the payload</span>
+                                    </button>
+                                    <span class="km-queue">@row.Queue</span>
+                                </td>
+                                <td><span class="km-id" title="@row.MessageId">@MessageLogTexts.ShortIdOf(row.MessageId)</span></td>
+                                <td>
+                                    <span class="km-direction" data-direction="@row.Direction" title="@MessageLogTexts.DirectionHintOf(row.Direction)">
+                                        <span class="km-arrow" aria-hidden="true">@MessageLogTexts.ArrowOf(row.Direction)</span>@MessageLogTexts.DirectionTitleOf(row.Direction)
+                                    </span>
+                                </td>
+                                <td><partial name="_MessageStatusBadge" model="row.Status" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
 
     @if (Model.TotalPages > 1)
     {
-        <nav aria-label="Pages">
-            <ul class="pagination">
-                @for (int p = 1; p <= Model.TotalPages; p++)
-                {
-                    <li class="page-item @(p == Model.Page ? "active" : "")">
-                        <a class="page-link" aria-current="@(p == Model.Page ? "page" : null)"
-                           asp-action="Index" asp-route-type="@Model.Type" asp-route-direction="@Model.Direction"
-                           asp-route-status="@Model.Status" asp-route-page="@p">@p</a>
-                    </li>
-                }
-            </ul>
+        <nav class="km-pager" aria-label="Pages">
+            @if (Model.Page > 1)
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-type="@Model.Type" asp-route-direction="@Model.Direction"
+                   asp-route-status="@Model.Status" asp-route-page="@(Model.Page - 1)">← Newer</a>
+            }
+            <span class="km-pager-text">Page @Model.Page of @Model.TotalPages</span>
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-type="@Model.Type" asp-route-direction="@Model.Direction"
+                   asp-route-status="@Model.Status" asp-route-page="@(Model.Page + 1)">Older →</a>
+            }
         </nav>
     }
+</div>
+
+<div class="modal fade km-modal" id="message-payload-modal" tabindex="-1" aria-labelledby="message-payload-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="km-modal-heading">
+                    <span class="km-modal-kicker" data-payload-status></span>
+                    <h2 class="modal-title" id="message-payload-title" data-payload-type>Message</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="km-facts">
+                    <div><dt>Message id</dt><dd class="km-mono" data-payload-message-id></dd></div>
+                    <div><dt>Queue</dt><dd class="km-mono" data-payload-queue></dd></div>
+                    <div><dt>Direction</dt><dd data-payload-direction></dd></div>
+                    <div><dt>Time</dt><dd data-payload-time></dd></div>
+                </dl>
+                <p class="km-error" data-payload-error hidden></p>
+                <h3 class="km-payload-title">Payload</h3>
+                <pre class="km-payload" tabindex="0" data-payload-json></pre>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-messages.js" asp-append-version="true"></script>
 }
