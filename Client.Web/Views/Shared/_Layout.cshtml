@@ -1,83 +1,96 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
+@{
+    string? controller = ViewContext.RouteData.Values["controller"] as string;
+    bool isCustomer = User.IsInRole(Client.Web.Models.Identity.ClientRoles.Customer);
+    string NavClass(string name) => controller == name ? "site-nav__link site-nav__link--active" : "site-nav__link";
+    string? Current(string name) => controller == name ? "page" : null;
+}
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Client.Web</title>
+    <title>@ViewData["Title"] - Wasel</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Client.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Client.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Menu" asp-action="Index">Menu</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                    @if (User.Identity?.IsAuthenticated == true)
+    <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
+    <header class="site-header sticky-top">
+        <nav class="navbar navbar-expand-lg site-nav" aria-label="Main">
+            <div class="container site-nav__inner">
+                <a class="site-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="Wasel, home">
+                    <partial name="_Logo" />
+                    <span>Wasel</span>
+                </a>
+
+                <div class="site-nav__end order-lg-last">
+                    @if (isCustomer)
                     {
-                        <div class="d-flex flex-wrap align-items-center gap-2">
-                            @await Component.InvokeAsync("CartCount")
-                            <span class="navbar-text text-dark">Hi, @User.Identity.Name</span>
-                            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">Log out</button>
-                            </form>
-                        </div>
+                        @await Component.InvokeAsync("CartCount")
                     }
-                    else
-                    {
-                        <ul class="navbar-nav">
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Log in</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="btn btn-sm btn-success ms-sm-2 my-1" asp-area="" asp-controller="Account" asp-action="Register">Register</a>
-                            </li>
-                        </ul>
-                    }
+                    <div class="site-nav__account d-none d-lg-flex">
+                        <partial name="_NavAccount" />
+                    </div>
+                    <button class="site-nav__toggler d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#site-nav-menu"
+                            aria-controls="site-nav-menu" aria-expanded="false" aria-label="Open menu">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path></svg>
+                    </button>
+                </div>
+
+                <div class="collapse navbar-collapse" id="site-nav-menu">
+                    <div class="site-nav__links">
+                        <a class="@NavClass("Menu")" aria-current="@Current("Menu")" asp-area="" asp-controller="Menu" asp-action="Index">Menu</a>
+                        @if (isCustomer)
+                        {
+                            <a class="@NavClass("Orders")" aria-current="@Current("Orders")" asp-area="" asp-controller="Orders" asp-action="Index">My orders</a>
+                        }
+                    </div>
+                    <div class="site-nav__account d-lg-none">
+                        <partial name="_NavAccount" />
+                    </div>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+
+    <main id="main" class="site-main">
+        @await RenderSectionAsync("Hero", required: false)
+        <div class="container">
             @if (TempData[Client.Web.Controllers.TempDataKeys.Success] is string success)
             {
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
                     @success
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             }
             @if (TempData[Client.Web.Controllers.TempDataKeys.Error] is string error)
             {
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
                     @error
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             }
             @RenderBody()
-        </main>
-    </div>
+        </div>
+    </main>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Client.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="site-footer">
+        <div class="container site-footer__inner">
+            <a class="site-footer__brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="Wasel, home">
+                <partial name="_Logo" />
+                <span>Wasel</span>
+            </a>
+            <nav class="site-footer__links" aria-label="Footer">
+                <a asp-area="" asp-controller="Menu" asp-action="Index">Menu</a>
+                @if (isCustomer)
+                {
+                    <a asp-area="" asp-controller="Orders" asp-action="Index">My orders</a>
+                    <a asp-area="" asp-controller="Cart" asp-action="Index">Cart</a>
+                }
+                <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            </nav>
+            <p class="site-footer__copy">&copy; 2026 Wasel · Fresh food, hot to your door.</p>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

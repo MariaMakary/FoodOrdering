@@ -2,7 +2,7 @@
 
 <a class="cart-link" asp-area="" asp-controller="Cart" asp-action="Index" aria-label="@(Model == 1 ? "Cart, 1 item" : $"Cart, {Model} items")">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"></path><path d="M9 8V6.5a3 3 0 0 1 6 0V8"></path></svg>
-    <span>Cart</span>
+    <span class="cart-link__label">Cart</span>
     @if (Model > 0)
     {
         <span class="cart-link__count" aria-hidden="true">@(Model > 99 ? "99+" : Model.ToString())</span>
