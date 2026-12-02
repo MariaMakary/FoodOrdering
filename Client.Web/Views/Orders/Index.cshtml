@@ -1,6 +1,5 @@
 @model IReadOnlyList<Client.Web.Models.ViewModels.OrderListItemViewModel>
 @using System.Globalization
-@using Client.Web.Hubs
 @using Client.Web.Models.ViewModels
 @{
     ViewData["Title"] = "My orders";
@@ -49,6 +48,5 @@ else
 
 @section Scripts {
     <script src="~/js/local-time.js" asp-append-version="true"></script>
-    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
-    <script src="~/js/order-tracking.js" asp-append-version="true" data-hub-url="@OrderHub.Path"></script>
+    <partial name="_OrderTrackingScripts" />
 }

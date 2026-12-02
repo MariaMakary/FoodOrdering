@@ -174,7 +174,9 @@ Staff accounts are managed only through `IStaffService` (`/Staff`, `AdminOnly`, 
 ## UI
 
 - Bootstrap 5 in both apps. No other CSS framework.
-- Reuse the shared partials in `Views/Shared/` instead of copying markup: `_StatusBadge` (order status), `_DishCard` (menu item), `_Stars` (rating).
+- Reuse the shared partials in `Views/Shared/` instead of copying markup: `_StatusBadge` (order status), `_DishCard` (menu item), `_Stars` (rating). Client order pages load live tracking with `_OrderTrackingScripts`.
+- Client order status words (badge, headline, hint, timeline step) come only from `Client.Web/Services/OrderStatusTexts.cs`. Views call it, and `order-tracking.js` gets the same texts as JSON from `_OrderTrackingScripts`, so never type a status text in a view or in JavaScript (UNI-105).
+- The SignalR browser client comes from libman (`libman.json`, `@microsoft/signalr@11.0.0`) in both apps. Run `dotnet libman restore` in the app folder; never copy the file by hand.
 
 ## Tests
 
