@@ -51,6 +51,22 @@ public class ClaimsPrincipalExtensionsTests
     }
 
     [Fact]
+    public void GetFirstName_ShouldReturnTheGivenName()
+    {
+        ClaimsPrincipal user = SignedIn(new Claim(ClaimTypes.GivenName, "Rana"), new Claim(ClaimTypes.Surname, "Khoury"));
+
+        user.GetFirstName().ShouldBe("Rana");
+    }
+
+    [Fact]
+    public void GetFirstName_ShouldReturnEmpty_WhenThereIsNoGivenName()
+    {
+        ClaimsPrincipal user = SignedIn();
+
+        user.GetFirstName().ShouldBeEmpty();
+    }
+
+    [Fact]
     public void GetInitial_ShouldReturnTheFirstLetterInUpperCase()
     {
         ClaimsPrincipal user = SignedIn(new Claim(ClaimTypes.GivenName, "rana"));
