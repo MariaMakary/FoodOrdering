@@ -331,6 +331,31 @@ public class AccountServiceTests(PostgresFixture postgres)
         AuthCookieFrom(httpContext).ShouldNotBe(authCookie);
     }
 
+    [Fact]
+    public async Task UpdateProfileAsync_ShouldRefreshTheLoginCookie()
+    {
+        string connectionString = await postgres.CreateMigratedDatabaseAsync<ClientDbContext>();
+        await using ServiceProvider services = await NewServicesAsync(connectionString);
+        string authCookie;
+        await using (AsyncServiceScope registerScope = NewRequestScope(services, out HttpContext registerContext))
+        {
+            await registerScope.ServiceProvider.GetRequiredService<IAccountService>()
+                .RegisterAsync(NewRegistration("sara@example.com"));
+            authCookie = AuthCookieFrom(registerContext);
+        }
+
+        await using AsyncServiceScope scope = NewRequestScope(services, out HttpContext httpContext);
+        httpContext.Request.Headers.Cookie = authCookie;
+        AuthenticateResult signedIn = await httpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+        signedIn.Succeeded.ShouldBeTrue();
+
+        IdentityResult result = await scope.ServiceProvider.GetRequiredService<IAccountService>()
+            .UpdateProfileAsync(signedIn.Principal!, NewProfile());
+
+        result.Succeeded.ShouldBeTrue();
+        AuthCookieFrom(httpContext).ShouldNotBe(authCookie);
+    }
+
     private static string AuthCookieFrom(HttpContext httpContext)
     {
         string setCookie = httpContext.Response.Headers.SetCookie.ToString();
