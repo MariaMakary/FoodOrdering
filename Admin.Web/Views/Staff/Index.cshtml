@@ -1,52 +1,85 @@
 @model List<Admin.Web.Models.ViewModels.StaffListItemViewModel>
 @{
     ViewData["Title"] = "Staff";
+    int disabledCount = Model.Count(person => !person.IsActive);
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Staff accounts</h1>
-    <a class="btn btn-primary" asp-action="Create">New account</a>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-menu.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-staff.css" asp-append-version="true" />
+}
+
+<div class="mn-page">
+    <header class="mn-head">
+        <h1 class="mn-title">Staff</h1>
+        <span class="mn-counts">
+            @if (disabledCount > 0)
+            {
+                <strong>@disabledCount disabled</strong><span> · </span>
+            }
+            @Model.Count @(Model.Count == 1 ? "account" : "accounts")
+        </span>
+        <a class="btn btn-primary mn-head-action" asp-action="Create">+ Add staff member</a>
+    </header>
+
+    <p class="mn-note">Disabling an account, changing its role or resetting its password signs that person out within a minute.</p>
+
+    <section class="mn-list" aria-label="Staff accounts">
+        @if (Model.Count == 0)
+        {
+            <p class="mn-empty">No staff accounts yet.</p>
+        }
+        else
+        {
+            <div class="mn-list-head st-row" aria-hidden="true">
+                <span class="mn-row-main"><span></span><span>Name</span><span>Role</span></span>
+                <span class="mn-status">Status</span>
+                <span class="mn-actions"></span>
+            </div>
+            @foreach (var person in Model)
+            {
+                <div class="mn-row st-row @(person.IsActive ? null : "is-disabled")">
+                    <div class="mn-row-main">
+                        <span class="user-avatar" aria-hidden="true">@person.Initial</span>
+                        <span class="st-person">
+                            <span class="st-name">
+                                <span class="st-name-text">@person.FullName</span>
+                                @if (person.IsCurrentUser)
+                                {
+                                    <span class="mn-chip st-you">You</span>
+                                }
+                            </span>
+                            <span class="st-email">@person.Email</span>
+                        </span>
+                        <span class="role-badge st-role">@person.Role</span>
+                    </div>
+                    <div class="mn-status">
+                        @if (person.IsActive)
+                        {
+                            <span class="mn-chip mn-chip-on">Active</span>
+                        }
+                        else
+                        {
+                            <span class="mn-chip mn-chip-off">Disabled</span>
+                        }
+                    </div>
+                    <div class="mn-actions">
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@person.Id" aria-label="Edit @person.FullName">Edit</a>
+                        <form asp-action="ResetPassword" asp-route-id="@person.Id" method="post" class="st-inline-form"
+                              data-confirm="Give @person.FullName a new temporary password? Their current password stops working straight away.">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Reset the password of @person.FullName">Reset password</button>
+                        </form>
+                        @if (!person.IsCurrentUser)
+                        {
+                            <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@person.Id" aria-label="Delete @person.FullName">Delete</a>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </section>
 </div>
 
-<table class="table align-middle">
-    <thead>
-        <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr>
-    </thead>
-    <tbody>
-        @foreach (var person in Model)
-        {
-            <tr>
-                <td>
-                    @person.FirstName @person.LastName
-                    @if (person.IsCurrentUser)
-                    {
-                        <span class="badge text-bg-info ms-1">You</span>
-                    }
-                </td>
-                <td>@person.Email</td>
-                <td>@person.Role</td>
-                <td>
-                    @if (person.IsActive)
-                    {
-                        <span class="badge text-bg-success">Active</span>
-                    }
-                    else
-                    {
-                        <span class="badge text-bg-secondary">Disabled</span>
-                    }
-                </td>
-                <td class="text-end text-nowrap">
-                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@person.Id">Edit</a>
-                    <form asp-action="ResetPassword" asp-route-id="@person.Id" method="post" class="d-inline"
-                          onsubmit="return confirm('Give this person a new temporary password? Their current password will stop working.');">
-                        <button type="submit" class="btn btn-sm btn-outline-secondary">Reset password</button>
-                    </form>
-                    @if (!person.IsCurrentUser)
-                    {
-                        <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@person.Id">Delete</a>
-                    }
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+@section Scripts {
+    <script src="~/js/admin-staff.js" asp-append-version="true"></script>
+}
