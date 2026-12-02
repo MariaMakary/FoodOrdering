@@ -1,73 +1,93 @@
 @using System.Globalization
-@model Admin.Web.Models.ViewModels.DeadLetterViewModel
+@using Admin.Web.Models.ViewModels
+@using Admin.Web.Services
+@model DeadLetterViewModel
 @{
     ViewData["Title"] = "Dead letters";
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 mb-0">Dead letters</h1>
-    <a class="btn btn-outline-secondary" asp-action="Index">Message log</a>
-</div>
-
-@if (!Model.BrokerAvailable)
-{
-    <div class="alert alert-warning">RabbitMQ can't be reached, so the waiting counts are unknown.</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-messages.css" asp-append-version="true" />
 }
 
-<div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
-    @foreach (var queue in Model.Queues)
+<div class="km-page">
+    <partial name="_MessagesTabs" model="new MessagesTabsViewModel(true, Model.TotalCount)" />
+
+    @if (!Model.BrokerAvailable)
     {
-        <div class="col">
-            <div class="card h-100"><div class="card-body">
-                <div class="small text-muted text-break">@queue.ErrorQueue</div>
-                <div class="fs-3 fw-bold">@(queue.Waiting?.ToString(CultureInfo.InvariantCulture) ?? "?")</div>
-                <div class="small text-muted">waiting</div>
-            </div></div>
-        </div>
+        <p class="km-warning" role="status">RabbitMQ can't be reached right now, so the waiting counts show "?". The failed messages below come from the message log.</p>
     }
-</div>
 
-<p class="text-muted small">@Model.TotalCount failed messages not requeued yet · times are UTC</p>
-
-@if (Model.Rows.Count == 0)
-{
-    <p class="text-muted">No failed messages.</p>
-}
-else
-{
-    <table class="table align-middle">
-        <thead>
-            <tr><th>Failed at</th><th>Type</th><th>Queue</th><th>Error</th><th></th></tr>
-        </thead>
-        <tbody>
-            @foreach (var row in Model.Rows)
+    <section class="km-queues" aria-label="Error queues">
+        @foreach (ErrorQueueViewModel queue in Model.Queues)
+        {
+            string state = queue.Waiting switch
             {
-                <tr>
-                    <td class="text-nowrap">@row.FailedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)</td>
-                    <td>@row.Type<div class="small text-muted"><code>@row.MessageId</code></div></td>
-                    <td>@row.OriginalQueue</td>
-                    <td class="small text-danger">@row.Error</td>
-                    <td class="text-end">
-                        <form asp-action="Requeue" asp-route-id="@row.LogId" method="post">
-                            <button type="submit" class="btn btn-sm btn-primary">Requeue</button>
-                        </form>
-                    </td>
-                </tr>
+                null => "unknown",
+                0 => "empty",
+                _ => "waiting"
+            };
+            <div class="km-queue" data-state="@state">
+                <span class="km-queue-name">@queue.ErrorQueue</span>
+                <span class="km-queue-count">@(queue.Waiting?.ToString(CultureInfo.InvariantCulture) ?? "?")</span>
+                <span class="km-queue-label">waiting in RabbitMQ</span>
+            </div>
+        }
+    </section>
+
+    <section class="km-panel" aria-labelledby="failed-title">
+        <div class="km-panel-head">
+            <h2 id="failed-title" class="km-panel-title">Failed messages, newest first</h2>
+            @if (Model.TotalCount > 0)
+            {
+                <span class="km-panel-meta">@Model.TotalCount.ToString(CultureInfo.InvariantCulture) not requeued yet · times are UTC</span>
             }
-        </tbody>
-    </table>
+        </div>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="km-all-clear">@MessageLogTexts.NoDeadLettersText</p>
+        }
+        else
+        {
+            @foreach (DeadLetterRowViewModel row in Model.Rows)
+            {
+                <article class="km-dead" aria-label="@row.Type failed at @MessageLogTexts.TimeOf(row.FailedAt)">
+                    <div class="km-dead-what">
+                        <span class="km-type">@row.Type</span>
+                        <span class="km-dead-time">@MessageLogTexts.TimeOf(row.FailedAt)</span>
+                    </div>
+                    <div class="km-dead-why">
+                        <span class="km-dead-where">@row.OriginalQueue · <span class="km-id" title="@row.MessageId">@MessageLogTexts.ShortIdOf(row.MessageId)</span></span>
+                        <span class="km-error" title="@row.Error">@(row.Error ?? "No error text was saved.")</span>
+                    </div>
+                    <form asp-action="Requeue" asp-route-id="@row.LogId" method="post" class="km-dead-action"
+                          data-confirm="@MessageLogTexts.RequeueConfirmText">
+                        <button type="submit" class="btn btn-secondary btn-sm">Requeue</button>
+                    </form>
+                </article>
+            }
+        }
+    </section>
 
     @if (Model.TotalPages > 1)
     {
-        <nav aria-label="Pages">
-            <ul class="pagination">
-                @for (int p = 1; p <= Model.TotalPages; p++)
-                {
-                    <li class="page-item @(p == Model.Page ? "active" : "")">
-                        <a class="page-link" aria-current="@(p == Model.Page ? "page" : null)" asp-action="DeadLetters" asp-route-page="@p">@p</a>
-                    </li>
-                }
-            </ul>
+        <nav class="km-pager" aria-label="Pages">
+            @if (Model.Page > 1)
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-action="DeadLetters" asp-route-page="@(Model.Page - 1)">← Newer</a>
+            }
+            <span class="km-pager-text">Page @Model.Page of @Model.TotalPages</span>
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-action="DeadLetters" asp-route-page="@(Model.Page + 1)">Older →</a>
+            }
         </nav>
     }
+
+    <p class="km-footnote">Requeue sends the message straight back to its own queue (not to every app) and logs it as "Requeued". If it fails again, it comes back here.</p>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-messages.js" asp-append-version="true"></script>
 }

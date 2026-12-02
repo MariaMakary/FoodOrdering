@@ -29,6 +29,7 @@ public class MessageLogService(
         List<MessageLog> rows = totalCount == 0
             ? []
             : await log.GetPageAsync(knownType, direction, status, (currentPage - 1) * MessageLogViewModel.PageSize, MessageLogViewModel.PageSize, ct);
+        int deadLetterCount = await log.CountDeadLettersAsync(deadLetters.Queues, ct);
 
         return new MessageLogViewModel
         {
@@ -38,6 +39,7 @@ public class MessageLogService(
             Page = currentPage,
             TotalPages = totalPages,
             TotalCount = totalCount,
+            DeadLetterCount = deadLetterCount,
             Types = MessageTypes,
             Rows = rows.Select(ToRow).ToList()
         };

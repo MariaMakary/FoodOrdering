@@ -12,6 +12,7 @@ public class MessageLogViewModel
     public int Page { get; init; } = 1;
     public int TotalPages { get; init; }
     public int TotalCount { get; init; }
+    public int DeadLetterCount { get; init; }
     public IReadOnlyList<string> Types { get; init; } = [];
     public IReadOnlyList<MessageLogRowViewModel> Rows { get; init; } = [];
 }
