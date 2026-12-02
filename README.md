@@ -76,9 +76,16 @@ Both apps run in the `Development` environment, so each one loads `appsettings.D
   "RabbitMq": {
     "Username": "<RABBITMQ_USER>",
     "Password": "<RABBITMQ_PASSWORD>"
+  },
+  "Stripe": {
+    "SecretKey": "sk_test_...",
+    "PublishableKey": "pk_test_...",
+    "WebhookSecret": "whsec_..."
   }
 }
 ```
+
+The Stripe values come from your own free Stripe account, in **test mode** (see [Online payments with Stripe](#online-payments-with-stripe)). The Client refuses to start without a secret key, or with a live one (`sk_live_`).
 
 `Admin.Web/appsettings.Development.json`:
 
@@ -140,6 +147,23 @@ RabbitMQ: localhost:5672, vhost /, exchange food.events, user <RABBITMQ_USER>
 
 Check that each app reaches its database and RabbitMQ at http://localhost:5211/health (Client.Web) and http://localhost:5115/health (Admin.Web). Both should say `Healthy`. How to use `/health` and the RabbitMQ Management UI in the demo: [docs/demo-monitoring.md](docs/demo-monitoring.md).
 
+### Online payments with Stripe
+
+Online orders are paid on Stripe's own hosted Checkout page, through the official `Stripe.net` library and your Stripe test keys (UNI-75). Card numbers never reach our app.
+
+1. Create a free account at https://dashboard.stripe.com/register and stay in **test mode** (or a sandbox).
+2. Copy the test keys from https://dashboard.stripe.com/test/apikeys into `Stripe:SecretKey` (`sk_test_...`) and `Stripe:PublishableKey` (`pk_test_...`) in `Client.Web/appsettings.Development.json`.
+3. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) (`winget install Stripe.StripeCli` on Windows) and run `stripe login` once.
+4. While you test payments, keep this running in its own terminal. It prints a `whsec_...` signing secret; put it in `Stripe:WebhookSecret` and restart the Client:
+
+   ```bash
+   stripe listen --forward-to http://localhost:5211/Payment/Webhook --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired
+   ```
+
+Test cards (any future date, any CVC): `4242 4242 4242 4242` pays, `4000 0000 0000 0002` is declined. After a successful payment the order shows "Paid" in the Client, and in Admin once `PaymentCompleted` arrives.
+
+The success page and the webhook both confirm the payment by asking Stripe for the session; whichever comes first marks the order paid, and `PaymentCompleted` is sent only once.
+
 ## Run everything with Docker
 
 One command builds both apps and starts them with PostgreSQL and RabbitMQ. You only need Docker Desktop and the `.env` file from [step 2](#2-set-the-container-logins), no .NET SDK and no `appsettings.Development.json`. Use it to run the whole project on a machine without .NET, to check that a fresh setup works from scratch, or for the demo.
@@ -168,7 +192,7 @@ docker compose stop admin-web
 docker compose start admin-web
 ```
 
-**Stripe and AI keys.** Never write them in `docker-compose.yml`. Set them in your shell before `docker compose up`, and compose passes them to the apps. Without them the values are empty.
+**Stripe and AI keys.** Never write them in `docker-compose.yml`. Set them in your shell before `docker compose up`, and compose passes them to the apps. The Client container doesn't start without `STRIPE__SECRETKEY`. For webhooks, forward to the container's port: `stripe listen --forward-to http://localhost:5001/Payment/Webhook`.
 
 ```bash
 export STRIPE__SECRETKEY=sk_test_...
@@ -250,7 +274,13 @@ If a setting is in more than one place, the later one wins: `appsettings.json` â
 
 The `RabbitMq` section is read into `Shared.Messaging.RabbitMqOptions` by `builder.Services.AddRabbitMq(builder.Configuration)` in each app's `Program.cs`. Use it in a class by injecting `IOptions<RabbitMqOptions>`. The optional `Outbox` section is read into `Shared.Persistence.Outbox.OutboxOptions` by `builder.Services.AddOutbox<TContext>()`.
 
-Stripe (UNI-75) and AI (UNI-34) settings will be added here with their own options classes when those tickets are done.
+| `Stripe:SecretKey` | Client.Web | none, must start with `sk_test_` | `appsettings.Development.json` / `Stripe__SecretKey` | Yes |
+| `Stripe:PublishableKey` | Client.Web | none | `appsettings.Development.json` / `Stripe__PublishableKey` | No, but keep it with the others |
+| `Stripe:WebhookSecret` | Client.Web | none (webhooks are refused without it) | `appsettings.Development.json` / `Stripe__WebhookSecret` | Yes |
+| `Stripe:Currency` | Client.Web | `usd` | `appsettings.json` | No |
+| `Stripe:ProductPrefix` | Client.Web | `Wasel order` | `appsettings.json` | No |
+
+The `Stripe` section is read into `Client.Web.Options.StripeOptions` by `builder.Services.AddClientPayments(builder.Configuration)` in the Client's `Program.cs`. AI (UNI-34) settings will be added here when that ticket is done.
 
 ### Changing a setting locally
 

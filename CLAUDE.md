@@ -85,6 +85,16 @@ The 6 messages, their fields and JSON examples are in [docs/messages.md](docs/me
 - **Every message event is logged** (UNI-19), to the console and to the app's `MessageLogs` table, by the consumer base and the outbox dispatcher, never by hand. Each app registers its `MessageLogWriter` as `IMessageLogWriter` in `ServiceExtensions.cs`. A "Consumed" row is saved with the handler's data, so a handler that throws leaves only a "Failed" row.
 - **Health checks** (UNI-45): `AddRabbitMq` registers `RabbitMqHealthCheck` as `rabbitmq`. It only reads `RabbitMqConnection.IsOpen` and never connects. Each app adds its Npgsql check `database` in `AddClientHealthChecks()` / `AddAdminHealthChecks()` and maps the anonymous `/health` with `app.MapHealthEndpoint()` (`HealthCheckExtensions.cs`).
 
+## Payments (Stripe, UNI-75)
+
+- Online orders are paid on **Stripe Checkout** (Stripe's hosted page) through the official `Stripe.net` library. We never build our own payment form or touch card numbers.
+- Only `StripeGateway` (behind `IStripeGateway`) uses Stripe types, so tests can substitute it. `PaymentService` holds the rules; `PaymentController` only calls it.
+- `AddClientPayments(configuration)` registers Stripe and is called from `Program.cs`, not from `AddClientServices()`, so tests that build the Client services don't need a Stripe key. It refuses to start without `Stripe:SecretKey` or with a key that isn't `sk_test_`.
+- Never trust the success URL. `ConfirmCheckoutAsync` and the webhook both read the session from Stripe and check `payment_status == "paid"`, the order id in the metadata, and that the amount and currency match the order.
+- One `Payment` row per order (unique `OrderId`). A retry reuses it with the new session id.
+- Marking an order paid, updating the `Payment` row and adding `PaymentCompleted` to the outbox happen in one `SaveChangesAsync`. If the order is already `Paid`, nothing is saved. When the webhook and the success page race, the second save fails on `xmin` or the unique index, reads the order again, sees `Paid`, and does nothing, so `PaymentCompleted` is sent once.
+- The webhook (`/Payment/Webhook`) is `[AllowAnonymous]` and checked with `EventUtility.ConstructEvent` and `Stripe:WebhookSecret`. A bad signature gets `400`; anything else gets `200` so Stripe stops retrying, except a database error, which returns `500` so Stripe retries.
+
 ## Order statuses
 
 The full rules, the cancel race and the scenarios are DEC-001 in [docs/decisions-log.md](docs/decisions-log.md). Any change not in this table is refused and logged as a warning.
