@@ -37,6 +37,15 @@
         });
     }
 
+    const retryDelayMs = 15000;
+    const stateListeners = [];
+    let state = "connecting";
+
+    function setState(next) {
+        state = next;
+        stateListeners.forEach(listener => listener(next));
+    }
+
     const connection = new signalR.HubConnectionBuilder()
         .withUrl(settings.adminHub)
         .withAutomaticReconnect()
@@ -44,5 +53,31 @@
 
     connection.on(settings.pendingCountEvent, showPendingCount);
 
-    connection.start().catch(error => console.error("Could not connect to the admin hub.", error));
+    async function start() {
+        try {
+            await connection.start();
+            setState("live");
+        } catch (error) {
+            console.error("Could not connect to the admin hub.", error);
+            setState("offline");
+            window.setTimeout(start, retryDelayMs);
+        }
+    }
+
+    connection.onreconnecting(() => setState("reconnecting"));
+    connection.onreconnected(() => setState("live"));
+    connection.onclose(() => {
+        setState("offline");
+        window.setTimeout(start, retryDelayMs);
+    });
+
+    window.adminHub = {
+        on: (eventName, handler) => connection.on(eventName, handler),
+        onStateChange: listener => {
+            stateListeners.push(listener);
+            listener(state);
+        }
+    };
+
+    start();
 })();

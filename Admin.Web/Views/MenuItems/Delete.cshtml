@@ -3,10 +3,18 @@
     ViewData["Title"] = "Delete dish";
 }
 
-<h1 class="h3 mb-3">Delete "@Model.Name"?</h1>
-<p class="text-muted">The dish disappears from the customer menu. Old orders keep it.</p>
-<partial name="_Summary" model="Model" />
-<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="mt-3">
-    <button type="submit" class="btn btn-danger">Delete</button>
-    <a class="btn btn-link" asp-action="Details" asp-route-id="@Model.Id">Cancel</a>
-</form>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-menu.css" asp-append-version="true" />
+}
+
+<div class="mn-page">
+    <a class="mn-back" asp-action="Details" asp-route-id="@Model.Id">← Back to the dish</a>
+    <section class="mn-panel" aria-labelledby="delete-title">
+        <p id="delete-title" class="mn-warning">Delete "@Model.Name"? The dish disappears from the customer menu. Old orders keep it.</p>
+        <partial name="_Summary" model="Model" />
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="mn-form-actions">
+            <button type="submit" class="btn btn-outline-danger">Delete dish</button>
+            <a class="btn btn-link" asp-action="Details" asp-route-id="@Model.Id">Cancel</a>
+        </form>
+    </section>
+</div>

@@ -1,40 +1,45 @@
 @model Admin.Web.Models.ViewModels.MenuItemDetailsViewModel
 
-<div class="row g-4">
+<div class="mn-panel-head @(Model.IsAvailable ? null : "is-sold-out")">
     @if (Model.PhotoUrl is not null)
     {
-        <div class="col-md-4">
-            <img src="@Model.PhotoUrl" alt="@Model.Name" class="img-fluid rounded" />
-        </div>
+        <img class="mn-tile mn-tile-lg" src="@Model.PhotoUrl" alt="@Model.Name" width="96" height="96" />
     }
-    <div class="col-md-8">
-        <dl class="row">
-            <dt class="col-sm-3">Category</dt>
-            <dd class="col-sm-9">@Model.CategoryName</dd>
-            <dt class="col-sm-3">Price</dt>
-            <dd class="col-sm-9">@Model.Price.ToString("0.00")</dd>
-            <dt class="col-sm-3">Description</dt>
-            <dd class="col-sm-9">@(Model.Description ?? "-")</dd>
-            <dt class="col-sm-3">Vegetarian</dt>
-            <dd class="col-sm-9">@(Model.IsVegetarian ? "Yes" : "No")</dd>
-            <dt class="col-sm-3">Status</dt>
-            <dd class="col-sm-9">@(Model.IsAvailable ? "Available" : "Sold out")</dd>
-            <dt class="col-sm-3">Extras</dt>
-            <dd class="col-sm-9">
-                @if (Model.Extras.Count == 0)
-                {
-                    <span>-</span>
-                }
-                else
-                {
-                    <ul class="list-unstyled mb-0">
-                        @foreach (var extra in Model.Extras)
-                        {
-                            <li>@extra.Name (+@extra.Price.ToString("0.00"))</li>
-                        }
-                    </ul>
-                }
-            </dd>
-        </dl>
+    else
+    {
+        <span class="mn-tile mn-tile-lg mn-tint-@Model.Tint" aria-hidden="true">@Model.Initial</span>
+    }
+    <div>
+        <h1 class="mn-panel-title">@Model.Name</h1>
+        <p class="mn-panel-sub">
+            <span class="mn-chip @(Model.IsAvailable ? "mn-chip-on" : "mn-chip-off")">@(Model.IsAvailable ? "On the menu" : "Sold out now")</span>
+        </p>
     </div>
 </div>
+
+<dl class="mn-facts">
+    <dt>Category</dt>
+    <dd>@Model.CategoryName</dd>
+    <dt>Price</dt>
+    <dd class="mn-mono">@Model.Price.ToString("0.00")</dd>
+    <dt>Description</dt>
+    <dd>@(Model.Description ?? "No description")</dd>
+    <dt>Vegetarian</dt>
+    <dd>@(Model.IsVegetarian ? "Yes" : "No")</dd>
+    <dt>Extras</dt>
+    <dd>
+        @if (Model.Extras.Count == 0)
+        {
+            <span class="mn-hint">No extras for this dish.</span>
+        }
+        else
+        {
+            <ul class="mn-extras-facts">
+                @foreach (var extra in Model.Extras)
+                {
+                    <li><span>@extra.Name</span><span class="mn-mono">+@extra.Price.ToString("0.00")</span></li>
+                }
+            </ul>
+        }
+    </dd>
+</dl>

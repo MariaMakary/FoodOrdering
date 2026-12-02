@@ -124,11 +124,14 @@ public class MenuService(
     public async Task<MenuItemListViewModel> GetMenuItemsAsync(Guid? categoryId, string? search, CancellationToken ct = default)
     {
         List<MenuItem> items = await menuItems.SearchAsync(categoryId, search, ct);
+        (int dishes, int soldOut) = await menuItems.CountActiveAsync(ct);
 
         return new MenuItemListViewModel
         {
             CategoryId = categoryId,
             Search = search,
+            DishCount = dishes,
+            SoldOutCount = soldOut,
             Categories = await CategoryChoicesAsync(ct),
             Items = items.Select(ToDetails).ToList()
         };
@@ -141,7 +144,7 @@ public class MenuService(
     }
 
     public async Task<MenuItemFormViewModel> NewMenuItemFormAsync(CancellationToken ct = default) =>
-        new() { Categories = await CategoryChoicesAsync(ct) };
+        new() { Categories = await CategoryChoicesAsync(ct), MaxPhotoBytes = _options.MaxPhotoBytes };
 
     public async Task<MenuItemFormViewModel?> GetMenuItemFormAsync(Guid id, CancellationToken ct = default)
     {
@@ -165,12 +168,16 @@ public class MenuService(
                 .OrderBy(e => e.Name)
                 .Select(e => new MenuItemExtraFormViewModel { Id = e.Id, Name = e.Name, Price = e.Price })
                 .ToList(),
-            Categories = await CategoryChoicesAsync(ct)
+            Categories = await CategoryChoicesAsync(ct),
+            MaxPhotoBytes = _options.MaxPhotoBytes
         };
     }
 
-    public async Task LoadCategoryChoicesAsync(MenuItemFormViewModel form, CancellationToken ct = default) =>
+    public async Task LoadCategoryChoicesAsync(MenuItemFormViewModel form, CancellationToken ct = default)
+    {
         form.Categories = await CategoryChoicesAsync(ct);
+        form.MaxPhotoBytes = _options.MaxPhotoBytes;
+    }
 
     public async Task<ServiceResult<Guid>> CreateMenuItemAsync(MenuItemFormViewModel form, CancellationToken ct = default)
     {

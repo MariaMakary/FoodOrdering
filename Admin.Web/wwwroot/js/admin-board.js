@@ -2,7 +2,7 @@
     "use strict";
 
     const board = document.getElementById("kb-board");
-    if (!board || !window.signalR) {
+    if (!board || !window.adminHub) {
         return;
     }
 
@@ -279,42 +279,25 @@
     });
     soundButton.hidden = false;
 
-    const connection = new signalR.HubConnectionBuilder()
-        .withUrl(settings.hubPath)
-        .withAutomaticReconnect()
-        .build();
+    window.adminHub.on(settings.newOrderEvent, onNewOrder);
+    window.adminHub.on(settings.orderUpdatedEvent, syncBoard);
+    window.adminHub.on(settings.pendingCountEvent, syncBoard);
 
-    connection.on(settings.newOrderEvent, onNewOrder);
-    connection.on(settings.orderUpdatedEvent, syncBoard);
-    connection.on(settings.pendingCountEvent, syncBoard);
-
+    let wasLive = false;
     let missedEvents = false;
 
-    async function start() {
-        try {
-            await connection.start();
-            setLive("live");
-            if (missedEvents) {
-                missedEvents = false;
-                syncBoard();
-            }
-        } catch (error) {
-            console.error(error);
-            missedEvents = true;
-            setLive("offline");
-            window.setTimeout(start, 15000);
+    window.adminHub.onStateChange(state => {
+        setLive(state);
+        if (state !== "live") {
+            missedEvents = missedEvents || wasLive || state === "offline";
+            return;
         }
-    }
 
-    connection.onreconnecting(() => setLive("reconnecting"));
-    connection.onreconnected(() => {
-        setLive("live");
-        syncBoard();
-    });
-    connection.onclose(() => {
-        missedEvents = true;
-        setLive("offline");
-        window.setTimeout(start, 15000);
+        wasLive = true;
+        if (missedEvents) {
+            missedEvents = false;
+            syncBoard();
+        }
     });
 
     window.setInterval(refreshAllAges, 30000);
@@ -325,5 +308,4 @@
     });
 
     refreshAllAges();
-    start();
 })();

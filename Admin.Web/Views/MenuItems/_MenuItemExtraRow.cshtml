@@ -1,0 +1,19 @@
+@model Admin.Web.Models.ViewModels.MenuItemFormViewModel
+@{
+    int i = (int)ViewData["ExtraIndex"]!;
+}
+
+<div class="mn-extra" data-extra-row>
+    <input asp-for="Extras[i].Id" type="hidden" />
+    <div class="mn-field">
+        <label asp-for="Extras[i].Name" class="visually-hidden">Extra name</label>
+        <input asp-for="Extras[i].Name" class="form-control" placeholder="Extra cheese" autocomplete="off" />
+        <span asp-validation-for="Extras[i].Name" class="text-danger small"></span>
+    </div>
+    <div class="mn-field">
+        <label asp-for="Extras[i].Price" class="visually-hidden">Extra price</label>
+        <input asp-for="Extras[i].Price" class="form-control mn-mono" step="0.01" min="0" inputmode="decimal" />
+        <span asp-validation-for="Extras[i].Price" class="text-danger small"></span>
+    </div>
+    <button type="button" class="mn-extra-remove" data-extra-remove aria-label="Remove this extra">×</button>
+</div>

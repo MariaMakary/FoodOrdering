@@ -3,12 +3,23 @@
     ViewData["Title"] = "Edit category";
 }
 
-<h1 class="h3 mb-3">Edit category</h1>
-<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="col-md-6">
-    <partial name="_Form" model="Model" />
-    <button type="submit" class="btn btn-primary">Save</button>
-    <a class="btn btn-link" asp-action="Index">Cancel</a>
-</form>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-menu.css" asp-append-version="true" />
+}
+
+<div class="mn-page">
+    <a class="mn-back" asp-action="Index">← Back to the categories</a>
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="mn-panel mn-panel-narrow">
+        <h1 class="mn-panel-title">Edit category</h1>
+        <partial name="_Form" model="Model" />
+        <div class="mn-form-actions">
+            <button type="submit" class="btn btn-secondary">Save</button>
+            <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+            <a class="btn btn-link" asp-action="Index">Cancel</a>
+        </div>
+        <p class="mn-hint">Renaming or moving a category updates its dishes on the customer menu straight away.</p>
+    </form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

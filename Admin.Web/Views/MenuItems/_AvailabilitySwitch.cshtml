@@ -1,0 +1,15 @@
+@model Admin.Web.Models.ViewModels.MenuItemDetailsViewModel
+@{
+    string returnUrl = ViewData["ReturnUrl"] as string ?? Url.Action("Index")!;
+    string label = Model.IsAvailable
+        ? $"{Model.Name} is available. Mark it sold out"
+        : $"{Model.Name} is sold out. Mark it available";
+}
+
+<form class="mn-switch-form" method="post" asp-controller="MenuItems" asp-action="ToggleAvailability" asp-route-id="@Model.Id">
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <button type="submit" class="mn-switch" role="switch" aria-checked="@(Model.IsAvailable ? "true" : "false")" aria-label="@label">
+        <span class="mn-switch-track" aria-hidden="true"><span class="mn-switch-knob"></span></span>
+        <span class="mn-switch-text">@(Model.IsAvailable ? "Available" : "Sold out")</span>
+    </button>
+</form>

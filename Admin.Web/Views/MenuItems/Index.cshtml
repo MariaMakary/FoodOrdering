@@ -1,81 +1,108 @@
 @using Admin.Web.Models.Identity
-@using Microsoft.AspNetCore.Authorization
 @model Admin.Web.Models.ViewModels.MenuItemListViewModel
-@inject IAuthorizationService Authorization
 @{
     ViewData["Title"] = "Menu";
-    bool isAdmin = (await Authorization.AuthorizeAsync(User, AdminPolicies.AdminOnly)).Succeeded;
-    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+    bool isAdmin = User.IsInRole(AdminRoles.Admin);
+    ViewData["ReturnUrl"] = Context.Request.Path + Context.Request.QueryString;
+    bool filtered = Model.CategoryId is not null || !string.IsNullOrWhiteSpace(Model.Search);
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Menu</h1>
-    @if (isAdmin)
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-menu.css" asp-append-version="true" />
+}
+
+<div class="mn-page">
+    <header class="mn-head">
+        <h1 class="mn-title">Menu</h1>
+        <span class="mn-counts"><strong>@Model.SoldOutCount sold out</strong> · @Model.DishCount @(Model.DishCount == 1 ? "dish" : "dishes")</span>
+        @if (isAdmin)
+        {
+            <a class="btn btn-primary mn-head-action" asp-action="Create">+ New dish</a>
+        }
+    </header>
+
+    <div class="mn-filters">
+        <nav class="mn-pills" aria-label="Category">
+            <a class="mn-pill" asp-action="Index" asp-route-search="@Model.Search" aria-current="@(Model.CategoryId is null ? "page" : null)">All</a>
+            @foreach (var category in Model.Categories)
+            {
+                bool selected = category.Value == Model.CategoryId?.ToString();
+                <a class="mn-pill" asp-action="Index" asp-route-categoryId="@category.Value" asp-route-search="@Model.Search" aria-current="@(selected ? "page" : null)">@category.Text</a>
+            }
+        </nav>
+        <form class="mn-search" method="get" asp-action="Index" role="search">
+            @if (Model.CategoryId is not null)
+            {
+                <input type="hidden" name="categoryId" value="@Model.CategoryId" />
+            }
+            <label for="menu-search" class="visually-hidden">Search dishes</label>
+            <input type="search" id="menu-search" name="search" value="@Model.Search" class="form-control" placeholder="Search dishes" maxlength="100" />
+            <button type="submit" class="btn btn-outline-secondary">Search</button>
+        </form>
+    </div>
+
+    @if (!isAdmin)
     {
-        <a class="btn btn-primary" asp-action="Create">New dish</a>
+        <p class="mn-note">Staff can mark dishes sold out. Only an Admin can edit or delete them.</p>
     }
-</div>
 
-<form method="get" asp-action="Index" class="row g-2 mb-3">
-    <div class="col-sm-4">
-        <select name="categoryId" class="form-select" asp-items="@(new SelectList(Model.Categories, "Value", "Text", Model.CategoryId?.ToString()))">
-            <option value="">All categories</option>
-        </select>
-    </div>
-    <div class="col-sm-5">
-        <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search dishes" maxlength="100" />
-    </div>
-    <div class="col-sm-3">
-        <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
-    </div>
-</form>
-
-@if (Model.Items.Count == 0)
-{
-    <p class="text-muted">No dishes found.</p>
-}
-else
-{
-    <table class="table align-middle">
-        <thead>
-            <tr><th></th><th>Name</th><th>Category</th><th class="text-end">Price</th><th>Status</th><th></th></tr>
-        </thead>
-        <tbody>
+    <section class="mn-list" aria-label="Dishes">
+        @if (Model.Items.Count == 0)
+        {
+            <p class="mn-empty">
+                @if (filtered)
+                {
+                    <span>No dishes match this filter. <a asp-action="Index">Show the whole menu</a></span>
+                }
+                else
+                {
+                    <span>No dishes yet.</span>
+                }
+            </p>
+        }
+        else
+        {
+            <div class="mn-list-head" aria-hidden="true">
+                <span class="mn-row-main">
+                    <span></span><span>Dish</span><span class="mn-dish-category">Category</span><span class="text-end">Price</span>
+                </span>
+                <span class="mn-status">Status</span>
+                @if (isAdmin)
+                {
+                    <span class="mn-actions"></span>
+                }
+            </div>
             @foreach (var item in Model.Items)
             {
-                <tr>
-                    <td style="width: 64px">
+                <div class="mn-row @(item.IsAvailable ? null : "is-sold-out")">
+                    <a class="mn-row-main" asp-action="Details" asp-route-id="@item.Id">
                         @if (item.PhotoUrl is not null)
                         {
-                            <img src="@item.PhotoUrl" alt="" width="56" height="56" class="rounded object-fit-cover" />
-                        }
-                    </td>
-                    <td><a asp-action="Details" asp-route-id="@item.Id">@item.Name</a></td>
-                    <td>@item.CategoryName</td>
-                    <td class="text-end">@item.Price.ToString("0.00")</td>
-                    <td>
-                        @if (item.IsAvailable)
-                        {
-                            <span class="badge text-bg-success">Available</span>
+                            <img class="mn-tile" src="@item.PhotoUrl" alt="" width="44" height="44" loading="lazy" />
                         }
                         else
                         {
-                            <span class="badge text-bg-secondary">Sold out</span>
+                            <span class="mn-tile mn-tint-@item.Tint" aria-hidden="true">@item.Initial</span>
                         }
-                    </td>
-                    <td class="text-end text-nowrap">
-                        <form asp-action="ToggleAvailability" asp-route-id="@item.Id" method="post" class="d-inline">
-                            <input type="hidden" name="returnUrl" value="@returnUrl" />
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">@(item.IsAvailable ? "Mark sold out" : "Mark available")</button>
-                        </form>
-                        @if (isAdmin)
-                        {
-                            <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@item.Id">Edit</a>
-                            <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-                        }
-                    </td>
-                </tr>
+                        <span class="mn-dish">
+                            <span class="mn-dish-name">@item.Name</span>
+                            <span class="mn-dish-extras">@item.ExtrasText</span>
+                        </span>
+                        <span class="mn-dish-category">@item.CategoryName</span>
+                        <span class="mn-price">@item.Price.ToString("0.00")</span>
+                    </a>
+                    <div class="mn-status">
+                        <partial name="_AvailabilitySwitch" model="item" />
+                    </div>
+                    @if (isAdmin)
+                    {
+                        <div class="mn-actions">
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@item.Id" aria-label="Edit @item.Name">Edit</a>
+                            <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@item.Id" aria-label="Delete @item.Name">Delete</a>
+                        </div>
+                    }
+                </div>
             }
-        </tbody>
-    </table>
-}
+        }
+    </section>
+</div>

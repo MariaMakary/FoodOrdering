@@ -3,12 +3,29 @@
     ViewData["Title"] = "Delete category";
 }
 
-<h1 class="h3 mb-3">Delete "@Model.Name"?</h1>
-@if (Model.DishCount > 0)
-{
-    <div class="alert alert-warning">This category still has @Model.DishCount dishes. Move or delete them first.</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-menu.css" asp-append-version="true" />
 }
-<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
-    <button type="submit" class="btn btn-danger">Delete</button>
-    <a class="btn btn-link" asp-action="Index">Cancel</a>
-</form>
+
+<div class="mn-page">
+    <a class="mn-back" asp-action="Index">← Back to the categories</a>
+    <section class="mn-panel mn-panel-narrow" aria-labelledby="delete-title">
+        <h1 id="delete-title" class="mn-panel-title">Delete "@Model.Name"?</h1>
+        @if (Model.DishCount > 0)
+        {
+            <p class="mn-warning">This category still has @Model.DishCount @(Model.DishCount == 1 ? "dish" : "dishes"). Move or delete them first.</p>
+            <div class="mn-form-actions">
+                <a class="btn btn-secondary" asp-controller="MenuItems" asp-action="Index" asp-route-categoryId="@Model.Id">Show its dishes</a>
+                <a class="btn btn-link" asp-action="Index">Cancel</a>
+            </div>
+        }
+        else
+        {
+            <p class="mn-hint">This category has no dishes, so it can be deleted safely.</p>
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="mn-form-actions">
+                <button type="submit" class="btn btn-outline-danger">Delete category</button>
+                <a class="btn btn-link" asp-action="Index">Cancel</a>
+            </form>
+        }
+    </section>
+</div>
