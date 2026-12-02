@@ -24,6 +24,7 @@ public class OrderRepository(AdminDbContext context) : IOrderRepository
         context.Orders
             .AsNoTracking()
             .Include(o => o.Items)
+            .ThenInclude(i => i.Extras)
             .Where(o => activeStatuses.Contains(o.Status))
             .OrderBy(o => o.PlacedAt)
             .ToListAsync(ct);

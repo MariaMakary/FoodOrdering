@@ -28,6 +28,9 @@ public static class OrderStatusRules
         return StaffChanges.Contains((current, next));
     }
 
+    public static bool IsAwaitingOnlinePayment(PaymentMethod paymentMethod, PaymentStatus paymentStatus) =>
+        paymentMethod == PaymentMethod.Online && paymentStatus == PaymentStatus.Unpaid;
+
     public static OrderStatus? GetNextStatus(OrderStatus current, DeliveryType deliveryType) => current switch
     {
         OrderStatus.Accepted => OrderStatus.Preparing,

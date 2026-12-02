@@ -186,6 +186,11 @@ public class OrderServiceTests
         board.Columns.Single(c => c.Status == OrderStatus.Placed).Orders.ShouldHaveSingleItem().OrderNumber.ShouldBe("FO-1");
         board.Columns.Single(c => c.Status == OrderStatus.Ready).Orders.ShouldHaveSingleItem().IsPaid.ShouldBeTrue();
         board.Columns.Single(c => c.Status == OrderStatus.OutForDelivery).Title.ShouldBe("Out for delivery");
+        OrderBoardColumnViewModel placedColumn = board.Columns.Single(c => c.Status == OrderStatus.Placed);
+        placedColumn.Title.ShouldBe("New");
+        placedColumn.EmptyText.ShouldBe("No new orders. Nice and calm.");
+        placedColumn.LateAfterMinutes.ShouldBe(5);
+        board.Columns.Single(c => c.Status == OrderStatus.Preparing).Title.ShouldBe("Cooking");
     }
 
     [Fact]
