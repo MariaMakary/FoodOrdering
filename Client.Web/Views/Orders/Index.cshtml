@@ -38,6 +38,7 @@ else
                 </div>
                 <div class="order-row__status">
                     <partial name="_StatusBadge" model="order.Status" />
+                    <partial name="_PaymentBadge" model="(order.PaymentStatus, order.DeliveryType, order.Status)" />
                 </div>
                 <span class="order-row__total">@Money(order.Total)</span>
                 <a class="btn btn-sm btn-brand order-row__view" asp-action="Details" asp-route-id="@order.Id" aria-label="View order @order.OrderNumber">View</a>

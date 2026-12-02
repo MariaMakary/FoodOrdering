@@ -437,6 +437,40 @@ public class OrderServiceTests
     }
 
     [Theory]
+    [InlineData(PaymentMethod.Online, PaymentStatus.Unpaid, OrderStatus.Placed, true)]
+    [InlineData(PaymentMethod.Online, PaymentStatus.Paid, OrderStatus.Placed, false)]
+    [InlineData(PaymentMethod.Online, PaymentStatus.Unpaid, OrderStatus.Rejected, false)]
+    [InlineData(PaymentMethod.Online, PaymentStatus.Unpaid, OrderStatus.Cancelled, false)]
+    [InlineData(PaymentMethod.Cash, PaymentStatus.CashOnDelivery, OrderStatus.Placed, false)]
+    public async Task GetOrderDetailsAsync_ShouldOfferPayNowOnlyForAnUnpaidOnlineOrderThatIsStillPlaced(
+        PaymentMethod method,
+        PaymentStatus paymentStatus,
+        OrderStatus status,
+        bool canPay)
+    {
+        Order order = NewDetailedOrder(status);
+        order.PaymentMethod = method;
+        order.PaymentStatus = paymentStatus;
+
+        OrderDetailsViewModel? result = await _service.GetOrderDetailsAsync(order.Id, _customer.Id);
+
+        result.ShouldNotBeNull();
+        result.CanPay.ShouldBe(canPay);
+    }
+
+    [Fact]
+    public async Task GetCustomerOrdersAsync_ShouldIncludeTheDeliveryTypeForThePaymentBadge()
+    {
+        Order pickup = NewOrder(OrderStatus.Placed, _customer.Id);
+        pickup.DeliveryType = DeliveryType.Pickup;
+        _orders.GetCustomerOrdersAsync(_customer.Id, Arg.Any<CancellationToken>()).Returns([pickup]);
+
+        IReadOnlyList<OrderListItemViewModel> result = await _service.GetCustomerOrdersAsync(_customer.Id);
+
+        result.ShouldHaveSingleItem().DeliveryType.ShouldBe(DeliveryType.Pickup);
+    }
+
+    [Theory]
     [InlineData(OrderStatus.Placed, true)]
     [InlineData(OrderStatus.Accepted, false)]
     [InlineData(OrderStatus.Delivered, false)]

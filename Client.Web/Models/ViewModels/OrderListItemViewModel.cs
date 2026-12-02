@@ -14,5 +14,7 @@ public class OrderListItemViewModel
 
     public OrderStatus Status { get; set; }
 
+    public DeliveryType DeliveryType { get; set; }
+
     public PaymentStatus PaymentStatus { get; set; }
 }

@@ -34,5 +34,7 @@ public class OrderDetailsViewModel
 
     public bool CanCancel { get; set; }
 
+    public bool CanPay { get; set; }
+
     public bool CanRate { get; set; }
 }

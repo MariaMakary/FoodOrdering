@@ -21,12 +21,6 @@
             : [OrderStatus.Placed, OrderStatus.Accepted, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.OutForDelivery, OrderStatus.Delivered];
     int currentStep = steps.IndexOf(Model.Status);
 
-    (string payLabel, string payClass) = Model.PaymentStatus switch
-    {
-        PaymentStatus.Paid => ("Paid", "pay-badge--paid"),
-        PaymentStatus.CashOnDelivery => (pickup ? "Pay at the counter" : "Cash on delivery", "pay-badge--cash"),
-        _ => ("Waiting for payment", "pay-badge--waiting")
-    };
     string? eta = Model.EstimatedDeliveryTime is { } etaValue ? Iso(etaValue) : null;
 }
 
@@ -97,6 +91,18 @@
             }
         </ol>
 
+        @if (Model.CanPay)
+        {
+            <div class="pay-now" data-pay-form>
+                <div>
+                    <p class="pay-now__title">This order isn't paid yet</p>
+                    <p class="pay-now__hint">The restaurant can accept it once your card payment goes through.</p>
+                </div>
+                <form asp-controller="Payment" asp-action="Checkout" asp-route-orderId="@Model.Id" method="post">
+                    <button type="submit" class="btn btn-action btn-lg">Pay now · @Money(Model.Total)</button>
+                </form>
+            </div>
+        }
         @if (Model.CanCancel || Model.CanRate || !final)
         {
             <div class="order-actions" data-order-actions hidden="@(!Model.CanCancel && !Model.CanRate)">
@@ -117,7 +123,7 @@
     <section class="order-card order-ticket" aria-labelledby="ticket-title">
         <div class="order-ticket__head">
             <h2 id="ticket-title" class="h4 mb-0">Your items</h2>
-            <span class="pay-badge @payClass">@payLabel</span>
+            <partial name="_PaymentBadge" model="(Model.PaymentStatus, Model.DeliveryType, Model.Status)" />
         </div>
         <div class="order-ticket__perforation" aria-hidden="true"></div>
         <ul class="order-lines">

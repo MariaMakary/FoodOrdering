@@ -750,6 +750,36 @@ h1, h2, h3, .display-title {
   color: var(--bs-secondary-color);
 }
 
+.choice__body--icon {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.choice__body--icon .choice__icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: var(--basil);
+}
+
+.choice__body--icon .choice__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 1rem;
+  color: inherit;
+}
+
+.choice input:checked + .choice__body--icon .choice__icon {
+  background: var(--basil);
+  color: var(--zest);
+}
+
 .choice input:checked + .choice__body {
   background: var(--basil-wash);
   box-shadow: 0 0 0 2px var(--basil) inset;

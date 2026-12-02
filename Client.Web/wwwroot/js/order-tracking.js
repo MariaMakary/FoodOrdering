@@ -84,7 +84,7 @@
 
   const updateActions = (status) => {
     if (status !== "Placed") {
-      document.querySelectorAll("[data-cancel-form]").forEach((form) => form.remove());
+      document.querySelectorAll("[data-cancel-form], [data-pay-form]").forEach((form) => form.remove());
     }
 
     if (status === "Delivered") {

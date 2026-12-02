@@ -270,6 +270,8 @@ public class PaymentService(
         }
     }
 
+    public static bool CanPayOnline(Order order) => CheckoutBlockerOf(order) is null;
+
     private static ServiceError? CheckoutBlockerOf(Order order) => order switch
     {
         { PaymentStatus: PaymentStatus.Paid } => PaymentErrors.AlreadyPaid,

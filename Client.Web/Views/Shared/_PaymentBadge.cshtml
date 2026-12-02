@@ -1,0 +1,3 @@
+@model (Shared.Contracts.Enums.PaymentStatus Status, Shared.Contracts.Enums.DeliveryType DeliveryType, Shared.Contracts.Enums.OrderStatus OrderStatus)
+@using Client.Web.Services
+<span class="pay-badge @PaymentStatusTexts.BadgeClassOf(Model.Status, Model.OrderStatus)" data-payment-status="@Model.Status">@PaymentStatusTexts.LabelOf(Model.Status, Model.DeliveryType, Model.OrderStatus)</span>

@@ -1,26 +1,52 @@
 @model Client.Web.Models.ViewModels.PaymentFailedViewModel
 @using System.Globalization
+@using Shared.Contracts.Enums
 @{
     ViewData["Title"] = "Payment not completed";
+    string total = "$" + Model.Total.ToString("0.00", CultureInfo.InvariantCulture);
 }
 
 <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
 
-<header class="menu-header">
+<section class="thanks-hero thanks-hero--failed">
+    <span class="thanks-hero__check" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v6"></path><path d="M12 17h.01"></path></svg>
+    </span>
     <div>
-        <h1 class="display-title mb-2">Payment not completed</h1>
-        <p class="text-secondary mb-0">
-            Order <strong>@Model.OrderNumber</strong> · $@Model.Total.ToString("0.00", CultureInfo.InvariantCulture). @Model.Message
-        </p>
+        <h1 class="thanks-hero__title">Payment not completed</h1>
+        <p class="thanks-hero__lead">Order <strong>@Model.OrderNumber</strong> wasn't charged.</p>
     </div>
-</header>
+</section>
 
-<div class="order-actions mb-5">
-    @if (Model.CanRetry)
-    {
-        <form asp-controller="Payment" asp-action="Checkout" asp-route-orderId="@Model.OrderId" method="post">
-            <button type="submit" class="btn btn-action btn-lg">Try again</button>
-        </form>
-    }
-    <a class="btn btn-link" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">View my order</a>
-</div>
+<section class="order-card pay-result" aria-labelledby="unpaid-title">
+    <div class="pay-result__head">
+        <h2 id="unpaid-title" class="order-card__label">Your order</h2>
+        @if (Model.CanRetry)
+        {
+            <partial name="_PaymentBadge" model="(PaymentStatus.Unpaid, DeliveryType.Delivery, OrderStatus.Placed)" />
+        }
+    </div>
+
+    <dl class="pay-facts">
+        <div>
+            <dt>Order</dt>
+            <dd>@Model.OrderNumber</dd>
+        </div>
+        <div>
+            <dt>Total</dt>
+            <dd class="pay-facts__amount">@total</dd>
+        </div>
+    </dl>
+
+    <p class="pay-result__message">@Model.Message</p>
+
+    <div class="order-actions">
+        @if (Model.CanRetry)
+        {
+            <form asp-controller="Payment" asp-action="Checkout" asp-route-orderId="@Model.OrderId" method="post">
+                <button type="submit" class="btn btn-action btn-lg">Try again · @total</button>
+            </form>
+        }
+        <a class="btn btn-link" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">View my order</a>
+    </div>
+</section>
