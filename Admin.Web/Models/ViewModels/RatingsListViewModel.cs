@@ -13,6 +13,12 @@ public class RatingsListViewModel
     public int TotalCount { get; init; }
     public IReadOnlyList<RatingRowViewModel> Rows { get; init; } = [];
     public IReadOnlyList<SelectListItem> Dishes { get; init; } = [];
+
+    public bool IsFiltered => DishId is not null || Stars is not null;
+
+    public string? SelectedDishName => Dishes.FirstOrDefault(d => d.Value == DishId?.ToString())?.Text;
+
+    public string CountText => TotalCount == 1 ? "1 rating" : $"{TotalCount} ratings";
 }
 
 public class RatingRowViewModel

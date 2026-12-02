@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Admin.Web.Models.ViewModels;
 
 public class DishRatingsViewModel
@@ -14,4 +16,23 @@ public class DishRatingsViewModel
     public string? AiSummary { get; init; }
 
     public bool HasRatings => Count > 0;
+
+    public bool HasAiSummary => !string.IsNullOrWhiteSpace(AiSummary);
+
+    public string Initial => DishName.Length == 0 ? "?" : DishName[..1].ToUpperInvariant();
+
+    public string AverageText => Average?.ToString("0.0", CultureInfo.InvariantCulture) ?? "-";
+
+    public string CountText => Count == 1 ? "1 rating" : $"{Count} ratings";
+
+    public IReadOnlyList<StarBarViewModel> StarBars =>
+        Enumerable.Range(1, Distribution.Count)
+            .Reverse()
+            .Select(stars => new StarBarViewModel(stars, Distribution[stars - 1], PercentOf(Distribution[stars - 1])))
+            .ToList();
+
+    private int PercentOf(int ratings) =>
+        Count == 0 ? 0 : (int)Math.Round(ratings * 100.0 / Count, MidpointRounding.AwayFromZero);
 }
+
+public record StarBarViewModel(int Stars, int Count, int Percent);

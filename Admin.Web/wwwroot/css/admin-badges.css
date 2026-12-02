@@ -85,3 +85,27 @@
 .side-badge[hidden] {
   display: none;
 }
+
+.stars {
+  position: relative;
+  display: inline-block;
+  font: 400 16px/1 var(--text);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.stars-base {
+  color: rgba(28, 26, 21, .16);
+}
+
+.stars-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  color: var(--peel);
+}
+
+.stars-lg {
+  font-size: 22px;
+}
