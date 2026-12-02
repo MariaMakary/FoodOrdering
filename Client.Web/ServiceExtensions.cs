@@ -4,6 +4,7 @@ using Client.Web.Hubs;
 using Client.Web.Messaging;
 using Client.Web.Messaging.Consumers;
 using Client.Web.Models.Identity;
+using Client.Web.Options;
 using Client.Web.Repositories;
 using Client.Web.Services;
 using Microsoft.AspNetCore.Identity;
@@ -58,11 +59,26 @@ public static class ServiceExtensions
         services.AddScoped<IMenuSyncRepository, MenuSyncRepository>();
         services.AddScoped<IMenuSyncService, MenuSyncService>();
         services.AddScoped<IMessageLogWriter, MessageLogWriter>();
+        services.AddClientAi();
 
         services.AddClientSignalR();
 
         services.AddHostedService<OrderStatusChangedConsumer>();
         services.AddHostedService<MenuItemUpdatedConsumer>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddClientAi(this IServiceCollection services)
+    {
+        services.AddOptions<AiOptions>()
+            .BindConfiguration(AiOptions.SectionName)
+            .Validate(o => o.IsValid, $"{AiOptions.SectionName}:BaseUrl must be an absolute URL and {AiOptions.SectionName}:Timeout must be between 0 and {AiOptions.MaxTimeout.TotalSeconds} seconds.")
+            .ValidateOnStart();
+        services.AddMemoryCache();
+        services.AddHttpClient<IAiService, AiService>();
+        services.AddScoped<IRecommendationRepository, RecommendationRepository>();
+        services.AddScoped<IRecommendationService, RecommendationService>();
 
         return services;
     }

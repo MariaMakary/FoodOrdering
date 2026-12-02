@@ -57,6 +57,34 @@
     }
 </form>
 
+@if (!hasFilters && Model.Recommendations.Dishes.Count > 0)
+{
+    <section class="menu-group menu-reco" aria-labelledby="menu-reco-title">
+        <div class="menu-group__header">
+            <h2 id="menu-reco-title" class="h3 mb-0">You might also like</h2>
+            <p class="reco-note mb-0">
+                @if (Model.Recommendations.FromAi)
+                {
+                    <span class="reco-note__badge">AI pick</span>
+                    <span>Chosen for you from your past orders</span>
+                }
+                else
+                {
+                    <span>Popular right now</span>
+                }
+            </p>
+        </div>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+            @foreach (var dish in Model.Recommendations.Dishes)
+            {
+                <div class="col">
+                    <partial name="_DishCard" model="dish" />
+                </div>
+            }
+        </div>
+    </section>
+}
+
 @if (groups.Count == 0)
 {
     <div class="empty-state" role="status">

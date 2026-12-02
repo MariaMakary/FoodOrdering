@@ -17,5 +17,7 @@ public class ErrorHandlingExtensionsTests : ErrorPagesTestsBase
     protected override void UseErrorPages(WebApplication app) => app.UseErrorPages();
 
     protected override void AddHomeControllerServices(IServiceCollection services) =>
-        services.AddSingleton(Substitute.For<IMenuService>());
+        services
+            .AddSingleton(Substitute.For<IMenuService>())
+            .AddSingleton(Substitute.For<IRecommendationService>());
 }

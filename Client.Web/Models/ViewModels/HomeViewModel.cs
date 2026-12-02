@@ -9,4 +9,6 @@ public class HomeViewModel
     public IReadOnlyList<DishCardViewModel> FeaturedDishes { get; set; } = [];
 
     public IReadOnlyList<DishCardViewModel> Recommendations { get; set; } = [];
+
+    public bool RecommendationsFromAi { get; set; }
 }

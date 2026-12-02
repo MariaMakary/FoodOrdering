@@ -175,6 +175,7 @@ export STRIPE__SECRETKEY=sk_test_...
 export STRIPE__PUBLISHABLEKEY=pk_test_...
 export STRIPE__WEBHOOKSECRET=whsec_...
 export AI__APIKEY=...
+export AI__MODEL=gemini-3.5-flash-lite
 docker compose --profile apps up --build
 ```
 
@@ -250,7 +251,23 @@ If a setting is in more than one place, the later one wins: `appsettings.json` â
 
 The `RabbitMq` section is read into `Shared.Messaging.RabbitMqOptions` by `builder.Services.AddRabbitMq(builder.Configuration)` in each app's `Program.cs`. Use it in a class by injecting `IOptions<RabbitMqOptions>`. The optional `Outbox` section is read into `Shared.Persistence.Outbox.OutboxOptions` by `builder.Services.AddOutbox<TContext>()`.
 
-Stripe (UNI-75) and AI (UNI-34) settings will be added here with their own options classes when those tickets are done.
+| `Ai:ApiKey` | Client.Web | empty | `appsettings.Development.json` / `Ai__ApiKey` | Yes |
+| `Ai:Model` | Client.Web | empty | `appsettings.Development.json` / `Ai__Model` | No |
+| `Ai:BaseUrl` | Client.Web | Google Gemini API | `appsettings.json` | No |
+| `Ai:Timeout` | Client.Web | `00:00:10` | `appsettings.json` | No |
+
+The `Ai` section is read into `Client.Web.Options.AiOptions` by `AddClientAi()` (UNI-34). It powers "Recommended for you" on the Client home and menu pages with Google's Gemini API. Get a free key at https://aistudio.google.com (Get API key) and add it to `Client.Web/appsettings.Development.json`:
+
+```json
+"Ai": {
+  "ApiKey": "<your Gemini key>",
+  "Model": "gemini-3.5-flash-lite"
+}
+```
+
+Without a key, or when the AI is slow or down, the pages show the most ordered dishes instead, so the app works the same without AI.
+
+Stripe (UNI-75) settings will be added here with their own options class when that ticket is done.
 
 ### Changing a setting locally
 

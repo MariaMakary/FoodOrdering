@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Client.Web.Models;
+using Client.Web.Models.Identity;
 using Client.Web.Models.ViewModels;
 using Client.Web.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -8,13 +9,20 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Client.Web.Controllers;
 
-public class HomeController(IMenuService menu, ILogger<HomeController> logger) : Controller
+public class HomeController(IMenuService menu, IRecommendationService recommendations, ILogger<HomeController> logger) : Controller
 {
     [AllowAnonymous]
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         HomeViewModel model = await menu.GetHomeAsync(ct);
+        if (User.IsInRole(ClientRoles.Customer))
+        {
+            RecommendationsViewModel picks = await recommendations.GetForCustomerAsync(User.GetCustomerId(), ct);
+            model.Recommendations = picks.Dishes;
+            model.RecommendationsFromAi = picks.FromAi;
+        }
+
         return View(model);
     }
 

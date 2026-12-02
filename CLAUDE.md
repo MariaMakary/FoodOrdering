@@ -85,6 +85,13 @@ The 6 messages, their fields and JSON examples are in [docs/messages.md](docs/me
 - **Every message event is logged** (UNI-19), to the console and to the app's `MessageLogs` table, by the consumer base and the outbox dispatcher, never by hand. Each app registers its `MessageLogWriter` as `IMessageLogWriter` in `ServiceExtensions.cs`. A "Consumed" row is saved with the handler's data, so a handler that throws leaves only a "Failed" row.
 - **Health checks** (UNI-45): `AddRabbitMq` registers `RabbitMqHealthCheck` as `rabbitmq`. It only reads `RabbitMqConnection.IsOpen` and never connects. Each app adds its Npgsql check `database` in `AddClientHealthChecks()` / `AddAdminHealthChecks()` and maps the anonymous `/health` with `app.MapHealthEndpoint()` (`HealthCheckExtensions.cs`).
 
+## AI recommendations (UNI-34, DEC-006)
+
+- "Recommended for you" on the Client home and menu pages comes from Google's Gemini API, called only by `AiService` (`IAiService`, typed `HttpClient` from `AddHttpClient`). Controllers never call it; they call `IRecommendationService`.
+- The prompt has only dish names and categories, never a customer's name, address or phone.
+- `AiService` never throws for an AI problem: a missing key, an error status, a timeout (`Ai:Timeout`) or an answer that isn't a JSON list returns no names, and `RecommendationService` shows the most ordered dishes instead.
+- Picks are cached in `IMemoryCache` per customer and latest order: 6 hours for AI picks, 5 minutes for the fallback. A new order means new picks. Names the AI invents are dropped.
+
 ## Order statuses
 
 The full rules, the cancel race and the scenarios are DEC-001 in [docs/decisions-log.md](docs/decisions-log.md). Any change not in this table is refused and logged as a warning.
@@ -232,7 +239,7 @@ Tests that need a real PostgreSQL or RabbitMQ, for example foreign keys, unique 
 
 ## Links
 
-- [docs/decisions-log.md](docs/decisions-log.md): DEC-001 order statuses, DEC-002 exchange and queues, DEC-003 audit columns, DEC-004 outbox, DEC-005 dead letters
+- [docs/decisions-log.md](docs/decisions-log.md): DEC-001 order statuses, DEC-002 exchange and queues, DEC-003 audit columns, DEC-004 outbox, DEC-005 dead letters, DEC-006 AI recommendations
 - [docs/messages.md](docs/messages.md): the 6 messages with JSON examples
 - [docs/demo-monitoring.md](docs/demo-monitoring.md): the `/health` page and the RabbitMQ Management UI in the demo
 - [docs/erd-client.md](docs/erd-client.md) and [docs/erd-admin.md](docs/erd-admin.md): the database diagrams and rules

@@ -132,6 +132,17 @@
                 <p class="home-reco__eyebrow">Just for you, @User.GetFirstName()</p>
             }
             <h2 id="reco-title" class="home-section__title">Recommended for you</h2>
+            <p class="reco-note">
+                @if (Model.RecommendationsFromAi)
+                {
+                    <span class="reco-note__badge">AI pick</span>
+                    <span>Chosen for you by AI from your past orders.</span>
+                }
+                else
+                {
+                    <span>Popular with other customers right now.</span>
+                }
+            </p>
         </div>
         <div class="home-dishes">
             @foreach (DishCardViewModel dish in Model.Recommendations)
