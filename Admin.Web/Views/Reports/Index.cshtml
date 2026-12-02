@@ -64,7 +64,7 @@
     <section class="rp-summary" aria-label="Summary">
         <div class="rp-tile rp-tile-lead">
             <span class="rp-tile-label">Revenue</span>
-            <span class="rp-tile-value" data-summary="revenue">@ReportFormat.Money(Model.Summary.Revenue)</span>
+            <span class="rp-tile-value" data-summary="revenue">@Money.Format(Model.Summary.Revenue)</span>
             <span class="rp-tile-note">Paid, delivered orders only</span>
         </div>
         <div class="rp-tile">
@@ -73,7 +73,7 @@
         </div>
         <div class="rp-tile">
             <span class="rp-tile-label">Average order</span>
-            <span class="rp-tile-value" data-summary="averageOrderValue">@ReportFormat.Money(Model.Summary.AverageOrderValue)</span>
+            <span class="rp-tile-value" data-summary="averageOrderValue">@Money.Format(Model.Summary.AverageOrderValue)</span>
         </div>
         <div class="rp-tile">
             <span class="rp-tile-label">Average prep time</span>

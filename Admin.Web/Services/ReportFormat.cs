@@ -8,8 +8,6 @@ public static class ReportFormat
 
     public static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    public static string Money(decimal amount) => "$" + amount.ToString("#,##0.00", CultureInfo.InvariantCulture);
-
     public static string Count(int count) => count.ToString("#,##0", CultureInfo.InvariantCulture);
 
     public static string Minutes(double? minutes) =>

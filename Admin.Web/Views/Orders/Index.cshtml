@@ -3,6 +3,7 @@
 @using Admin.Web.Services
 @using Shared.Contracts.Enums
 @model OrderHistoryViewModel
+@inject Shared.Contracts.Formatting.RestaurantTime Clock
 @{
     ViewData["Title"] = "Order history";
     string? from = Model.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -85,8 +86,8 @@
                             <tr>
                                 <td><a class="oh-number" asp-action="Details" asp-route-id="@row.Id">@row.OrderNumber</a></td>
                                 <td class="oh-customer">@row.CustomerName</td>
-                                <td class="oh-date">@row.PlacedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
-                                <td class="oh-total text-end">@OrderDetailsTexts.Money(row.Total)</td>
+                                <td class="oh-date">@Clock.DateAndTime(row.PlacedAt)</td>
+                                <td class="oh-total text-end">@Money.Format(row.Total)</td>
                                 <td><span class="oh-pay" data-pay="@payState">@(payState == "Awaiting" ? "Awaiting payment" : payState)</span></td>
                                 <td><partial name="_StatusBadge" model="row.Status" /></td>
                             </tr>

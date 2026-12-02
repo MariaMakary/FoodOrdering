@@ -1,10 +1,8 @@
 @model Client.Web.Models.ViewModels.CheckoutViewModel
-@using System.Globalization
 @using Client.Web.Models.ViewModels
 @using Shared.Contracts.Enums
 @{
     ViewData["Title"] = "Checkout";
-    string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
 }
 
 <div class="cart-page">
@@ -88,13 +86,13 @@
                                 <span class="d-block small text-secondary">@string.Join(", ", item.Extras.Select(e => e.Name))</span>
                             }
                         </span>
-                        <span class="summary-list__price">@Money(item.LineTotal)</span>
+                        <span class="summary-list__price">@Money.Format(item.LineTotal)</span>
                     </li>
                 }
             </ul>
             <div class="cart-summary__row">
                 <span>Total</span>
-                <span class="cart-summary__total">@Money(Model.Cart.Subtotal)</span>
+                <span class="cart-summary__total">@Money.Format(Model.Cart.Subtotal)</span>
             </div>
             <button type="submit" class="btn btn-action btn-lg w-100 mt-3">Place order</button>
         </aside>

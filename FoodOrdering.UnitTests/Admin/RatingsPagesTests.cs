@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using Shared.Contracts.Formatting;
 using Shouldly;
 
 namespace FoodOrdering.UnitTests.Admin;
@@ -119,7 +120,7 @@ public class RatingsPagesTests
         body.ShouldContain("aria-label=\"2 out of 5 stars\"");
         body.ShouldContain("Tasty");
         body.ShouldContain("No comment");
-        body.ShouldContain("2026-11-28 12:30");
+        body.ShouldContain("28 Nov 2026, 14:30");
         body.ShouldNotContain("class=\"pagination\"");
     }
 
@@ -199,6 +200,7 @@ public class RatingsPagesTests
         builder.Services.AddAdminIdentity();
         builder.Services.AddControllersWithViews();
         builder.Services.AddSingleton(_ratings);
+        builder.Services.AddSingleton(RestaurantTime.FromId("Asia/Beirut"));
         builder.Services.AddSingleton(Substitute.For<IDashboardService>());
 
         WebApplication app = builder.Build();

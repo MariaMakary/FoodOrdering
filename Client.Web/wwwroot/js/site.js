@@ -1,4 +1,35 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+(() => {
+  const busyClass = "is-busy";
 
-// Write your JavaScript code.
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== "post") {
+      return;
+    }
+
+    const buttons = [...form.querySelectorAll("button[type=submit], button:not([type]), input[type=submit]")];
+    window.setTimeout(() => {
+      if (event.defaultPrevented) {
+        return;
+      }
+
+      buttons.forEach((button) => {
+        button.disabled = true;
+        button.classList.add(busyClass);
+        button.setAttribute("aria-busy", "true");
+      });
+    }, 0);
+  });
+
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) {
+      return;
+    }
+
+    document.querySelectorAll("." + busyClass).forEach((button) => {
+      button.disabled = false;
+      button.classList.remove(busyClass);
+      button.removeAttribute("aria-busy");
+    });
+  });
+})();

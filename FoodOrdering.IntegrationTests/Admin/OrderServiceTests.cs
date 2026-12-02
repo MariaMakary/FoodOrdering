@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Shared.Contracts.Enums;
+using Shared.Contracts.Formatting;
 using Shared.Contracts.Messages;
 using Shared.Persistence.Outbox;
 using Shouldly;
@@ -53,6 +54,7 @@ public class OrderServiceTests(PostgresFixture postgres)
                 new OrderRepository(context),
                 new EfOutbox<AdminDbContext>(context),
                 Substitute.For<IAdminNotifier>(),
+                RestaurantTime.FromId("UTC"),
                 NullLogger<OrderService>.Instance);
             result = await service.AcceptAsync(orderId, 25, staffId);
         }
@@ -282,6 +284,7 @@ public class OrderServiceTests(PostgresFixture postgres)
             new OrderRepository(context),
             new EfOutbox<AdminDbContext>(context),
             Substitute.For<IAdminNotifier>(),
+            RestaurantTime.FromId("UTC"),
             NullLogger<OrderService>.Instance);
 
     private async Task<OrderHistoryViewModel> HistoryAsync(

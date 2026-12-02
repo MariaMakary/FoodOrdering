@@ -1,6 +1,7 @@
 @using System.Globalization
 @using Admin.Web.Models.ViewModels
 @model RatingsListViewModel
+@inject Shared.Contracts.Formatting.RestaurantTime Clock
 @{
     ViewData["Title"] = "Ratings";
 }
@@ -84,7 +85,7 @@
                                     }
                                 </td>
                                 <td class="rt-customer">@row.CustomerName</td>
-                                <td class="rt-date">@row.RatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+                                <td class="rt-date">@Clock.DateAndTime(row.RatedAt)</td>
                             </tr>
                         }
                     </tbody>

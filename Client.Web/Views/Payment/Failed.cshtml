@@ -1,9 +1,8 @@
 @model Client.Web.Models.ViewModels.PaymentFailedViewModel
-@using System.Globalization
 @using Shared.Contracts.Enums
 @{
     ViewData["Title"] = "Payment not completed";
-    string total = "$" + Model.Total.ToString("0.00", CultureInfo.InvariantCulture);
+    string total = Money.Format(Model.Total);
 }
 
 <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />

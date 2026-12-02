@@ -5,6 +5,7 @@ using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using Shared.Contracts.Enums;
+using Shared.Contracts.Formatting;
 
 namespace Admin.Web.Reports.Pdf;
 
@@ -58,8 +59,8 @@ public class ReportDocument(ReportDataDto report, DateTime generatedAtLocal) : I
         return
         [
             ["Total orders", ReportFormat.Count(summary.TotalOrders)],
-            ["Revenue (paid, delivered orders)", ReportFormat.Money(summary.Revenue)],
-            ["Average order value", ReportFormat.Money(summary.AverageOrderValue)],
+            ["Revenue (paid, delivered orders)", Money.Format(summary.Revenue)],
+            ["Average order value", Money.Format(summary.AverageOrderValue)],
             ["Average prep time", ReportFormat.Minutes(summary.AveragePrepMinutes)],
             ["Cancellation rate", ReportFormat.Percent(summary.CancellationRate)]
         ];
@@ -71,7 +72,7 @@ public class ReportDocument(ReportDataDto report, DateTime generatedAtLocal) : I
             {
                 day,
                 ReportFormat.Count(report.OrdersPerDay.Values[i]),
-                ReportFormat.Money(i < report.RevenuePerDay.Values.Count ? report.RevenuePerDay.Values[i] : 0m)
+                Money.Format(i < report.RevenuePerDay.Values.Count ? report.RevenuePerDay.Values[i] : 0m)
             })
             .ToList();
 

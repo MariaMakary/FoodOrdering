@@ -3,6 +3,7 @@
 @using Admin.Web.Models.ViewModels
 @using Admin.Web.Services
 @model MessageLogViewModel
+@inject Shared.Contracts.Formatting.RestaurantTime Clock
 @{
     ViewData["Title"] = "Message log";
     bool filtered = Model.Type is not null || Model.Direction is not null || Model.Status is not null;
@@ -91,7 +92,7 @@
                         @foreach (MessageLogRowViewModel row in Model.Rows)
                         {
                             <tr class="km-row" data-payload-row>
-                                <td class="km-time">@MessageLogTexts.TimeOf(row.CreatedAt)</td>
+                                <td class="km-time">@MessageLogTexts.TimeOf(row.CreatedAt, Clock)</td>
                                 <td>
                                     <button type="button" class="km-open" data-bs-toggle="modal" data-bs-target="#message-payload-modal"
                                             data-type="@row.Type"
@@ -99,7 +100,7 @@
                                             data-queue="@row.Queue"
                                             data-direction="@MessageLogTexts.ArrowOf(row.Direction) @MessageLogTexts.DirectionTitleOf(row.Direction)"
                                             data-status="@MessageLogTexts.StatusTitleOf(row.Status)"
-                                            data-time="@MessageLogTexts.TimeOf(row.CreatedAt) UTC"
+                                            data-time="@MessageLogTexts.TimeOf(row.CreatedAt, Clock)"
                                             data-error="@row.Error"
                                             data-payload="@row.Payload">
                                         <span class="km-type">@row.Type</span>

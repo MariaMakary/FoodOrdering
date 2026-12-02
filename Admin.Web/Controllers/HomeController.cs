@@ -8,10 +8,7 @@ namespace Admin.Web.Controllers;
 
 public class HomeController(ILogger<HomeController> logger) : Controller
 {
-    public IActionResult Index()
-    {
-        return View();
-    }
+    public IActionResult Index() => RedirectToAction("Index", "Dashboard");
 
     [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

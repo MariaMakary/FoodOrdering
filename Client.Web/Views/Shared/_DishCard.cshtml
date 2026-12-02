@@ -1,5 +1,4 @@
 @model Client.Web.Models.ViewModels.DishCardViewModel
-@using System.Globalization
 
 <article class="card dish-card h-100 @(Model.IsAvailable ? "" : "dish-card--sold-out")">
     <div class="dish-card__photo">
@@ -11,7 +10,7 @@
         {
             <span class="dish-card__placeholder" aria-hidden="true">@Model.Name[..1]</span>
         }
-        <span class="price-sticker">$@Model.Price.ToString("0.00", CultureInfo.InvariantCulture)</span>
+        <span class="price-sticker">@Money.Format(Model.Price)</span>
         @if (!Model.IsAvailable)
         {
             <span class="dish-card__sold-out">Sold out</span>

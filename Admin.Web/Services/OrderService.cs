@@ -3,6 +3,7 @@ using Admin.Web.Models.Entities;
 using Admin.Web.Models.ViewModels;
 using Admin.Web.Repositories;
 using Shared.Contracts.Enums;
+using Shared.Contracts.Formatting;
 using Shared.Contracts.Messages;
 using Shared.Persistence.Outbox;
 
@@ -12,6 +13,7 @@ public class OrderService(
     IOrderRepository orders,
     IOutbox outbox,
     IAdminNotifier notifier,
+    RestaurantTime clock,
     ILogger<OrderService> logger) : IOrderService
 {
     public async Task<OrderHistoryViewModel> GetHistoryAsync(
@@ -25,8 +27,8 @@ public class OrderService(
         string? cleanSearch = CleanSearch(search);
         var filter = new OrderHistoryFilter(
             status,
-            from?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
-            to?.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            from is DateOnly first ? RestaurantDay.StartOfDayUtc(first, clock.Zone) : null,
+            to is DateOnly last ? RestaurantDay.StartOfDayUtc(last.AddDays(1), clock.Zone) : null,
             cleanSearch);
 
         int totalCount = await orders.CountHistoryAsync(filter, ct);

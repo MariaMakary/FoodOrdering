@@ -1,15 +1,14 @@
 @model Client.Web.Models.ViewModels.OrderConfirmationViewModel
-@using System.Globalization
 @using Client.Web.Models.ViewModels
 @using Client.Web.Services
 @using Shared.Contracts.Enums
+@inject Shared.Contracts.Formatting.RestaurantTime Clock
 @{
     ViewData["Title"] = $"Order {Model.OrderNumber} placed";
-    string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
     bool pickup = Model.DeliveryType == DeliveryType.Pickup;
     string statusText = OrderStatusTexts.HeadlineOf(Model.Status, Model.DeliveryType);
     string statusHint = OrderStatusTexts.ConfirmationHintOf(Model.Status);
-    string? eta = Model.EstimatedTime?.ToString("O", CultureInfo.InvariantCulture);
+    string? eta = Model.EstimatedTime is { } etaValue ? RestaurantTime.Iso(etaValue) : null;
 }
 
 <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
@@ -37,7 +36,7 @@
 
         <div id="eta-@Model.OrderId" class="order-eta" hidden="@(eta is null)">
             <span>@(pickup ? "Ready around" : "Arriving around")</span>
-            <time class="order-eta__time" datetime="@eta" data-local-time>@Model.EstimatedTime?.ToString("HH:mm", CultureInfo.InvariantCulture)</time>
+            <time class="order-eta__time" datetime="@eta">@(Model.EstimatedTime is { } etaTime ? Clock.Time(etaTime) : null)</time>
         </div>
 
         <div class="order-actions">
@@ -64,13 +63,13 @@
                             <span class="order-lines__extras">@string.Join(", ", item.Extras.Select(e => e.Name))</span>
                         }
                     </span>
-                    <span class="order-lines__price">@Money(item.LineTotal)</span>
+                    <span class="order-lines__price">@Money.Format(item.LineTotal)</span>
                 </li>
             }
         </ul>
         <div class="order-total">
             <span>Total</span>
-            <span class="order-total__value">@Money(Model.Total)</span>
+            <span class="order-total__value">@Money.Format(Model.Total)</span>
         </div>
         <div class="order-where">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
@@ -83,6 +82,5 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/local-time.js" asp-append-version="true"></script>
     <partial name="_OrderTrackingScripts" />
 }

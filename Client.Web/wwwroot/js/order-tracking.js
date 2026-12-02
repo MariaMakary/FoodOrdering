@@ -15,7 +15,8 @@
 
   const badgeLabel = (status) => anyTextsOf(status)?.badge ?? status;
 
-  const formatTime = (date) => date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const timeZone = script.dataset.timeZone || undefined;
+  const formatTime = (date) => date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone });
 
   const updateBadges = (orderId, status) => {
     document.querySelectorAll(`[data-order-id="${orderId}"] [data-status-badge]`).forEach((badge) => {

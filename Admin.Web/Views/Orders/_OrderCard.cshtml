@@ -43,7 +43,7 @@
     </ul>
     <div class="kb-foot">
         <div class="kb-foot-row">
-            <span class="kb-total">$@Model.Total.ToString("0.00", CultureInfo.InvariantCulture)</span>
+            <span class="kb-total">@Money.Format(Model.Total)</span>
             <span class="kb-pay" data-pay="@OrderCards.PayStateOf(Model.IsPaid, Model.PaymentMethod)">
                 <span class="kb-pay-paid">Paid</span>
                 <span class="kb-pay-cash">Cash</span>

@@ -1,9 +1,8 @@
 @model IReadOnlyList<Client.Web.Models.ViewModels.OrderListItemViewModel>
-@using System.Globalization
 @using Client.Web.Models.ViewModels
+@inject Shared.Contracts.Formatting.RestaurantTime Clock
 @{
     ViewData["Title"] = "My orders";
-    string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
 }
 
 <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
@@ -34,13 +33,13 @@ else
             <li class="order-row" data-order-id="@order.Id" data-order-number="@order.OrderNumber">
                 <div class="order-row__main">
                     <span class="order-row__number">@order.OrderNumber</span>
-                    <time class="order-row__date" data-local-time="date" datetime="@order.CreatedAt.ToString("O", CultureInfo.InvariantCulture)">@order.CreatedAt.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture) UTC</time>
+                    <time class="order-row__date" datetime="@RestaurantTime.Iso(order.CreatedAt)">@Clock.DateAndTime(order.CreatedAt)</time>
                 </div>
                 <div class="order-row__status">
                     <partial name="_StatusBadge" model="order.Status" />
                     <partial name="_PaymentBadge" model="(order.PaymentStatus, order.DeliveryType, order.Status)" />
                 </div>
-                <span class="order-row__total">@Money(order.Total)</span>
+                <span class="order-row__total">@Money.Format(order.Total)</span>
                 <a class="btn btn-sm btn-brand order-row__view" asp-action="Details" asp-route-id="@order.Id" aria-label="View order @order.OrderNumber">View</a>
             </li>
         }
@@ -48,6 +47,5 @@ else
 }
 
 @section Scripts {
-    <script src="~/js/local-time.js" asp-append-version="true"></script>
     <partial name="_OrderTrackingScripts" />
 }

@@ -46,7 +46,7 @@
         </div>
         <div class="kd-tile">
             <span class="kd-tile-label">Revenue today</span>
-            <span class="kd-tile-value">$@Model.TodayRevenue.ToString("0.00", CultureInfo.InvariantCulture)</span>
+            <span class="kd-tile-value">@Money.Format(Model.TodayRevenue)</span>
             <span class="kd-tile-note">Paid orders only</span>
         </div>
         <div class="kd-tile">
@@ -81,7 +81,7 @@
                             <span class="kd-row-number">@order.OrderNumber</span>
                             <span class="kd-row-who">@order.CustomerName <span class="kd-row-time">· @order.PlacedAtLocal.ToString("HH:mm", CultureInfo.InvariantCulture)</span></span>
                             <partial name="_StatusBadge" model="order.Status" />
-                            <span class="kd-row-total">$@order.Total.ToString("0.00", CultureInfo.InvariantCulture)</span>
+                            <span class="kd-row-total">@Money.Format(order.Total)</span>
                         </a>
                     </li>
                 }

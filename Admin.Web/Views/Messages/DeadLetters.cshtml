@@ -2,6 +2,7 @@
 @using Admin.Web.Models.ViewModels
 @using Admin.Web.Services
 @model DeadLetterViewModel
+@inject Shared.Contracts.Formatting.RestaurantTime Clock
 @{
     ViewData["Title"] = "Dead letters";
 }
@@ -52,10 +53,10 @@
         {
             @foreach (DeadLetterRowViewModel row in Model.Rows)
             {
-                <article class="km-dead" aria-label="@row.Type failed at @MessageLogTexts.TimeOf(row.FailedAt)">
+                <article class="km-dead" aria-label="@row.Type failed at @MessageLogTexts.TimeOf(row.FailedAt, Clock)">
                     <div class="km-dead-what">
                         <span class="km-type">@row.Type</span>
-                        <span class="km-dead-time">@MessageLogTexts.TimeOf(row.FailedAt)</span>
+                        <span class="km-dead-time">@MessageLogTexts.TimeOf(row.FailedAt, Clock)</span>
                     </div>
                     <div class="km-dead-why">
                         <span class="km-dead-where">@row.OriginalQueue · <span class="km-id" title="@row.MessageId">@MessageLogTexts.ShortIdOf(row.MessageId)</span></span>

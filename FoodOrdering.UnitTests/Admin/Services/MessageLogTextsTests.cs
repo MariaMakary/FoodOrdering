@@ -1,5 +1,6 @@
 using Admin.Web.Models.Enums;
 using Admin.Web.Services;
+using Shared.Contracts.Formatting;
 using Shouldly;
 
 namespace FoodOrdering.UnitTests.Admin.Services;
@@ -60,6 +61,6 @@ public class MessageLogTextsTests
     {
         DateTime utc = new(2026, 11, 30, 20, 41, 5, DateTimeKind.Utc);
 
-        MessageLogTexts.TimeOf(utc).ShouldBe("30 Nov · 20:41:05");
+        MessageLogTexts.TimeOf(utc, RestaurantTime.FromId("Asia/Beirut")).ShouldBe("30 Nov · 22:41:05");
     }
 }

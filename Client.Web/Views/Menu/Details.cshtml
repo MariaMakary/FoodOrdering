@@ -3,7 +3,6 @@
 @using Client.Web.Models.ViewModels
 @{
     ViewData["Title"] = Model.Name;
-    string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
     string Raw(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture);
     bool signedIn = User.Identity?.IsAuthenticated == true;
 }
@@ -39,7 +38,7 @@
             <span class="dish-card__category">@Model.CategoryName</span>
             <h1 class="display-title mb-2">@Model.Name</h1>
             <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="fs-3 fw-bold">@Money(Model.Price)</span>
+                <span class="fs-3 fw-bold">@Money.Format(Model.Price)</span>
                 @if (Model.IsVegetarian)
                 {
                     <span class="badge veg-badge">Vegetarian</span>
@@ -72,7 +71,7 @@
                                        name="@nameof(AddToCartViewModel.ExtraIds)" value="@extra.Id" data-price="@Raw(extra.Price)" />
                                 <label class="form-check-label d-flex justify-content-between w-100" for="extra-@extra.Id">
                                     <span>@extra.Name</span>
-                                    <span class="text-secondary">+@Money(extra.Price)</span>
+                                    <span class="text-secondary">+@Money.Format(extra.Price)</span>
                                 </label>
                             </div>
                         }
@@ -87,7 +86,7 @@
                     </div>
                     <div class="ms-auto text-end">
                         <span class="d-block text-secondary small">Total</span>
-                        <output id="line-total" class="fs-4 fw-bold" aria-live="polite">@Money(Model.Price)</output>
+                        <output id="line-total" class="fs-4 fw-bold" aria-live="polite">@Money.Format(Model.Price)</output>
                     </div>
                 </div>
 
@@ -121,7 +120,7 @@
                 const extras = [...form.querySelectorAll("input[data-price]:checked")]
                     .reduce((sum, box) => sum + Number(box.dataset.price), 0);
                 const count = Math.min(Math.max(parseInt(quantity.value, 10) || 1, @CartLimits.MinQuantity), @CartLimits.MaxQuantity);
-                total.textContent = "$" + ((basePrice + extras) * count).toFixed(2);
+                total.textContent = "$" + ((basePrice + extras) * count).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             };
 
             form.addEventListener("input", update);
