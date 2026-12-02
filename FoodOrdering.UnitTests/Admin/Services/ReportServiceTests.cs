@@ -1,5 +1,9 @@
+using Admin.Web.Options;
+using Admin.Web.Repositories;
 using Admin.Web.Services;
+using NSubstitute;
 using Shouldly;
+using MsOptions = Microsoft.Extensions.Options.Options;
 
 namespace FoodOrdering.UnitTests.Admin.Services;
 
@@ -41,5 +45,16 @@ public class ReportServiceTests
 
         to.ShouldBe(Today);
         (to.DayNumber - from.DayNumber + 1).ShouldBe(ReportService.MaxDays);
+    }
+
+    [Fact]
+    public void GetRestaurantNow_ShouldBeTheRestaurantsLocalTime_WhenUtcIsStillTheDayBefore()
+    {
+        var service = new ReportService(
+            Substitute.For<IReportRepository>(),
+            MsOptions.Create(new RestaurantOptions { TimeZone = "Asia/Beirut" }),
+            new FixedTimeProvider(new DateTimeOffset(2026, 11, 30, 23, 30, 0, TimeSpan.Zero)));
+
+        service.GetRestaurantNow().ShouldBe(new DateTime(2026, 12, 1, 1, 30, 0));
     }
 }

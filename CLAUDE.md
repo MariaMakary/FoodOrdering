@@ -35,6 +35,7 @@ Follow [README.md](README.md): put `POSTGRES_USER`, `POSTGRES_PASSWORD`, `RABBIT
 | `Hubs/` | SignalR hubs and the notifiers that send their events (`IOrderNotifier`, `OrderHubNotifier`) |
 | `Options/` | Settings classes used by only this app (e.g. `StripeOptions`) |
 | `ViewComponents/` | View components for parts of the layout that need data (e.g. Admin `PendingOrdersBadgeViewComponent`). They call a service, like a controller. |
+| `Reports/Pdf/` | Admin only: QuestPDF documents (`ReportDocument`, UNI-94). The export service builds them; they never read data themselves. |
 
 - Register every service and repository in `ServiceExtensions.cs` (`AddClientServices()` / `AddAdminServices()`), not in `Program.cs`. Use `AddScoped`, the same lifetime as the `DbContext`. A SignalR notifier is `AddSingleton`, because it only wraps the singleton `IHubContext`.
 - `IExampleService` and `IExampleRepository` in `Admin.Web` only show the pattern. Delete them in the PR that adds Admin's first real service (Client's were deleted in UNI-63).
@@ -195,6 +196,7 @@ Staff accounts are managed only through `IStaffService` (`/Staff`, `AdminOnly`, 
 - Reuse the shared partials in `Views/Shared/` instead of copying markup: `_StatusBadge` (order status), `_DishCard` (menu item), `_Stars` (rating). Client order pages load live tracking with `_OrderTrackingScripts`.
 - Client order status words (badge, headline, hint, timeline step) come only from `Client.Web/Services/OrderStatusTexts.cs`. Views call it, and `order-tracking.js` gets the same texts as JSON from `_OrderTrackingScripts`, so never type a status text in a view or in JavaScript (UNI-105).
 - The SignalR browser client comes from libman (`libman.json`, `@microsoft/signalr@11.0.0`) in both apps. Run `dotnet libman restore` in the app folder; never copy the file by hand.
+- Admin `/Reports` (UNI-92) draws its charts with Chart.js from libman (`chart.js@4.5.1` in `wwwroot/lib/chartjs`). `wwwroot/js/reports.js` reads `/Reports/Data`, takes every chart colour from the CSS tokens, and points the Excel and PDF buttons at the range shown on screen.
 
 ## Tests
 

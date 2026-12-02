@@ -1,54 +1,149 @@
-@using System.Globalization
+@using System.Text.Json
+@using Admin.Web.Services
+@using Shared.Contracts.Enums
 @model Admin.Web.Models.ViewModels.ReportsViewModel
 @{
     ViewData["Title"] = "Reports";
-    string from = Model.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-    string to = Model.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    string from = ReportFormat.Day(Model.From);
+    string to = ReportFormat.Day(Model.To);
+    string statusTitles = JsonSerializer.Serialize(Enum.GetValues<OrderStatus>().ToDictionary(s => s.ToString(), OrderCards.TitleOf));
 }
 
-<h1 class="h3 mb-3">Reports</h1>
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-reports.css" asp-append-version="true" />
+}
 
-<form method="get" asp-action="Index" class="row g-2 align-items-end mb-4">
-    <div class="col-sm-4">
-        <label for="from" class="form-label small">From</label>
-        <input id="from" type="date" name="from" value="@from" class="form-control" />
-    </div>
-    <div class="col-sm-4">
-        <label for="to" class="form-label small">To</label>
-        <input id="to" type="date" name="to" value="@to" class="form-control" />
-    </div>
-    <div class="col-sm-4 d-flex gap-2">
-        <button type="submit" class="btn btn-primary flex-grow-1">Show</button>
-        <a class="btn btn-outline-secondary" asp-action="Data" asp-route-from="@from" asp-route-to="@to" target="_blank">Raw data</a>
-    </div>
-</form>
+<div class="rp" data-reports
+     data-data-url="@Url.Action("Data")"
+     data-excel-url="@Url.Action("ExportExcel")"
+     data-pdf-url="@Url.Action("ExportPdf")"
+     data-status-titles="@statusTitles">
+    <header class="rp-head">
+        <div class="rp-head-text">
+            <h1 class="rp-title">Reports</h1>
+            <span class="rp-period" data-report-period>@ReportFormat.Range(Model.From, Model.To) · @ReportFormat.DayCount(Model.From, Model.To)</span>
+        </div>
+        <div class="rp-exports">
+            <a class="btn btn-secondary" data-export="excel" asp-action="ExportExcel" asp-route-from="@from" asp-route-to="@to">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>
+                Excel
+            </a>
+            <a class="btn btn-outline-secondary" data-export="pdf" asp-action="ExportPdf" asp-route-from="@from" asp-route-to="@to">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>
+                PDF
+            </a>
+        </div>
+    </header>
 
-<div class="d-flex flex-wrap gap-2 mb-4">
-    <a class="btn btn-success" asp-action="ExportExcel" asp-route-from="@from" asp-route-to="@to">Download Excel</a>
-    <a class="btn btn-danger" asp-action="ExportPdf" asp-route-from="@from" asp-route-to="@to">Download PDF</a>
+    <form class="rp-filters" method="get" asp-action="Index" data-report-form>
+        <nav class="rp-chips" aria-label="Period">
+            @foreach (var period in Model.Periods)
+            {
+                string periodFrom = ReportFormat.Day(period.From);
+                string periodTo = ReportFormat.Day(period.To);
+                <a class="rp-chip" asp-action="Index" asp-route-from="@periodFrom" asp-route-to="@periodTo"
+                   data-period-from="@periodFrom" data-period-to="@periodTo"
+                   aria-current="@(period.IsSelected ? "page" : null)">@period.Label</a>
+            }
+        </nav>
+        <div class="rp-range">
+            <label class="rp-field">
+                <span class="rp-field-label">From</span>
+                <input type="date" name="from" value="@from" class="form-control" required data-report-from />
+            </label>
+            <label class="rp-field">
+                <span class="rp-field-label">To</span>
+                <input type="date" name="to" value="@to" class="form-control" required data-report-to />
+            </label>
+            <button type="submit" class="btn btn-primary">Apply</button>
+        </div>
+    </form>
+
+    <div class="alert alert-danger" role="alert" hidden data-report-error>The charts could not be loaded. Please try again.</div>
+
+    <section class="rp-summary" aria-label="Summary">
+        <div class="rp-tile rp-tile-lead">
+            <span class="rp-tile-label">Revenue</span>
+            <span class="rp-tile-value" data-summary="revenue">@ReportFormat.Money(Model.Summary.Revenue)</span>
+            <span class="rp-tile-note">Paid, delivered orders only</span>
+        </div>
+        <div class="rp-tile">
+            <span class="rp-tile-label">Orders</span>
+            <span class="rp-tile-value" data-summary="totalOrders">@ReportFormat.Count(Model.Summary.TotalOrders)</span>
+        </div>
+        <div class="rp-tile">
+            <span class="rp-tile-label">Average order</span>
+            <span class="rp-tile-value" data-summary="averageOrderValue">@ReportFormat.Money(Model.Summary.AverageOrderValue)</span>
+        </div>
+        <div class="rp-tile">
+            <span class="rp-tile-label">Average prep time</span>
+            <span class="rp-tile-value" data-summary="averagePrepMinutes">@ReportFormat.Minutes(Model.Summary.AveragePrepMinutes)</span>
+            <span class="rp-tile-note">Accepted to ready</span>
+        </div>
+        <div class="rp-tile">
+            <span class="rp-tile-label">Cancelled</span>
+            <span class="rp-tile-value" data-summary="cancellationRate">@ReportFormat.Percent(Model.Summary.CancellationRate)</span>
+            <span class="rp-tile-note">Of all orders placed</span>
+        </div>
+    </section>
+
+    <div class="rp-charts" data-report-charts aria-live="polite">
+        <section class="rp-card rp-card-wide" aria-labelledby="chart-orders-day">
+            <header class="rp-card-head">
+                <h2 id="chart-orders-day" class="rp-card-title">Orders per day</h2>
+                <span class="rp-card-peak" data-peak="ordersPerDay"></span>
+            </header>
+            <div class="rp-canvas">
+                <canvas data-chart="ordersPerDay" role="img" aria-label="Line chart of orders per day"></canvas>
+                <p class="rp-empty">No orders in this period.</p>
+            </div>
+        </section>
+        <section class="rp-card" aria-labelledby="chart-revenue-day">
+            <header class="rp-card-head">
+                <h2 id="chart-revenue-day" class="rp-card-title">Revenue per day</h2>
+                <span class="rp-card-peak" data-peak="revenuePerDay"></span>
+            </header>
+            <div class="rp-canvas">
+                <canvas data-chart="revenuePerDay" role="img" aria-label="Line chart of revenue per day"></canvas>
+                <p class="rp-empty">No revenue in this period.</p>
+            </div>
+        </section>
+        <section class="rp-card" aria-labelledby="chart-orders-hour">
+            <header class="rp-card-head">
+                <h2 id="chart-orders-hour" class="rp-card-title">Orders per hour</h2>
+                <span class="rp-card-peak" data-peak="ordersPerHour"></span>
+            </header>
+            <div class="rp-canvas">
+                <canvas data-chart="ordersPerHour" role="img" aria-label="Bar chart of orders per hour of the day"></canvas>
+                <p class="rp-empty">No orders in this period.</p>
+            </div>
+        </section>
+        <section class="rp-card" aria-labelledby="chart-top-dishes">
+            <header class="rp-card-head">
+                <h2 id="chart-top-dishes" class="rp-card-title">Top 10 dishes</h2>
+                <span class="rp-card-note">Quantity sold</span>
+            </header>
+            <div class="rp-canvas rp-canvas-tall">
+                <canvas data-chart="topDishes" role="img" aria-label="Bar chart of the 10 dishes sold most"></canvas>
+                <p class="rp-empty">No dishes sold in this period.</p>
+            </div>
+        </section>
+        <section class="rp-card" aria-labelledby="chart-status">
+            <header class="rp-card-head">
+                <h2 id="chart-status" class="rp-card-title">How orders ended</h2>
+                <span class="rp-card-note">Orders by status</span>
+            </header>
+            <div class="rp-canvas rp-canvas-tall">
+                <canvas data-chart="ordersByStatus" role="img" aria-label="Bar chart of orders by status"></canvas>
+                <p class="rp-empty">No orders in this period.</p>
+            </div>
+        </section>
+    </div>
+
+    <p class="rp-note">Days and hours are in the restaurant's time zone. Revenue counts paid, delivered orders only.</p>
 </div>
 
-<div class="row row-cols-2 row-cols-lg-5 g-3">
-    <div class="col"><div class="card h-100"><div class="card-body">
-        <div class="text-muted small">Orders</div>
-        <div class="fs-3 fw-bold">@Model.Summary.TotalOrders</div>
-    </div></div></div>
-    <div class="col"><div class="card h-100"><div class="card-body">
-        <div class="text-muted small">Revenue</div>
-        <div class="fs-3 fw-bold">$@Model.Summary.Revenue.ToString("0.00", CultureInfo.InvariantCulture)</div>
-    </div></div></div>
-    <div class="col"><div class="card h-100"><div class="card-body">
-        <div class="text-muted small">Average order</div>
-        <div class="fs-3 fw-bold">$@Model.Summary.AverageOrderValue.ToString("0.00", CultureInfo.InvariantCulture)</div>
-    </div></div></div>
-    <div class="col"><div class="card h-100"><div class="card-body">
-        <div class="text-muted small">Average prep time</div>
-        <div class="fs-3 fw-bold">@(Model.Summary.AveragePrepMinutes?.ToString("0.0", CultureInfo.InvariantCulture) ?? "-") min</div>
-    </div></div></div>
-    <div class="col"><div class="card h-100"><div class="card-body">
-        <div class="text-muted small">Cancelled</div>
-        <div class="fs-3 fw-bold">@((Model.Summary.CancellationRate * 100).ToString("0.0", CultureInfo.InvariantCulture))%</div>
-    </div></div></div>
-</div>
-
-<p class="text-muted small mt-3">Days and hours are in the restaurant's time zone. Revenue counts paid, delivered orders only.</p>
+@section Scripts {
+    <script src="~/lib/chartjs/dist/chart.umd.min.js"></script>
+    <script src="~/js/reports.js" asp-append-version="true"></script>
+}
