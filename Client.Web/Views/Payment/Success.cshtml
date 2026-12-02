@@ -1,0 +1,25 @@
+@model Client.Web.Models.ViewModels.PaymentSuccessViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Payment confirmed";
+}
+
+<link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+
+<section class="thanks-hero">
+    <span class="thanks-hero__check" aria-hidden="true">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+    </span>
+    <div>
+        <h1 class="thanks-hero__title">Payment confirmed</h1>
+        <p class="thanks-hero__lead">
+            You paid <strong>$@Model.Amount.ToString("0.00", CultureInfo.InvariantCulture)</strong> for order <strong>@Model.OrderNumber</strong>.
+            The restaurant can accept it now.
+        </p>
+    </div>
+</section>
+
+<div class="order-actions mb-5">
+    <a class="btn btn-action btn-lg" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">Track my order</a>
+    <a class="btn btn-link" asp-controller="Menu" asp-action="Index">Back to the menu</a>
+</div>
