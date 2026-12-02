@@ -1,0 +1,197 @@
+@model Client.Web.Models.ViewModels.OrderDetailsViewModel
+@using System.Globalization
+@using Client.Web.Models.ViewModels
+@using Shared.Contracts.Enums
+@{
+    ViewData["Title"] = $"Order {Model.OrderNumber}";
+    string Money(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
+    string Iso(DateTime value) => value.ToString("O", CultureInfo.InvariantCulture);
+    bool pickup = Model.DeliveryType == DeliveryType.Pickup;
+    bool stopped = Model.Status is OrderStatus.Rejected or OrderStatus.Cancelled;
+
+    string statusText = Model.Status switch
+    {
+        OrderStatus.Placed => "Waiting for the restaurant",
+        OrderStatus.Accepted => "Accepted",
+        OrderStatus.Preparing => "Being prepared",
+        OrderStatus.Ready => pickup ? "Ready to collect" : "Ready, waiting for the driver",
+        OrderStatus.OutForDelivery => "On the way",
+        OrderStatus.Delivered => pickup ? "Collected" : "Delivered",
+        OrderStatus.Rejected => "The restaurant couldn't take this order",
+        OrderStatus.Cancelled => "Cancelled",
+        _ => Model.Status.ToString()
+    };
+    string statusHint = Model.Status switch
+    {
+        OrderStatus.Placed => "You can still cancel it until the restaurant accepts it.",
+        OrderStatus.Accepted or OrderStatus.Preparing => "The kitchen is on it.",
+        OrderStatus.Ready => pickup ? "Come to the counter to pick it up." : "A driver will pick it up soon.",
+        OrderStatus.OutForDelivery => "Your food is on its way to you.",
+        OrderStatus.Delivered => "Enjoy your meal!",
+        OrderStatus.Cancelled => "You cancelled this order.",
+        _ => string.Empty
+    };
+
+    List<OrderStatus> steps = stopped
+        ? [OrderStatus.Placed, Model.Status]
+        : pickup
+            ? [OrderStatus.Placed, OrderStatus.Accepted, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.Delivered]
+            : [OrderStatus.Placed, OrderStatus.Accepted, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.OutForDelivery, OrderStatus.Delivered];
+    int currentStep = steps.IndexOf(Model.Status);
+
+    string StepName(OrderStatus status) => status switch
+    {
+        OrderStatus.OutForDelivery => "Out for delivery",
+        OrderStatus.Delivered => pickup ? "Collected" : "Delivered",
+        _ => status.ToString()
+    };
+
+    (string payLabel, string payClass) = Model.PaymentStatus switch
+    {
+        PaymentStatus.Paid => ("Paid", "pay-badge--paid"),
+        PaymentStatus.CashOnDelivery => (pickup ? "Pay at the counter" : "Cash on delivery", "pay-badge--cash"),
+        _ => ("Waiting for payment", "pay-badge--waiting")
+    };
+    string? eta = Model.EstimatedDeliveryTime is { } etaValue ? Iso(etaValue) : null;
+}
+
+<link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+
+<a class="ck-back" asp-action="Index">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+    My orders
+</a>
+
+<header class="menu-header">
+    <div>
+        <h1 class="display-title mb-2">Order @Model.OrderNumber</h1>
+        <p class="text-secondary mb-0">
+            Placed <time data-local-time="date" datetime="@Iso(Model.CreatedAt)">@Model.CreatedAt.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture) UTC</time>
+        </p>
+    </div>
+    <partial name="_StatusBadge" model="Model.Status" />
+</header>
+
+<div class="order-columns order-columns--page">
+    <section class="order-card order-status-card" aria-labelledby="status-title">
+        <h2 id="status-title" class="order-card__label">Order status</h2>
+        <div id="status-@Model.Id" class="order-status" data-order-id="@Model.Id" data-status="@Model.Status" data-delivery-type="@Model.DeliveryType" role="status" aria-live="polite">
+            <span class="order-status__dot @(Model.Status == OrderStatus.Placed ? "order-status__dot--waiting" : "") @(stopped ? "order-status__dot--stopped" : "")" aria-hidden="true"></span>
+            <div>
+                <p class="order-status__text" data-status-text>@statusText</p>
+                <p class="order-status__hint" data-status-hint hidden="@string.IsNullOrEmpty(statusHint)">@statusHint</p>
+            </div>
+        </div>
+
+        @if (Model.Status == OrderStatus.Rejected && !string.IsNullOrWhiteSpace(Model.RejectionReason))
+        {
+            <div class="order-reason">
+                <strong>Reason</strong>
+                <span>@Model.RejectionReason</span>
+            </div>
+        }
+
+        <div id="eta-@Model.Id" class="order-eta" hidden="@(eta is null || stopped || Model.Status == OrderStatus.Delivered)">
+            <span>@(pickup ? "Ready around" : "Arriving around")</span>
+            <time class="order-eta__time" datetime="@eta" data-local-time>@Model.EstimatedDeliveryTime?.ToString("HH:mm", CultureInfo.InvariantCulture)</time>
+        </div>
+
+        <ol class="order-timeline" aria-label="Order progress">
+            @for (int i = 0; i < steps.Count; i++)
+            {
+                OrderStatus step = steps[i];
+                OrderStatusHistoryViewModel? reached = Model.StatusHistory.LastOrDefault(h => h.Status == step);
+                string state = i < currentStep || (i == currentStep && Model.Status == OrderStatus.Delivered)
+                    ? "is-done"
+                    : i == currentStep ? "is-current" : "is-pending";
+                string tone = step is OrderStatus.Rejected or OrderStatus.Cancelled ? "is-stopped" : "";
+                <li id="step-@step" class="order-timeline__step @state @tone" data-step="@step" aria-current="@(i == currentStep ? "step" : null)">
+                    <span class="order-timeline__dot" aria-hidden="true"></span>
+                    <span class="order-timeline__name">@StepName(step)</span>
+                    @if (reached is not null)
+                    {
+                        <time class="order-timeline__time" data-local-time datetime="@Iso(reached.ChangedAt)">@reached.ChangedAt.ToString("HH:mm", CultureInfo.InvariantCulture)</time>
+                    }
+                    else
+                    {
+                        <span class="order-timeline__time"></span>
+                    }
+                </li>
+            }
+        </ol>
+
+        @if (Model.CanCancel || Model.CanRate)
+        {
+            <div class="order-actions">
+                @if (Model.CanRate)
+                {
+                    <a class="btn btn-action btn-lg" asp-controller="Ratings" asp-action="Create" asp-route-orderId="@Model.Id">Rate your order</a>
+                }
+                @if (Model.CanCancel)
+                {
+                    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="Cancel order @Model.OrderNumber? This can't be undone.">
+                        <button type="submit" class="btn btn-outline-danger rounded-pill px-4">Cancel order</button>
+                    </form>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="order-card order-ticket" aria-labelledby="ticket-title">
+        <div class="order-ticket__head">
+            <h2 id="ticket-title" class="h4 mb-0">Your items</h2>
+            <span class="pay-badge @payClass">@payLabel</span>
+        </div>
+        <div class="order-ticket__perforation" aria-hidden="true"></div>
+        <ul class="order-lines">
+            @foreach (OrderItemViewModel item in Model.Items)
+            {
+                <li>
+                    <span class="order-lines__qty">@(item.Quantity)×</span>
+                    <span>
+                        @item.Name
+                        @if (item.Extras.Count > 0)
+                        {
+                            <span class="order-lines__extras">@string.Join(", ", item.Extras.Select(e => e.Name))</span>
+                        }
+                    </span>
+                    <span class="order-lines__price">@Money(item.LineTotal)</span>
+                </li>
+            }
+        </ul>
+        <div class="order-total">
+            <span>Total</span>
+            <span class="order-total__value">@Money(Model.Total)</span>
+        </div>
+        <div class="order-where">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+            <div>
+                <strong>@(pickup ? "Pickup" : "Delivery")</strong>
+                <span>@(pickup ? "Collect it at the counter" : Model.Address)</span>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Notes))
+        {
+            <div class="order-where order-notes">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h10"></path></svg>
+                <div>
+                    <strong>Notes</strong>
+                    <span>@Model.Notes</span>
+                </div>
+            </div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/local-time.js" asp-append-version="true"></script>
+    <script>
+        document.querySelectorAll("form[data-confirm]").forEach((form) => {
+            form.addEventListener("submit", (event) => {
+                if (!confirm(form.dataset.confirm)) {
+                    event.preventDefault();
+                }
+            });
+        });
+    </script>
+}

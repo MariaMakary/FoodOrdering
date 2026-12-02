@@ -1,0 +1,10 @@
+@model Shared.Contracts.Enums.OrderStatus
+@using Shared.Contracts.Enums
+@{
+    string label = Model switch
+    {
+        OrderStatus.OutForDelivery => "Out for delivery",
+        _ => Model.ToString()
+    };
+}
+<span class="badge rounded-pill status-badge status-badge--@Model.ToString().ToLowerInvariant()" data-status-badge data-status="@Model">@label</span>
