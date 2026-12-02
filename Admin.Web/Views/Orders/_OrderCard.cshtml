@@ -1,10 +1,12 @@
 @using System.Globalization
+@using Admin.Web.Models.ViewModels
 @using Admin.Web.Services
 @model Admin.Web.Models.ViewModels.OrderCardViewModel
 @{
     DateTime placedAt = DateTime.SpecifyKind(Model.PlacedAt, DateTimeKind.Utc);
     int minutes = Math.Max(0, (int)(DateTime.UtcNow - placedAt).TotalMinutes);
     bool late = minutes >= OrderCards.LateAfterMinutesOf(Model.Status);
+    OrderActionsViewModel actions = OrderCards.ActionsOf(Model, Url.Action("Board", "Orders")!);
 }
 <article class="kb-ticket" id="order-@Model.Id"
          data-status="@Model.Status"
@@ -49,7 +51,7 @@
             </span>
         </div>
         <div class="kb-actions">
-            <partial name="_OrderCardActions" model="Model" />
+            <partial name="_OrderActions" model="actions" />
         </div>
     </div>
 </article>

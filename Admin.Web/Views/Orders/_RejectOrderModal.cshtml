@@ -1,0 +1,23 @@
+@using Admin.Web.Services
+<div class="modal fade order-reject-modal" id="reject-order-modal" tabindex="-1" aria-labelledby="reject-order-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form asp-controller="Orders" asp-action="Reject" method="post" class="modal-content" data-reject-form>
+            <div class="modal-header">
+                <h2 class="modal-title" id="reject-order-title">Reject <span class="oa-modal-number" data-reject-number>order</span>?</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="returnUrl" value="" data-reject-return-url />
+                <label for="reject-order-reason" class="form-label">Reason for the customer</label>
+                <textarea id="reject-order-reason" name="reason" class="form-control oa-reason" rows="3"
+                          maxlength="@OrderErrors.MaxReasonLength" required aria-describedby="reject-order-help"
+                          placeholder="Sorry, we are out of chicken today." data-reject-reason></textarea>
+                <p id="reject-order-help" class="oa-help">The customer sees this. Up to @OrderErrors.MaxReasonLength characters.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep order</button>
+                <button type="submit" class="btn oa-reject-submit">Reject order</button>
+            </div>
+        </form>
+    </div>
+</div>
