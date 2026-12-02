@@ -14,7 +14,7 @@ Tests are in `FoodOrdering.UnitTests` and `FoodOrdering.IntegrationTests`.
 
 ## How to run
 
-Follow [README.md](README.md): `docker compose up -d`, create `appsettings.Development.json` in each app, `dotnet tool restore`, then `dotnet run`. Secrets go only in the git-ignored `appsettings.Development.json`. We don't use `dotnet user-secrets` or `.env` files.
+Follow [README.md](README.md): put `POSTGRES_USER`, `POSTGRES_PASSWORD`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD` and `SEED_DEMO_PASSWORD` in a `.env` next to `docker-compose.yml`, `docker compose up -d` (only PostgreSQL and RabbitMQ; both apps are in the `apps` profile and start in Docker only with `docker compose --profile apps up --build`), create `appsettings.Development.json` in each app, `dotnet tool restore`, then `dotnet run`. App secrets go only in the git-ignored `appsettings.Development.json`. The git-ignored `.env` holds only the container logins and the demo password that `docker-compose.yml` reads. We don't use `dotnet user-secrets`.
 
 ## Folder layout
 
