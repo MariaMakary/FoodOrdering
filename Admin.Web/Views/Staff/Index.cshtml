@@ -17,7 +17,7 @@
             {
                 <strong>@disabledCount disabled</strong><span> · </span>
             }
-            @Model.Count @(Model.Count == 1 ? "account" : "accounts")
+            @Plural.Count(Model.Count, "account")
         </span>
         <a class="btn btn-primary mn-head-action" asp-action="Create">+ Add staff member</a>
     </header>
@@ -79,7 +79,3 @@
         }
     </section>
 </div>
-
-@section Scripts {
-    <script src="~/js/admin-staff.js" asp-append-version="true"></script>
-}

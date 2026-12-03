@@ -1,0 +1,34 @@
+@model (IReadOnlyList<Client.Web.Models.ViewModels.OrderItemViewModel> Items, decimal Total, Shared.Contracts.Enums.DeliveryType DeliveryType, string? Address)
+@using Client.Web.Models.ViewModels
+@using Shared.Contracts.Enums
+@{
+    bool pickup = Model.DeliveryType == DeliveryType.Pickup;
+}
+
+<ul class="order-lines">
+    @foreach (OrderItemViewModel item in Model.Items)
+    {
+        <li>
+            <span class="order-lines__qty">@(item.Quantity)×</span>
+            <span>
+                @item.Name
+                @if (item.Extras.Count > 0)
+                {
+                    <span class="order-lines__extras">@string.Join(", ", item.Extras.Select(e => e.Name))</span>
+                }
+            </span>
+            <span class="order-lines__price">@Money.Format(item.LineTotal)</span>
+        </li>
+    }
+</ul>
+<div class="order-total">
+    <span>Total</span>
+    <span class="order-total__value">@Money.Format(Model.Total)</span>
+</div>
+<div class="order-where">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+    <div>
+        <strong>@(pickup ? "Pickup" : "Delivery")</strong>
+        <span>@(pickup ? "Collect it at the counter" : Model.Address)</span>
+    </div>
+</div>

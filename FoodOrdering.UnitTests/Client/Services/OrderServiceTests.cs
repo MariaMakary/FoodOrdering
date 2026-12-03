@@ -175,6 +175,18 @@ public class OrderServiceTests
         await _carts.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task PlaceOrderAsync_ShouldFailAndDiscardTheChanges_WhenAnotherRequestOrderedTheSameCartFirst()
+    {
+        _orders.SaveChangesAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new DbUpdateConcurrencyException("The cart items were already removed.")));
+
+        ServiceResult<Guid> result = await _service.PlaceOrderAsync(_customer.Id, NewCheckout());
+
+        result.Error.ShouldBe(OrderErrors.CartChanged);
+        _orders.Received(1).DiscardChanges();
+    }
+
     [Theory]
     [InlineData(PaymentMethod.Online, PaymentStatus.Unpaid)]
     [InlineData(PaymentMethod.Cash, PaymentStatus.CashOnDelivery)]
@@ -210,7 +222,8 @@ public class OrderServiceTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task PlaceOrderAsync_ShouldFail_WhenADeliveryHasNoAddress(string? address)
+    [InlineData(" a ")]
+    public async Task PlaceOrderAsync_ShouldFail_WhenADeliveryHasNoFullAddress(string? address)
     {
         CheckoutViewModel checkout = NewCheckout();
         checkout.Address = address;

@@ -16,6 +16,7 @@ public class OutboxMessage
     public string Payload { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public DateTime? SentAt { get; set; }
+    public DateTime? FailedAt { get; set; }
     public int Attempts { get; set; }
     public string? LastError { get; set; }
 

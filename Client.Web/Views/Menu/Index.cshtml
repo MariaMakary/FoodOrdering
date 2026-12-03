@@ -1,14 +1,12 @@
 @model Client.Web.Models.ViewModels.MenuIndexViewModel
 @using System.Globalization
+@using Client.Web.Models.ViewModels
 @{
     ViewData["Title"] = "Menu";
     string? maxPrice = Model.MaxPrice?.ToString("0.##", CultureInfo.InvariantCulture);
     string? vegetarian = Model.Vegetarian ? "true" : null;
     bool hasFilters = Model.SelectedCategoryId is not null || Model.Search is not null || Model.Vegetarian || Model.MaxPrice is not null;
-    var groups = Model.Categories
-        .Select(c => (Category: c, Dishes: Model.Dishes.Where(d => d.CategoryName == c.Name).ToList()))
-        .Where(g => g.Dishes.Count > 0)
-        .ToList();
+    IReadOnlyList<MenuGroupViewModel> groups = Model.Groups;
 }
 
 <section class="menu-header">
@@ -16,7 +14,7 @@
         <h1 class="display-title mb-1">Our menu</h1>
         <p class="text-secondary mb-0">Cooked to order. Open a dish to add extras.</p>
     </div>
-    <p class="text-secondary fw-semibold mb-0" aria-live="polite">@(Model.Dishes.Count == 1 ? "1 dish" : $"{Model.Dishes.Count} dishes")</p>
+    <p class="text-secondary fw-semibold mb-0" aria-live="polite">@Plural.Count(Model.Dishes.Count, "dish", "dishes")</p>
 </section>
 
 <nav class="category-pills" aria-label="Categories">
@@ -100,7 +98,7 @@ else
         <section class="menu-group" aria-labelledby="category-@group.Category.Id">
             <div class="menu-group__header">
                 <h2 id="category-@group.Category.Id" class="h3 mb-0">@group.Category.Name</h2>
-                <span class="text-secondary">@(group.Dishes.Count == 1 ? "1 dish" : $"{group.Dishes.Count} dishes")</span>
+                <span class="text-secondary">@Plural.Count(group.Dishes.Count, "dish", "dishes")</span>
             </div>
             <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
                 @foreach (var dish in group.Dishes)

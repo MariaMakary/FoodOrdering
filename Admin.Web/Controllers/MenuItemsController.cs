@@ -137,7 +137,7 @@ public class MenuItemsController(IMenuService menu) : Controller
 
     private static string FieldFor(ServiceError error)
     {
-        if (error == MenuErrors.PhotoWrongType || error == MenuErrors.PhotoTooLarge)
+        if (error == MenuErrors.PhotoWrongType || error.Code == MenuErrors.PhotoTooLargeCode)
         {
             return nameof(MenuItemFormViewModel.Photo);
         }

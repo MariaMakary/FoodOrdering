@@ -40,6 +40,11 @@ public class OrderStatusService(
             order.RejectionReason = message.Reason;
         }
 
+        if (message.NewStatus == OrderStatus.Delivered && order.PaymentStatus == PaymentStatus.CashOnDelivery)
+        {
+            order.PaymentStatus = PaymentStatus.Paid;
+        }
+
         order.LastStatusChangedAt = message.ChangedAt;
 
         orders.AddHistory(new OrderStatusHistory

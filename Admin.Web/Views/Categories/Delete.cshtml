@@ -1,4 +1,5 @@
 @model Admin.Web.Models.ViewModels.CategoryViewModel
+@using Admin.Web.Services
 @{
     ViewData["Title"] = "Delete category";
 }
@@ -13,9 +14,17 @@
         <h1 id="delete-title" class="mn-panel-title">Delete "@Model.Name"?</h1>
         @if (Model.DishCount > 0)
         {
-            <p class="mn-warning">This category still has @Model.DishCount @(Model.DishCount == 1 ? "dish" : "dishes"). Move or delete them first.</p>
+            <p class="mn-warning">This category still has @Plural.Count(Model.DishCount, "dish", "dishes"). Move or delete them first.</p>
             <div class="mn-form-actions">
                 <a class="btn btn-secondary" asp-controller="MenuItems" asp-action="Index" asp-route-categoryId="@Model.Id">Show its dishes</a>
+                <a class="btn btn-link" asp-action="Index">Cancel</a>
+            </div>
+        }
+        else if (Model.HasOldDishes)
+        {
+            <p class="mn-warning">@MenuErrors.CategoryHasOldDishes.Message Customers don't see it, because it has no dishes.</p>
+            <div class="mn-form-actions">
+                <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.Id">Rename it</a>
                 <a class="btn btn-link" asp-action="Index">Cancel</a>
             </div>
         }

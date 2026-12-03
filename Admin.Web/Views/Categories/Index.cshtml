@@ -10,7 +10,7 @@
 <div class="mn-page">
     <header class="mn-head">
         <h1 class="mn-title">Categories</h1>
-        <span class="mn-counts">@Model.Count @(Model.Count == 1 ? "category" : "categories")</span>
+        <span class="mn-counts">@Plural.Count(Model.Count, "category", "categories")</span>
         <a class="btn btn-primary mn-head-action" asp-action="Create">+ New category</a>
     </header>
 
@@ -30,7 +30,7 @@
                 <div class="mn-row mn-category-row">
                     <a class="mn-row-main" asp-controller="MenuItems" asp-action="Index" asp-route-categoryId="@category.Id">
                         <span class="mn-category-name">@category.Name</span>
-                        <span class="mn-category-count">@category.DishCount @(category.DishCount == 1 ? "dish" : "dishes")</span>
+                        <span class="mn-category-count">@Plural.Count(category.DishCount, "dish", "dishes")</span>
                         <span class="mn-category-count mn-mono mn-category-position">@category.SortOrder</span>
                     </a>
                     <div class="mn-actions">

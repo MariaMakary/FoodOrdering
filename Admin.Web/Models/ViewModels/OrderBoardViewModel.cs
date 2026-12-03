@@ -5,6 +5,15 @@ namespace Admin.Web.Models.ViewModels;
 public class OrderBoardViewModel
 {
     public IReadOnlyList<OrderBoardColumnViewModel> Columns { get; init; } = [];
+
+    public int WaitingCount => CountOf(OrderStatus.Placed);
+
+    public int InKitchenCount => CountOf(OrderStatus.Accepted, OrderStatus.Preparing);
+
+    public int OutCount => CountOf(OrderStatus.OutForDelivery);
+
+    private int CountOf(params OrderStatus[] statuses) =>
+        Columns.Where(c => statuses.Contains(c.Status)).Sum(c => c.Orders.Count);
 }
 
 public class OrderBoardColumnViewModel

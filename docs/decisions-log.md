@@ -238,11 +238,12 @@ Without it, "save then publish" has two ways to go wrong:
 ### Rules
 
 - **Order:** rows are sent oldest `CreatedAt` first. If a row fails, the dispatcher stops for that round, so later rows (e.g. a `PaymentCompleted`) never overtake an earlier one (its `OrderPlaced`). The failed row keeps `SentAt = null`, `Attempts` goes up, and `LastError` holds the reason.
+- **A row that can't be read is set aside:** if a row's `Type` is unknown or its `Payload` isn't valid JSON for that type, retrying can never help. The dispatcher sets `FailedAt`, logs a "Failed" message row, and goes on with the next rows, so one bad row can't hold up every later message. Rows with `FailedAt` set are never picked up again; fix the row and clear `FailedAt` to send it. A RabbitMQ error is different: it stops the round as above and the row is tried again.
 - **At least once:** if the app stops after RabbitMQ confirmed but before `SentAt` is saved, the row is sent again. Consumers already ignore duplicates by `MessageId` (UNI-18), so this is safe.
 - **Only known messages:** `OutboxMessage.From` refuses a message type that has no queue in `RabbitMqTopology.Bindings`, so a message can't be saved that the dispatcher could never route.
 - **Payload** is the message JSON from `JsonOptions.Default`, stored as `text` like `MessageLog.Payload`. `Type` is the class name (`OrderPlaced`), the same as the RabbitMQ `Type` header.
 - **`IMessagePublisher.PublishAsync(MessageBase message)`** takes the base type, because the dispatcher only knows the type at runtime. The publisher finds the routing key with `RabbitMqTopology.RoutingKeyFor(message.GetType())`.
-- `PollInterval` (2 s) and `BatchSize` (50) are in the optional `Outbox` settings section.
+- `PollInterval` (2 s) and `BatchSize` (50) are in the optional `Outbox` settings section. Both must be more than zero; the app refuses to start otherwise.
 
 ### Why it lives in `Shared.Persistence`
 

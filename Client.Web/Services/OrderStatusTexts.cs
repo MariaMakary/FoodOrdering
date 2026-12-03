@@ -10,9 +10,10 @@ public static class OrderStatusTexts
 
     private static readonly JsonSerializerOptions ScriptJsonOptions = new(JsonSerializerDefaults.Web);
 
-    public static string BadgeOf(OrderStatus status) => status switch
+    public static string LabelOf(OrderStatus status, DeliveryType deliveryType) => status switch
     {
         OrderStatus.OutForDelivery => "Out for delivery",
+        OrderStatus.Delivered => IsPickup(deliveryType) ? "Collected" : "Delivered",
         _ => status.ToString()
     };
 
@@ -43,20 +44,13 @@ public static class OrderStatusTexts
     public static string ConfirmationHintOf(OrderStatus status) =>
         status == OrderStatus.Placed ? UpdatesLiveHint : FollowOrderHint;
 
-    public static string StepNameOf(OrderStatus status, DeliveryType deliveryType) => status switch
-    {
-        OrderStatus.OutForDelivery => "Out for delivery",
-        OrderStatus.Delivered => IsPickup(deliveryType) ? "Collected" : "Delivered",
-        _ => status.ToString()
-    };
-
     public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, OrderStatusTextSet>> ForScript() =>
         Enum.GetValues<DeliveryType>().ToDictionary(
             deliveryType => deliveryType.ToString(),
             deliveryType => (IReadOnlyDictionary<string, OrderStatusTextSet>)Enum.GetValues<OrderStatus>().ToDictionary(
                 status => status.ToString(),
                 status => new OrderStatusTextSet(
-                    BadgeOf(status),
+                    LabelOf(status, deliveryType),
                     HeadlineOf(status, deliveryType),
                     DetailsHintOf(status, deliveryType),
                     ConfirmationHintOf(status))));

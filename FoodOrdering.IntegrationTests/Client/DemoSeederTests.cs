@@ -2,6 +2,7 @@ using Client.Web;
 using Client.Web.Data;
 using Client.Web.Models.Entities;
 using Client.Web.Models.Identity;
+using Client.Web.Options;
 using FoodOrdering.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -151,12 +152,12 @@ public class DemoSeederTests(PostgresFixture postgres)
                 .AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["Seed:DemoPassword"] = DemoPassword,
-                    ["Seed:MenuPhotoBaseUrl"] = PhotoBaseUrl + "/",
-                    ["Seed:RestaurantTimeZone"] = "Asia/Beirut"
+                    ["Seed:MenuPhotoBaseUrl"] = PhotoBaseUrl + "/"
                 })
                 .Build())
             .AddDbContext<ClientDbContext>(options => options.UseNpgsql(connectionString))
             .AddClientIdentity()
+            .Configure<RestaurantOptions>(o => o.TimeZone = "Asia/Beirut")
             .BuildServiceProvider();
         await IdentitySeeder.SeedRolesAsync(services);
         return services;

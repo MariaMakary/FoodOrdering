@@ -271,6 +271,98 @@ public class PaymentServiceTests
     }
 
     [Fact]
+    public async Task StartCheckoutAsync_ShouldSendTheOpenSessionAgain_WhenTheCustomerAlreadyStartedPaying()
+    {
+        Order order = OnlineOrder();
+        order.Payment = new Payment
+        {
+            Id = Guid.NewGuid(), OrderId = order.Id, ProviderSessionId = SessionId, Status = PaymentAttemptStatus.Pending
+        };
+        _stripe.GetCheckoutSessionAsync(SessionId, Arg.Any<CancellationToken>())
+            .Returns(new StripeCheckoutSession(SessionId, StripeUrl, false, 2700, "usd", order.Id) { IsOpen = true });
+
+        ServiceResult<string> result = await _service.StartCheckoutAsync(order.Id, _customerId, SuccessUrl, CancelUrl);
+
+        result.Value.ShouldBe(StripeUrl);
+        await _stripe.DidNotReceiveWithAnyArgs().CreateCheckoutSessionAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task StartCheckoutAsync_ShouldStartANewSession_WhenThePendingOneIsNoLongerOpen()
+    {
+        Order order = OnlineOrder();
+        order.Payment = new Payment
+        {
+            Id = Guid.NewGuid(), OrderId = order.Id, ProviderSessionId = "cs_test_old", Status = PaymentAttemptStatus.Pending
+        };
+        _stripe.GetCheckoutSessionAsync("cs_test_old", Arg.Any<CancellationToken>())
+            .Returns(new StripeCheckoutSession("cs_test_old", null, false, 2700, "usd", order.Id) { IsOpen = false });
+        _stripe.CreateCheckoutSessionAsync(Arg.Any<StripeCheckoutRequest>(), Arg.Any<CancellationToken>())
+            .Returns(Session(order, isPaid: false));
+
+        ServiceResult<string> result = await _service.StartCheckoutAsync(order.Id, _customerId, SuccessUrl, CancelUrl);
+
+        result.Value.ShouldBe(StripeUrl);
+        order.Payment.ProviderSessionId.ShouldBe(SessionId);
+    }
+
+    [Fact]
+    public async Task ConfirmCheckoutAsync_ShouldReturnNotFound_WhenStripeHasNoSuchSession()
+    {
+        _stripe.GetCheckoutSessionAsync("cs_test_bogus", Arg.Any<CancellationToken>())
+            .Throws(new PaymentSessionNotFoundException("cs_test_bogus", new Exception()));
+
+        PaymentConfirmation confirmation = await _service.ConfirmCheckoutAsync("cs_test_bogus", _customerId);
+
+        confirmation.OrderId.ShouldBeNull();
+        confirmation.Error.ShouldBe(OrderErrors.OrderNotFound);
+    }
+
+    [Fact]
+    public async Task CloseCheckoutAsync_ShouldExpireTheOpenSession_WhenTheOrderHasAPendingPayment()
+    {
+        Order order = OnlineOrder();
+        order.Payment = new Payment
+        {
+            Id = Guid.NewGuid(), OrderId = order.Id, ProviderSessionId = SessionId, Status = PaymentAttemptStatus.Pending
+        };
+
+        await _service.CloseCheckoutAsync(order.Id);
+
+        await _stripe.Received(1).ExpireCheckoutSessionAsync(SessionId, Arg.Any<CancellationToken>());
+        order.Payment.Status.ShouldBe(PaymentAttemptStatus.Failed);
+        await _payments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CloseCheckoutAsync_ShouldDoNothing_WhenTheOrderHasNoPendingPayment()
+    {
+        Order order = OnlineOrder();
+
+        await _service.CloseCheckoutAsync(order.Id);
+
+        await _stripe.DidNotReceiveWithAnyArgs().ExpireCheckoutSessionAsync(default!, default);
+        await _payments.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task CloseCheckoutAsync_ShouldKeepThePaymentPending_WhenStripeIsUnavailable()
+    {
+        Order order = OnlineOrder();
+        order.Payment = new Payment
+        {
+            Id = Guid.NewGuid(), OrderId = order.Id, ProviderSessionId = SessionId, Status = PaymentAttemptStatus.Pending
+        };
+        _stripe.ExpireCheckoutSessionAsync(SessionId, Arg.Any<CancellationToken>())
+            .Throws(new PaymentGatewayException("down", new Exception()));
+
+        await _service.CloseCheckoutAsync(order.Id);
+
+        order.Payment.Status.ShouldBe(PaymentAttemptStatus.Pending);
+        await _payments.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
     public async Task HandleWebhookAsync_ShouldMarkThePendingPaymentFailed_WhenTheSessionExpired()
     {
         Order order = OnlineOrder();

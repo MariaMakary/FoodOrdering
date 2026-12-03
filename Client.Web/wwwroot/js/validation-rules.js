@@ -9,11 +9,11 @@
             return true;
         }
 
-        return $.trim(value).length > 0;
+        return $.trim(value).length >= (Number(params.min) || 1);
     });
 
-    $.validator.unobtrusive.adapters.add("requiredifdelivery", ["other", "value"], function (options) {
-        options.rules.requiredifdelivery = { other: options.params.other, value: options.params.value };
+    $.validator.unobtrusive.adapters.add("requiredifdelivery", ["other", "value", "min"], function (options) {
+        options.rules.requiredifdelivery = { other: options.params.other, value: options.params.value, min: options.params.min };
         options.messages.requiredifdelivery = options.message;
     });
 })(window.jQuery);

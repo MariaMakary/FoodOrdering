@@ -82,7 +82,6 @@ Both apps run in the `Development` environment, so each one loads `appsettings.D
   },
   "Stripe": {
     "SecretKey": "sk_test_...",
-    "PublishableKey": "pk_test_...",
     "WebhookSecret": "whsec_..."
   }
 }
@@ -172,7 +171,7 @@ Check that each app reaches its database and RabbitMQ at http://localhost:5211/h
 Online orders are paid on Stripe's own hosted Checkout page, through the official `Stripe.net` library and your Stripe test keys (UNI-75). Card numbers never reach our app.
 
 1. Create a free account at https://dashboard.stripe.com/register and stay in **test mode** (or a sandbox).
-2. Copy the test keys from https://dashboard.stripe.com/test/apikeys into `Stripe:SecretKey` (`sk_test_...`) and `Stripe:PublishableKey` (`pk_test_...`) in `Client.Web/appsettings.Development.json`.
+2. Copy the test secret key from https://dashboard.stripe.com/test/apikeys into `Stripe:SecretKey` (`sk_test_...`) in `Client.Web/appsettings.Development.json`. The publishable key isn't needed, because Stripe hosts the payment page.
 3. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) (`winget install Stripe.StripeCli` on Windows) and run `stripe login` once.
 4. While you test payments, keep this running in its own terminal. It prints a `whsec_...` signing secret; put it in `Stripe:WebhookSecret` and restart the Client:
 
@@ -216,7 +215,6 @@ docker compose start admin-web
 
 ```bash
 export STRIPE__SECRETKEY=sk_test_...
-export STRIPE__PUBLISHABLEKEY=pk_test_...
 export STRIPE__WEBHOOKSECRET=whsec_...
 export AI__APIKEY=...
 export AI__MODEL=gemini-3.5-flash-lite
@@ -293,7 +291,6 @@ If a setting is in more than one place, the later one wins: `appsettings.json` â
 | `Outbox:PollInterval` | both | `00:00:02` | code default, override in any settings file | No |
 | `Outbox:BatchSize` | both | `50` | code default, override in any settings file | No |
 | `Stripe:SecretKey` | Client.Web | none, must start with `sk_test_` | `appsettings.Development.json` / `Stripe__SecretKey` | Yes |
-| `Stripe:PublishableKey` | Client.Web | none | `appsettings.Development.json` / `Stripe__PublishableKey` | No, but keep it with the others |
 | `Stripe:WebhookSecret` | Client.Web | none (webhooks are refused without it) | `appsettings.Development.json` / `Stripe__WebhookSecret` | Yes |
 | `Stripe:Currency` | Client.Web | `usd` | `appsettings.json` | No |
 | `Stripe:ProductPrefix` | Client.Web | `Wasel order` | `appsettings.json` | No |

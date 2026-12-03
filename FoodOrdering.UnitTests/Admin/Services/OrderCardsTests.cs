@@ -196,16 +196,6 @@ public class OrderCardsTests
         actions.NextActionLabel.ShouldBe("Picked up");
     }
 
-    [Theory]
-    [InlineData(true, PaymentMethod.Online, "Paid")]
-    [InlineData(true, PaymentMethod.Cash, "Paid")]
-    [InlineData(false, PaymentMethod.Cash, "Cash")]
-    [InlineData(false, PaymentMethod.Online, "Awaiting")]
-    public void PayStateOf_ShouldShowHowTheOrderIsPaid(bool isPaid, PaymentMethod method, string expected)
-    {
-        OrderCards.PayStateOf(isPaid, method).ShouldBe(expected);
-    }
-
     [Fact]
     public void QuickEstimatedMinutes_ShouldIncludeTheDefaultAndStayWithinTheAllowedRange()
     {

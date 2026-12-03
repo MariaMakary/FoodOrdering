@@ -67,6 +67,21 @@ public class OrderStatusServiceTests
         AddedHistory().Note.ShouldBe("Out of chicken");
     }
 
+    [Theory]
+    [InlineData(PaymentStatus.CashOnDelivery, OrderStatus.Delivered, PaymentStatus.Paid)]
+    [InlineData(PaymentStatus.CashOnDelivery, OrderStatus.OutForDelivery, PaymentStatus.CashOnDelivery)]
+    [InlineData(PaymentStatus.Unpaid, OrderStatus.Delivered, PaymentStatus.Unpaid)]
+    public async Task ApplyStatusChangeAsync_ShouldMarkACashOrderPaid_WhenItIsDelivered(
+        PaymentStatus before, OrderStatus newStatus, PaymentStatus expected)
+    {
+        Order order = GivenOrder(OrderStatus.Ready, PlacedAt.AddMinutes(20));
+        order.PaymentStatus = before;
+
+        await _service.ApplyStatusChangeAsync(Message(order.Id, newStatus, PlacedAt.AddMinutes(30)));
+
+        order.PaymentStatus.ShouldBe(expected);
+    }
+
     [Fact]
     public async Task ApplyStatusChangeAsync_ShouldDoNothing_WhenTheOrderDoesNotExist()
     {

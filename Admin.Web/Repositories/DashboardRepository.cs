@@ -1,5 +1,6 @@
 using Admin.Web.Data;
 using Admin.Web.Models.Entities;
+using Admin.Web.Services;
 using Microsoft.EntityFrameworkCore;
 using Shared.Contracts.Enums;
 
@@ -12,10 +13,8 @@ public class DashboardRepository(AdminDbContext context) : IDashboardRepository
 
     public async Task<decimal> SumPaidRevenueBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) =>
         await context.Orders
-            .Where(o => o.PlacedAt >= fromUtc && o.PlacedAt < toUtc
-                && o.PaymentStatus == PaymentStatus.Paid
-                && o.Status != OrderStatus.Rejected
-                && o.Status != OrderStatus.Cancelled)
+            .Where(o => o.PlacedAt >= fromUtc && o.PlacedAt < toUtc)
+            .Where(Revenue.CountsOrder)
             .SumAsync(o => (decimal?)o.Total, ct) ?? 0m;
 
     public Task<int> CountPendingAsync(CancellationToken ct = default) =>

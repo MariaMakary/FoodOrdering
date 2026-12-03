@@ -92,7 +92,7 @@ public class OutboxDispatcherTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task DispatchPendingAsync_ShouldStopAtTheFirstFailure_SoLaterRowsKeepTheirOrder()
+    public async Task DispatchPendingAsync_ShouldStopAtTheFirstFailure_WhenPublishFailsSoLaterRowsKeepTheirOrder()
     {
         string connectionString = await postgres.CreateMigratedDatabaseAsync<ClientDbContext>();
         OrderCancelled first = NewMessage(DateTime.UtcNow.AddSeconds(-10));
@@ -105,6 +105,33 @@ public class OutboxDispatcherTests(PostgresFixture postgres)
 
         await _publisher.DidNotReceive().PublishAsync(Arg.Is<MessageBase>(m => m.MessageId == second.MessageId), Arg.Any<CancellationToken>());
         (await LoadAsync(connectionString, second.MessageId)).SentAt.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task DispatchPendingAsync_ShouldSetTheRowAsideAndSendTheNextOnes_WhenARowCannotBeRead()
+    {
+        string connectionString = await postgres.CreateMigratedDatabaseAsync<ClientDbContext>();
+        OrderCancelled broken = NewMessage(DateTime.UtcNow.AddSeconds(-10));
+        OrderCancelled next = NewMessage(DateTime.UtcNow);
+        await SaveAsync(connectionString, broken, next);
+        await using (ClientDbContext context = postgres.NewDbContext<ClientDbContext>(connectionString))
+        {
+            OutboxMessage row = await context.Set<OutboxMessage>().SingleAsync(m => m.Id == broken.MessageId);
+            row.Type = "RetiredMessage";
+            await context.SaveChangesAsync();
+        }
+        OutboxDispatcher<ClientDbContext> dispatcher = NewDispatcher(connectionString);
+
+        int sent = await dispatcher.DispatchPendingAsync();
+        int sentAgain = await dispatcher.DispatchPendingAsync();
+
+        sent.ShouldBe(1);
+        sentAgain.ShouldBe(0);
+        await _publisher.Received(1).PublishAsync(Arg.Is<MessageBase>(m => m.MessageId == next.MessageId), Arg.Any<CancellationToken>());
+        OutboxMessage setAside = await LoadAsync(connectionString, broken.MessageId);
+        setAside.SentAt.ShouldBeNull();
+        setAside.FailedAt.ShouldNotBeNull();
+        setAside.LastError!.ShouldContain("RetiredMessage");
     }
 
     [Fact]

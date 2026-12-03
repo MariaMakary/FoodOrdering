@@ -8,13 +8,14 @@ namespace Client.Web.Models.ViewModels;
 
 public class CheckoutViewModel
 {
-    public const string AddressRequiredMessage = "Enter a delivery address, or choose pickup.";
+    public const string AddressRequiredMessage = "Enter the full delivery address (street, building and area), or choose pickup.";
+    public const int AddressMinLength = 5;
 
     [EnumDataType(typeof(DeliveryType))]
     [Display(Name = "Delivery or pickup")]
     public DeliveryType DeliveryType { get; set; } = DeliveryType.Delivery;
 
-    [RequiredIfDelivery(nameof(DeliveryType), ErrorMessage = AddressRequiredMessage)]
+    [RequiredIfDelivery(nameof(DeliveryType), ErrorMessage = AddressRequiredMessage, MinimumLength = AddressMinLength)]
     [StringLength(500)]
     [Display(Name = "Delivery address")]
     public string? Address { get; set; }

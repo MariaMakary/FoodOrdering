@@ -28,7 +28,7 @@ public static class DemoSeeder
 
         string password = Required(options.DemoPassword, nameof(SeedOptions.DemoPassword));
         string photoBaseUrl = Required(options.MenuPhotoBaseUrl, nameof(SeedOptions.MenuPhotoBaseUrl)).TrimEnd('/');
-        TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById(options.RestaurantTimeZone);
+        TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById(provider.GetRequiredService<IOptions<RestaurantOptions>>().Value.TimeZone);
         DateTime utcNow = DateTime.UtcNow;
         IReadOnlyList<DemoOrder> orders = DemoOrders.Generate(utcNow, zone);
 

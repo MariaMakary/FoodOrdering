@@ -59,7 +59,7 @@ public class ReportDocument(ReportDataDto report, DateTime generatedAtLocal) : I
         return
         [
             ["Total orders", ReportFormat.Count(summary.TotalOrders)],
-            ["Revenue (paid, delivered orders)", Money.Format(summary.Revenue)],
+            [Revenue.Title, Money.Format(summary.Revenue)],
             ["Average order value", Money.Format(summary.AverageOrderValue)],
             ["Average prep time", ReportFormat.Minutes(summary.AveragePrepMinutes)],
             ["Cancellation rate", ReportFormat.Percent(summary.CancellationRate)]

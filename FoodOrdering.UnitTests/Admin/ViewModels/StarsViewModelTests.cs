@@ -39,10 +39,4 @@ public class StarsViewModelTests
     {
         new StarsViewModel(3).Glyphs.ShouldBe("★★★★★");
     }
-
-    [Fact]
-    public void Large_ShouldBeOff_WhenNotAskedFor()
-    {
-        new StarsViewModel(3).Large.ShouldBeFalse();
-    }
 }

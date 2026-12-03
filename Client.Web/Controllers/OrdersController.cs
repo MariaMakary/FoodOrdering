@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Client.Web.Controllers;
 
 [Authorize(Roles = ClientRoles.Customer)]
-public class OrdersController(IOrderService orders) : Controller
+public class OrdersController(IOrderService orders, IPaymentService payments) : Controller
 {
     public const string CancelledMessage = "Your order was cancelled.";
 
@@ -42,6 +42,7 @@ public class OrdersController(IOrderService orders) : Controller
 
         if (result.Succeeded)
         {
+            await payments.CloseCheckoutAsync(id, ct);
             TempData[TempDataKeys.Success] = CancelledMessage;
         }
         else

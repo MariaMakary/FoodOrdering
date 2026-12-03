@@ -41,6 +41,12 @@ public class PaymentService(
             return ServiceResult<string>.Failure(blocked);
         }
 
+        string? openUrl = await OpenSessionUrlAsync(order, ct);
+        if (openUrl is not null)
+        {
+            return ServiceResult<string>.Success(openUrl);
+        }
+
         StripeCheckoutSession session;
         try
         {
@@ -85,12 +91,39 @@ public class PaymentService(
             : ServiceResult<string>.Success(session.Url);
     }
 
+    public async Task CloseCheckoutAsync(Guid orderId, CancellationToken ct = default)
+    {
+        Order? order = await payments.GetOrderForPaymentAsync(orderId, ct);
+        if (order?.Payment is not { Status: PaymentAttemptStatus.Pending, ProviderSessionId: { } sessionId } payment)
+        {
+            return;
+        }
+
+        try
+        {
+            await stripe.ExpireCheckoutSessionAsync(sessionId, ct);
+        }
+        catch (PaymentGatewayException exception)
+        {
+            logger.LogWarning(exception, "Stripe session {SessionId} of order {OrderId} could not be closed", sessionId, orderId);
+            return;
+        }
+
+        payment.Status = PaymentAttemptStatus.Failed;
+        await payments.SaveChangesAsync(ct);
+    }
+
     public async Task<PaymentConfirmation> ConfirmCheckoutAsync(string sessionId, Guid customerId, CancellationToken ct = default)
     {
         StripeCheckoutSession session;
         try
         {
             session = await stripe.GetCheckoutSessionAsync(sessionId, ct);
+        }
+        catch (PaymentSessionNotFoundException)
+        {
+            logger.LogWarning("Stripe has no checkout session {SessionId}", sessionId);
+            return new PaymentConfirmation(null, null, OrderErrors.OrderNotFound);
         }
         catch (PaymentGatewayException exception)
         {
@@ -178,6 +211,13 @@ public class PaymentService(
 
             if (order.PaymentStatus == PaymentStatus.Paid)
             {
+                if (session.IsPaid && order.Payment?.ProviderSessionId is { } paidSessionId && paidSessionId != session.Id)
+                {
+                    logger.LogError(
+                        "Order {OrderId} was paid twice: Stripe session {SessionId} came after {PaidSessionId}. Refund it in Stripe.",
+                        order.Id, session.Id, paidSessionId);
+                }
+
                 return new PaymentConfirmation(order.Id, ToSuccess(order), null);
             }
 
@@ -207,6 +247,10 @@ public class PaymentService(
             {
                 await payments.SaveChangesAsync(ct);
                 logger.LogInformation("Order {OrderId} paid with Stripe session {SessionId}", order.Id, session.Id);
+                if (order.Status is OrderStatus.Cancelled or OrderStatus.Rejected)
+                {
+                    logger.LogError("Order {OrderId} was paid after it was {Status}. Refund it in Stripe.", order.Id, order.Status);
+                }
                 return new PaymentConfirmation(order.Id, ToSuccess(order), null);
             }
             catch (DbUpdateException exception) when (attempt < MaxSaveAttempts)
@@ -267,6 +311,25 @@ public class PaymentService(
         {
             payment.Status = PaymentAttemptStatus.Failed;
             await payments.SaveChangesAsync(ct);
+        }
+    }
+
+    private async Task<string?> OpenSessionUrlAsync(Order order, CancellationToken ct)
+    {
+        if (order.Payment is not { Status: PaymentAttemptStatus.Pending, ProviderSessionId: { } sessionId })
+        {
+            return null;
+        }
+
+        try
+        {
+            StripeCheckoutSession session = await stripe.GetCheckoutSessionAsync(sessionId, ct);
+            return session.IsOpen ? session.Url : null;
+        }
+        catch (PaymentGatewayException exception)
+        {
+            logger.LogWarning(exception, "Stripe session {SessionId} could not be read, starting a new one", sessionId);
+            return null;
         }
     }
 

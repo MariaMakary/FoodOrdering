@@ -1,0 +1,16 @@
+@model (int LogoSize, bool LinksToDashboard)
+
+@if (Model.LinksToDashboard)
+{
+    <a class="admin-brand" asp-controller="Dashboard" asp-action="Index" aria-label="Wasel Kitchen, dashboard">
+        <img src="~/img/wasel-kitchen-logo.svg" width="@Model.LogoSize" height="@Model.LogoSize" alt="" />
+        <span class="admin-brand-name"><strong>Wasel</strong><small>Kitchen</small></span>
+    </a>
+}
+else
+{
+    <span class="admin-brand">
+        <img src="~/img/wasel-kitchen-logo.svg" width="@Model.LogoSize" height="@Model.LogoSize" alt="" />
+        <span class="admin-brand-name"><strong>Wasel</strong><small>Kitchen</small></span>
+    </span>
+}

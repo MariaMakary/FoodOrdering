@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Shared.Contracts.Formatting;
+using Shared.Contracts.Security;
 using Shared.Messaging;
 
 namespace Admin.Web;
@@ -37,8 +38,8 @@ public static class ServiceExtensions
                 options.Password.RequireLowercase = true;
                 options.Password.RequireUppercase = true;
                 options.Password.RequireNonAlphanumeric = false;
-                options.Lockout.MaxFailedAccessAttempts = 5;
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+                options.Lockout.MaxFailedAccessAttempts = SignInLockout.MaxFailedAttempts;
+                options.Lockout.DefaultLockoutTimeSpan = SignInLockout.Duration;
             })
             .AddEntityFrameworkStores<AdminDbContext>()
             .AddDefaultTokenProviders()
@@ -69,7 +70,11 @@ public static class ServiceExtensions
     {
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IStaffService, StaffService>();
-        services.AddOptions<MenuOptions>().BindConfiguration(MenuOptions.SectionName);
+        services.AddOptions<MenuOptions>()
+            .BindConfiguration(MenuOptions.SectionName)
+            .Validate(o => Uri.TryCreate(o.PhotoBaseUrl, UriKind.Absolute, out _), "Menu:PhotoBaseUrl must be a full URL, for example http://localhost:5115.")
+            .Validate(o => o.MaxPhotoBytes > 0, "Menu:MaxPhotoBytes must be more than 0.")
+            .ValidateOnStart();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IMenuItemRepository, MenuItemRepository>();
         services.AddScoped<IMenuPhotoStorage, MenuPhotoStorage>();

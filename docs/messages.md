@@ -114,7 +114,7 @@ Consumers use **manual acknowledgements** (`autoAck: false`). RabbitMQ keeps eve
 
 When handling throws, `RabbitMqConsumerBase` retries it:
 
-1. Up to `RabbitMq:ConsumerRetryCount` attempts in total (default **5**), `RabbitMq:ConsumerRetryDelay` apart (default **200 ms**). The startup `RabbitMq:RetryCount` is a different setting, for connecting.
+1. Up to `RabbitMq:ConsumerRetryCount` attempts in total (default **5**). The first wait is `RabbitMq:ConsumerRetryDelay` (default **200 ms**) and each wait after it is twice as long: 200, 400, 800 and 1600 ms, about 3 seconds in all. That gives a delayed `OrderPlaced` time to arrive before a `PaymentCompleted` or `DishRated` gives up. The startup `RabbitMq:RetryCount` is a different setting, for connecting.
 2. **Every attempt is a fresh start in a new DI scope**: a new `DbContext`, and the duplicate check of step 2 above runs again. That covers the two usual causes: the order isn't there yet (`PaymentCompleted`, `OrderCancelled` or `DishRated` arriving before `OrderPlaced`), and an `xmin` clash (`DbUpdateConcurrencyException`) where the next attempt sees the new data.
 3. Each failed attempt logs `Retry {Attempt}/{Max} for {MessageType} {MessageId}: {Error}` (Warning).
 4. If the last attempt fails too, it logs `Failed …` (Error), saves a `Failed` row in `MessageLogs` (UNI-19), and **nacks with `requeue: false`**, so the message doesn't loop forever. RabbitMQ then moves it to its `.error` queue (see [Dead-letter queues](#dead-letter-queues-uni-17)).

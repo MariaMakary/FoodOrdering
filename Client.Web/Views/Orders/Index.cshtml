@@ -5,13 +5,15 @@
     ViewData["Title"] = "My orders";
 }
 
-<link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+@section Styles {
+    <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+}
 
 <header class="menu-header">
     <div>
         <h1 class="display-title mb-2">My orders</h1>
         <p class="text-secondary mb-0">
-            @(Model.Count == 1 ? "1 order" : $"{Model.Count} orders"), newest first.
+            @Plural.Count(Model.Count, "order"), newest first.
         </p>
     </div>
     <a class="btn btn-brand" asp-controller="Menu" asp-action="Index">Order again</a>
@@ -36,7 +38,7 @@ else
                     <time class="order-row__date" datetime="@RestaurantTime.Iso(order.CreatedAt)">@Clock.DateAndTime(order.CreatedAt)</time>
                 </div>
                 <div class="order-row__status">
-                    <partial name="_StatusBadge" model="order.Status" />
+                    <partial name="_StatusBadge" model="(order.Status, order.DeliveryType)" />
                     <partial name="_PaymentBadge" model="(order.PaymentStatus, order.DeliveryType, order.Status)" />
                 </div>
                 <span class="order-row__total">@Money.Format(order.Total)</span>

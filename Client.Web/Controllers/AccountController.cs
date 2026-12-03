@@ -4,6 +4,7 @@ using Client.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Contracts.Security;
 using SignInResult = Microsoft.AspNetCore.Identity.SignInResult;
 
 namespace Client.Web.Controllers;
@@ -77,7 +78,7 @@ public class AccountController(IAccountService accounts) : Controller
 
         ModelState.AddModelError(
             string.Empty,
-            result.IsLockedOut ? "Too many failed attempts. Try again in 5 minutes." : "Wrong email or password.");
+            result.IsLockedOut ? SignInLockout.Message : "Wrong email or password.");
 
         return View(model);
     }
@@ -163,9 +164,9 @@ public class AccountController(IAccountService accounts) : Controller
 
     private void AddErrors(IdentityResult result)
     {
-        foreach (IdentityError error in result.Errors)
+        foreach (string description in result.Errors.Select(e => e.Description).Distinct())
         {
-            ModelState.AddModelError(string.Empty, error.Description);
+            ModelState.AddModelError(string.Empty, description);
         }
     }
 

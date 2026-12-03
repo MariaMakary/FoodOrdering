@@ -200,41 +200,6 @@
     color: var(--ash);
 }
 
-.rt-pager {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.rt-pager-text {
-    font: 600 14px/1 var(--text);
-    color: var(--char-2);
-}
-
-.rt-pager .pagination {
-    --bs-pagination-color: var(--char);
-    --bs-pagination-bg: #FFFFFF;
-    --bs-pagination-border-color: var(--ring);
-    --bs-pagination-hover-color: var(--char);
-    --bs-pagination-hover-bg: var(--well);
-    --bs-pagination-hover-border-color: var(--ring);
-    --bs-pagination-focus-color: var(--char);
-    --bs-pagination-focus-bg: var(--well);
-    --bs-pagination-focus-box-shadow: 0 0 0 3px var(--basil);
-    --bs-pagination-active-color: #FFFFFF;
-    --bs-pagination-active-bg: var(--char);
-    --bs-pagination-active-border-color: var(--char);
-    --bs-pagination-disabled-color: var(--ash);
-    --bs-pagination-disabled-bg: var(--rail);
-    --bs-pagination-disabled-border-color: var(--ring);
-    flex-wrap: wrap;
-    margin: 0;
-    font: 600 14px/1 var(--text);
-    font-variant-numeric: tabular-nums;
-}
-
 .rt-hero {
     display: flex;
     flex-wrap: wrap;

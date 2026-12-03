@@ -29,15 +29,15 @@ public static class OrderDetailsTexts
 
         if (elapsed < TimeSpan.FromHours(1))
         {
-            return Count((int)elapsed.TotalMinutes, "minute") + " ago";
+            return Plural.Count((int)elapsed.TotalMinutes, "minute") + " ago";
         }
 
         if (elapsed < TimeSpan.FromDays(1))
         {
-            return Count((int)elapsed.TotalHours, "hour") + " ago";
+            return Plural.Count((int)elapsed.TotalHours, "hour") + " ago";
         }
 
-        return Count((int)elapsed.TotalDays, "day") + " ago";
+        return Plural.Count((int)elapsed.TotalDays, "day") + " ago";
     }
 
     public static string PlacedLine(AdminOrderDetailsViewModel order, TimeZoneInfo zone, DateTime nowUtc) =>
@@ -51,7 +51,7 @@ public static class OrderDetailsTexts
     public static OrderPaymentSummary Payment(AdminOrderDetailsViewModel order, TimeZoneInfo zone, DateTime nowUtc)
     {
         bool isPaid = order.PaymentStatus == PaymentStatus.Paid;
-        string payState = OrderCards.PayStateOf(isPaid, order.PaymentMethod);
+        string payState = PayStates.Of(isPaid, order.PaymentMethod, order.Status);
         string state = (isPaid, order.PaidAmount, order.PaidAt) switch
         {
             (true, decimal amount, DateTime paidAt) => $"Paid {Money.Format(amount)} at {LocalTime(paidAt, zone, nowUtc)}",
@@ -59,6 +59,11 @@ public static class OrderDetailsTexts
             _ when order.PaymentMethod == PaymentMethod.Cash => "Pay on " + (order.DeliveryType == DeliveryType.Delivery ? "delivery" : "pickup"),
             _ => "Awaiting payment"
         };
+
+        if (payState == PayStates.Refund)
+        {
+            state += " · " + PayStates.LabelOf(payState).ToLowerInvariant();
+        }
 
         return new OrderPaymentSummary(order.PaymentMethod.ToString(), state, payState);
     }
@@ -68,6 +73,4 @@ public static class OrderDetailsTexts
 
     private static DateTime ToLocal(DateTime utc, TimeZoneInfo zone) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone);
-
-    private static string Count(int value, string unit) => value == 1 ? $"1 {unit}" : $"{value} {unit}s";
 }

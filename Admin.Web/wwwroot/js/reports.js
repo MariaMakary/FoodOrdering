@@ -47,7 +47,7 @@
     Chart.defaults.plugins.tooltip.displayColors = false;
     Chart.defaults.animation.duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 400;
 
-    const money = value => "$" + Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = window.Wasel.formatMoney;
     const count = value => Number(value).toLocaleString("en-US");
     const minutes = value => value === null || value === undefined ? "-" : Number(value).toFixed(1) + " min";
     const percent = value => (Number(value) * 100).toFixed(1) + "%";

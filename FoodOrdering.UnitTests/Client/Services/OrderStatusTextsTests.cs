@@ -26,15 +26,14 @@ public class OrderStatusTextsTests
     public void HeadlineOf_ShouldHaveATextForEveryStatus(OrderStatus status, DeliveryType deliveryType)
     {
         OrderStatusTexts.HeadlineOf(status, deliveryType).ShouldNotBeNullOrWhiteSpace();
-        OrderStatusTexts.BadgeOf(status).ShouldNotBeNullOrWhiteSpace();
-        OrderStatusTexts.StepNameOf(status, deliveryType).ShouldNotBeNullOrWhiteSpace();
+        OrderStatusTexts.LabelOf(status, deliveryType).ShouldNotBeNullOrWhiteSpace();
     }
 
     [Fact]
-    public void BadgeOf_ShouldSpellOutOutForDelivery()
+    public void LabelOf_ShouldSpellOutOutForDelivery_WhenTheOrderIsOnItsWay()
     {
-        OrderStatusTexts.BadgeOf(OrderStatus.OutForDelivery).ShouldBe("Out for delivery");
-        OrderStatusTexts.BadgeOf(OrderStatus.Preparing).ShouldBe("Preparing");
+        OrderStatusTexts.LabelOf(OrderStatus.OutForDelivery, DeliveryType.Delivery).ShouldBe("Out for delivery");
+        OrderStatusTexts.LabelOf(OrderStatus.Preparing, DeliveryType.Delivery).ShouldBe("Preparing");
     }
 
     [Theory]
@@ -47,10 +46,10 @@ public class OrderStatusTextsTests
     }
 
     [Fact]
-    public void StepNameOf_ShouldSayCollected_WhenAPickupOrderIsDelivered()
+    public void LabelOf_ShouldSayCollected_WhenAPickupOrderIsDelivered()
     {
-        OrderStatusTexts.StepNameOf(OrderStatus.Delivered, DeliveryType.Pickup).ShouldBe("Collected");
-        OrderStatusTexts.StepNameOf(OrderStatus.Delivered, DeliveryType.Delivery).ShouldBe("Delivered");
+        OrderStatusTexts.LabelOf(OrderStatus.Delivered, DeliveryType.Pickup).ShouldBe("Collected");
+        OrderStatusTexts.LabelOf(OrderStatus.Delivered, DeliveryType.Delivery).ShouldBe("Delivered");
     }
 
     [Theory]
@@ -80,7 +79,7 @@ public class OrderStatusTextsTests
             foreach (OrderStatus status in Enum.GetValues<OrderStatus>())
             {
                 JsonElement texts = json.RootElement.GetProperty(deliveryType.ToString()).GetProperty(status.ToString());
-                texts.GetProperty("badge").GetString().ShouldBe(OrderStatusTexts.BadgeOf(status));
+                texts.GetProperty("badge").GetString().ShouldBe(OrderStatusTexts.LabelOf(status, deliveryType));
                 texts.GetProperty("headline").GetString().ShouldBe(OrderStatusTexts.HeadlineOf(status, deliveryType));
                 texts.GetProperty("detailsHint").GetString().ShouldBe(OrderStatusTexts.DetailsHintOf(status, deliveryType));
                 texts.GetProperty("confirmationHint").GetString().ShouldBe(OrderStatusTexts.ConfirmationHintOf(status));

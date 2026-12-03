@@ -7,6 +7,4 @@ public class SeedOptions
     public string DemoPassword { get; set; } = string.Empty;
 
     public string MenuPhotoBaseUrl { get; set; } = string.Empty;
-
-    public string RestaurantTimeZone { get; set; } = "UTC";
 }

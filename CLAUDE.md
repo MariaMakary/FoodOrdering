@@ -38,7 +38,6 @@ Follow [README.md](README.md): put `POSTGRES_USER`, `POSTGRES_PASSWORD`, `RABBIT
 | `Reports/Pdf/` | Admin only: QuestPDF documents (`ReportDocument`, UNI-94). The export service builds them; they never read data themselves. |
 
 - Register every service and repository in `ServiceExtensions.cs` (`AddClientServices()` / `AddAdminServices()`), not in `Program.cs`. Use `AddScoped`, the same lifetime as the `DbContext`. A SignalR notifier is `AddSingleton`, because it only wraps the singleton `IHubContext`.
-- `IExampleService` and `IExampleRepository` in `Admin.Web` only show the pattern. Delete them in the PR that adds Admin's first real service (Client's were deleted in UNI-63).
 
 ## Code rules
 
@@ -80,7 +79,7 @@ The 6 messages, their fields and JSON examples are in [docs/messages.md](docs/me
 - Never type exchange, queue or routing key names by hand: use `RoutingKeys`, `QueueNames` and `RabbitMqTopology`.
 - **Publish only through the outbox** (DEC-004): inject `IOutbox`, call `outbox.Add(message)`, then the normal `SaveChangesAsync`, so the data change and the message are saved together or not at all. Never call `IMessagePublisher` from a service, controller or consumer; only `OutboxDispatcher` does. Each app registers it with `builder.Services.AddOutbox<TContext>()` and maps the table with `modelBuilder.AddOutbox()`.
 - A message type can only go in the outbox if it has a queue in `RabbitMqTopology.Bindings`.
-- **Consumers use manual acks** (UNI-16): ack only after the database save succeeded. A failing message is retried 5 times about 200 ms apart, then nacked with `requeue: false` so it goes to its `.error` queue (UNI-17). Never catch an exception just to log it and ack.
+- **Consumers use manual acks** (UNI-16): ack only after the database save succeeded. A failing message is tried 5 times, waiting 200 ms, then 400, 800 and 1600 ms (about 3 seconds in all), then nacked with `requeue: false` so it goes to its `.error` queue (UNI-17). Never catch an exception just to log it and ack.
 - **Every consumer is idempotent** (UNI-18). `RabbitMqConsumerBase` acks without calling `HandleAsync` when the `MessageId` is already in `ProcessedMessages`; otherwise it adds the row to the scoped `DbContext` so the handler's one `SaveChangesAsync` saves it with the change. A `23505` on the `ProcessedMessages` primary key counts as a duplicate; any other error does not. Each app registers it with `builder.Services.AddProcessedMessages<TContext, ProcessedMessage>()`. A handler also checks its business key (e.g. `OrderId` already exists). Details: "Idempotent consumers" in [docs/messages.md](docs/messages.md).
 - A message is a full snapshot. The receiver never needs to ask the sender for more data.
 - **Every message event is logged** (UNI-19), to the console and to the app's `MessageLogs` table, by the consumer base and the outbox dispatcher, never by hand. Each app registers its `MessageLogWriter` as `IMessageLogWriter` in `ServiceExtensions.cs`. A "Consumed" row is saved with the handler's data, so a handler that throws leaves only a "Failed" row.
@@ -200,13 +199,14 @@ Staff accounts are managed only through `IStaffService` (`/Staff`, `AdminOnly`, 
 ## UI
 
 - Bootstrap 5 in both apps. No other CSS framework.
-- Reuse the shared partials in `Views/Shared/` instead of copying markup: `_StatusBadge` (order status), `_DishCard` (menu item), `_Stars` (rating). Client order pages load live tracking with `_OrderTrackingScripts`.
+- Reuse the partials in `Views/Shared/` instead of copying markup: `_StatusBadge` (order status, both apps), `_DishCard` (menu item, Client) and `_Stars` (rating, Admin). Client order pages load live tracking with `_OrderTrackingScripts`.
 - Client order status words (badge, headline, hint, timeline step) come only from `Client.Web/Services/OrderStatusTexts.cs`. Views call it, and `order-tracking.js` gets the same texts as JSON from `_OrderTrackingScripts`, so never type a status text in a view or in JavaScript (UNI-105).
 - The SignalR browser client comes from libman (`libman.json`, `@microsoft/signalr@11.0.0`) in both apps. Run `dotnet libman restore` in the app folder; never copy the file by hand.
 - Admin `/Reports` (UNI-92) draws its charts with Chart.js from libman (`chart.js@4.5.1` in `wwwroot/lib/chartjs`). `wwwroot/js/reports.js` reads `/Reports/Data`, takes every chart colour from the CSS tokens, and points the Excel and PDF buttons at the range shown on screen.
 - Show every price with `Money.Format` (`Shared.Contracts/Formatting`, e.g. `$1,250.50`). Never write `"$" + price.ToString(...)` in a view (UNI-36).
 - Show every date and time in the restaurant time zone (`Restaurant:TimeZone`, `Asia/Beirut`) with the `RestaurantTime` singleton: `@inject Shared.Contracts.Formatting.RestaurantTime Clock`, then `Clock.DateAndTime(...)`, `Clock.Date(...)` or `Clock.Time(...)`. Never show raw UTC. Date filters count days in the restaurant time zone too (UNI-36).
-- `wwwroot/js/site.js` disables the buttons of a POST form once it really submits, so a double click cannot send it twice.
+- `wwwroot/js/site.js` is the same file in both apps. It disables the buttons of a POST form once it really submits, so a double click cannot send it twice; asks before submitting a form with `data-confirm="..."`; swaps a dish photo that fails to load (`<img data-fallback>`) for the letter tile right after it; and gives page scripts `Wasel.formatMoney`, which matches `Money.Format`. Never write another confirm handler or money formatter.
+- Admin shows how an order is paid with `PayStates` (`Paid`, `Cash`, `Awaiting`, and `Refund` for a paid order that was cancelled or rejected). Revenue on the dashboard, the reports and the exports always follows `Revenue` (paid orders that weren't cancelled or rejected).
 
 ## Tests
 
@@ -228,12 +228,14 @@ Fast tests with no database, no RabbitMQ and no Docker. Put each test in the fol
 | `Client/` | Client.Web app setup, e.g. `ErrorHandlingExtensions` with an in-memory `TestServer` |
 | `Client/Hubs/` | SignalR hubs and notifiers in Client.Web (hub access with an in-memory `TestServer`, notifier with a substituted `IHubContext`) |
 | `Client/Controllers/` | Controllers in Client.Web, called directly with substituted services and a test `ClaimsPrincipal` |
-| `Client/Consumers/` | RabbitMQ consumers in Client.Web |
 | `Client/Services/` | Services in Client.Web |
-| `Admin/` | Admin.Web app setup, e.g. `ErrorHandlingExtensions` with an in-memory `TestServer` |
-| `Admin/Consumers/` | RabbitMQ consumers in Admin.Web |
+| `Client/ViewModels/`, `Admin/ViewModels/` | View model validation and view model helpers |
+| `Client/ViewComponents/`, `Admin/ViewComponents/` | View components, invoked directly with substituted services |
+| `Admin/` | Admin.Web app setup and whole pages rendered with an in-memory `TestServer` (e.g. `RatingsPagesTests`; Client has one too) |
+| `Admin/Controllers/`, `Admin/Hubs/` | Admin controllers and the SignalR hub and notifier |
 | `Admin/Services/` | Services in Admin.Web |
-| `Admin/ViewComponents/` | View components in Admin.Web, invoked directly with substituted services |
+| `Admin/Reports/` | The QuestPDF report document |
+| `Security/` | Rules for both apps, e.g. `AntiforgeryTests` |
 | `Helpers/` | Shared test helpers, e.g. `MessageExamples` (reads the JSON examples from `docs/messages.md`) |
 
 ### Integration tests: `FoodOrdering.IntegrationTests`

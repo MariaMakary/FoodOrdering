@@ -2,7 +2,6 @@
 @using Client.Web.Models.ViewModels
 @{
     ViewData["Title"] = "Your cart";
-    int itemCount = Model.Items.Sum(i => i.Quantity);
 }
 
 <div class="cart-page">
@@ -10,7 +9,7 @@
         <h1 class="display-title mb-1">Your cart</h1>
         @if (!Model.IsEmpty)
         {
-            <p class="text-secondary mb-0">@(itemCount == 1 ? "1 item" : $"{itemCount} items")</p>
+            <p class="text-secondary mb-0">@Plural.Count(Model.ItemCount, "item")</p>
         }
     </header>
 

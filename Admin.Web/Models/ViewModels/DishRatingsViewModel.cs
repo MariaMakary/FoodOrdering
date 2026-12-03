@@ -1,4 +1,5 @@
 using System.Globalization;
+using Shared.Contracts.Formatting;
 
 namespace Admin.Web.Models.ViewModels;
 
@@ -23,7 +24,7 @@ public class DishRatingsViewModel
 
     public string AverageText => Average?.ToString("0.0", CultureInfo.InvariantCulture) ?? "-";
 
-    public string CountText => Count == 1 ? "1 rating" : $"{Count} ratings";
+    public string CountText => Plural.Count(Count, "rating");
 
     public IReadOnlyList<StarBarViewModel> StarBars =>
         Enumerable.Range(1, Distribution.Count)

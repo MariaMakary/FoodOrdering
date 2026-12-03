@@ -65,7 +65,7 @@
         <div class="rp-tile rp-tile-lead">
             <span class="rp-tile-label">Revenue</span>
             <span class="rp-tile-value" data-summary="revenue">@Money.Format(Model.Summary.Revenue)</span>
-            <span class="rp-tile-note">Paid, delivered orders only</span>
+            <span class="rp-tile-note">@Revenue.Rule</span>
         </div>
         <div class="rp-tile">
             <span class="rp-tile-label">Orders</span>
@@ -140,7 +140,7 @@
         </section>
     </div>
 
-    <p class="rp-note">Days and hours are in the restaurant's time zone. Revenue counts paid, delivered orders only.</p>
+    <p class="rp-note">Days and hours are in the restaurant's time zone. Revenue counts @Revenue.Rule.ToLowerInvariant().</p>
 </div>
 
 @section Scripts {

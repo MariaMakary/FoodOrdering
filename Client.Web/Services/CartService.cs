@@ -6,6 +6,8 @@ namespace Client.Web.Services;
 
 public class CartService(ICartRepository carts, IMenuRepository menu) : ICartService
 {
+    public const int MaxSaveAttempts = 2;
+
     public async Task<CartViewModel> GetCartAsync(Guid customerId, CancellationToken ct = default)
     {
         Cart? cart = await carts.GetByCustomerAsync(customerId, ct);
@@ -37,6 +39,19 @@ public class CartService(ICartRepository carts, IMenuRepository menu) : ICartSer
             return ServiceResult.Failure(CartErrors.InvalidExtras);
         }
 
+        for (int attempt = 1; attempt <= MaxSaveAttempts; attempt++)
+        {
+            if (await TryAddAsync(customerId, dish, extraIds, model.Quantity, ct))
+            {
+                return ServiceResult.Success();
+            }
+        }
+
+        return ServiceResult.Failure(CartErrors.CartBusy);
+    }
+
+    private async Task<bool> TryAddAsync(Guid customerId, MenuItem dish, HashSet<Guid> extraIds, int quantity, CancellationToken ct)
+    {
         Cart? cart = await carts.GetByCustomerAsync(customerId, ct);
         if (cart is null)
         {
@@ -49,7 +64,7 @@ public class CartService(ICartRepository carts, IMenuRepository menu) : ICartSer
 
         if (sameLine is not null)
         {
-            sameLine.Quantity = Math.Min(sameLine.Quantity + model.Quantity, CartLimits.MaxQuantity);
+            sameLine.Quantity = Math.Min(sameLine.Quantity + quantity, CartLimits.MaxQuantity);
         }
         else
         {
@@ -59,15 +74,14 @@ public class CartService(ICartRepository carts, IMenuRepository menu) : ICartSer
                 Id = cartItemId,
                 CartId = cart.Id,
                 MenuItemId = dish.Id,
-                Quantity = model.Quantity,
+                Quantity = quantity,
                 Extras = extraIds
                     .Select(extraId => new CartItemExtra { CartItemId = cartItemId, MenuItemExtraId = extraId })
                     .ToList()
             });
         }
 
-        await carts.SaveChangesAsync(ct);
-        return ServiceResult.Success();
+        return await carts.TrySaveChangesAsync(ct);
     }
 
     public async Task<ServiceResult> UpdateQuantityAsync(

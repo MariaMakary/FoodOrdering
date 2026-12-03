@@ -8,10 +8,8 @@ public class MenuItemRepository(AdminDbContext context) : IMenuItemRepository
 {
     public Task<List<MenuItem>> SearchAsync(Guid? categoryId, string? search, CancellationToken ct = default)
     {
-        IQueryable<MenuItem> query = context.MenuItems
+        IQueryable<MenuItem> query = WithDetails()
             .AsNoTracking()
-            .Include(m => m.Category)
-            .Include(m => m.Extras)
             .Where(m => !m.IsDeleted);
 
         if (categoryId is not null)
@@ -21,7 +19,7 @@ public class MenuItemRepository(AdminDbContext context) : IMenuItemRepository
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            string pattern = $"%{search.Trim()}%";
+            string pattern = LikePattern.Contains(search);
             query = query.Where(m => EF.Functions.ILike(m.Name, pattern));
         }
 
@@ -41,15 +39,11 @@ public class MenuItemRepository(AdminDbContext context) : IMenuItemRepository
     }
 
     public Task<MenuItem?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-        context.MenuItems
-            .Include(m => m.Category)
-            .Include(m => m.Extras)
+        WithDetails()
             .SingleOrDefaultAsync(m => m.Id == id && !m.IsDeleted, ct);
 
     public Task<List<MenuItem>> GetByCategoryAsync(Guid categoryId, CancellationToken ct = default) =>
-        context.MenuItems
-            .Include(m => m.Category)
-            .Include(m => m.Extras)
+        WithDetails()
             .Where(m => m.CategoryId == categoryId && !m.IsDeleted)
             .ToListAsync(ct);
 
@@ -60,4 +54,9 @@ public class MenuItemRepository(AdminDbContext context) : IMenuItemRepository
     public void RemoveExtra(MenuItemExtra extra) => context.MenuItemExtras.Remove(extra);
 
     public Task SaveChangesAsync(CancellationToken ct = default) => context.SaveChangesAsync(ct);
+
+    private IQueryable<MenuItem> WithDetails() =>
+        context.MenuItems
+            .Include(m => m.Category)
+            .Include(m => m.Extras);
 }

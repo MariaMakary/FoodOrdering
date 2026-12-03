@@ -7,6 +7,8 @@ public interface IPaymentService
     Task<ServiceResult<string>> StartCheckoutAsync(
         Guid orderId, Guid customerId, string successUrl, string cancelUrl, CancellationToken ct = default);
 
+    Task CloseCheckoutAsync(Guid orderId, CancellationToken ct = default);
+
     Task<PaymentConfirmation> ConfirmCheckoutAsync(string sessionId, Guid customerId, CancellationToken ct = default);
 
     Task<ServiceResult> HandleWebhookAsync(string json, string signature, CancellationToken ct = default);

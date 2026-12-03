@@ -1,7 +1,7 @@
 (() => {
   const script = document.currentScript;
   const hubUrl = script?.dataset.hubUrl;
-  if (!hubUrl || typeof signalR === "undefined") {
+  if (!hubUrl || !script.dataset.statusEvent || typeof signalR === "undefined") {
     return;
   }
 
@@ -11,9 +11,9 @@
 
   const statusTexts = JSON.parse(script.dataset.statusTexts || "{}");
   const textsOf = (status, deliveryType) => statusTexts[deliveryType]?.[status];
-  const anyTextsOf = (status) => Object.values(statusTexts).map((texts) => texts[status]).find(Boolean);
-
-  const badgeLabel = (status) => anyTextsOf(status)?.badge ?? status;
+  const deliveryTypeOf = (orderId) =>
+    document.querySelector(`[data-order-id="${orderId}"] [data-delivery-type], [data-order-id="${orderId}"][data-delivery-type]`)
+      ?.dataset.deliveryType;
 
   const timeZone = script.dataset.timeZone || undefined;
   const formatTime = (date) => date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone });
@@ -22,7 +22,7 @@
     document.querySelectorAll(`[data-order-id="${orderId}"] [data-status-badge]`).forEach((badge) => {
       badge.className = `badge rounded-pill status-badge status-badge--${status.toLowerCase()}`;
       badge.dataset.status = status;
-      badge.textContent = badgeLabel(status);
+      badge.textContent = textsOf(status, badge.dataset.deliveryType)?.badge ?? status;
     });
   };
 
@@ -127,7 +127,7 @@
     const body = document.createElement("div");
     body.className = "toast-body";
     const subject = number ? "Order " + number : "Your order";
-    body.textContent = `${subject} is now ${badgeLabel(status)}`;
+    body.textContent = `${subject} is now ${textsOf(status, deliveryTypeOf(orderId))?.badge ?? status}`;
     const close = document.createElement("button");
     close.type = "button";
     close.className = "btn-close btn-close-white me-2 m-auto";
@@ -169,7 +169,7 @@
     .withAutomaticReconnect()
     .build();
 
-  connection.on("OrderStatusUpdated", onStatusUpdated);
+  connection.on(script.dataset.statusEvent, onStatusUpdated);
   connection.onreconnected(() => window.location.reload());
 
   const start = async (reloadWhenConnected) => {

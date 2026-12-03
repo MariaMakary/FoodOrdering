@@ -20,12 +20,9 @@
         <div class="dish-details__photo @(Model.IsAvailable ? "" : "dish-card--sold-out")">
             @if (Model.PhotoUrl is not null)
             {
-                <img src="@Model.PhotoUrl" alt="@Model.Name" />
+                <img src="@Model.PhotoUrl" alt="@Model.Name" data-fallback />
             }
-            else
-            {
-                <span class="dish-card__placeholder" aria-hidden="true">@Model.Name[..1]</span>
-            }
+            <span class="dish-card__placeholder" aria-hidden="true" hidden="@(Model.PhotoUrl is not null)">@Model.Name[..1]</span>
             @if (!Model.IsAvailable)
             {
                 <span class="dish-card__sold-out">Sold out</span>
@@ -120,7 +117,7 @@
                 const extras = [...form.querySelectorAll("input[data-price]:checked")]
                     .reduce((sum, box) => sum + Number(box.dataset.price), 0);
                 const count = Math.min(Math.max(parseInt(quantity.value, 10) || 1, @CartLimits.MinQuantity), @CartLimits.MaxQuantity);
-                total.textContent = "$" + ((basePrice + extras) * count).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                total.textContent = window.Wasel.formatMoney((basePrice + extras) * count);
             };
 
             form.addEventListener("input", update);

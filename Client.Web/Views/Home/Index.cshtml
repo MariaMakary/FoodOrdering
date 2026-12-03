@@ -1,23 +1,10 @@
 ﻿@model Client.Web.Models.ViewModels.HomeViewModel
 @using Client.Web.Controllers
 @using Client.Web.Models.ViewModels
+@using Client.Web.Services
 @{
     ViewData["Title"] = "Fresh food, hot to your door";
     string[] tints = ["zest", "peel", "basil"];
-    string IconOf(string name)
-    {
-        string lower = name.ToLowerInvariant();
-        return lower switch
-        {
-            _ when lower.Contains("burger") => "burger",
-            _ when lower.Contains("wrap") || lower.Contains("sandwich") => "wrap",
-            _ when lower.Contains("salad") => "salad",
-            _ when lower.Contains("side") || lower.Contains("fries") => "side",
-            _ when lower.Contains("drink") || lower.Contains("juice") || lower.Contains("beverage") => "drink",
-            _ when lower.Contains("plate") || lower.Contains("main") || lower.Contains("grill") => "plate",
-            _ => "letter"
-        };
-    }
 }
 
 @section Hero {
@@ -62,7 +49,7 @@
                 string tint = tints[i % tints.Length];
                 <a class="home-cat" asp-controller="Menu" asp-action="Index" asp-route-category="@category.Id">
                     <span class="home-cat__icon home-cat__icon--@tint" aria-hidden="true">
-                        @switch (IconOf(category.Name))
+                        @switch (CategoryIcons.Of(category.Name))
                         {
                             case "burger":
                                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 5 0 0 1 16 0z"></path><path d="M3 13.5h18"></path><path d="M4.5 16.5h15a1.5 1.5 0 0 1-1.5 2.5h-12a1.5 1.5 0 0 1-1.5-2.5z"></path></svg>

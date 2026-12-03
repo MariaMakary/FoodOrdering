@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -37,7 +38,7 @@ public class OutboxDispatcher<TContext>(
         TContext context = scope.ServiceProvider.GetRequiredService<TContext>();
 
         List<OutboxMessage> pending = await context.Set<OutboxMessage>()
-            .Where(m => m.SentAt == null)
+            .Where(m => m.SentAt == null && m.FailedAt == null)
             .OrderBy(m => m.CreatedAt)
             .Take(options.Value.BatchSize)
             .ToListAsync(ct);
@@ -54,9 +55,25 @@ public class OutboxDispatcher<TContext>(
         foreach (OutboxMessage row in pending)
         {
             string queue = RabbitMqTopology.QueueFor(row.Type);
+            MessageBase message;
             try
             {
-                MessageBase message = row.ToMessage();
+                message = row.ToMessage();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or JsonException or NotSupportedException)
+            {
+                row.Attempts++;
+                row.LastError = ex.Message;
+                row.FailedAt = DateTime.UtcNow;
+                logger.LogError(ex, "Outbox: {MessageType} {MessageId} can't be read, so it is set aside and the next rows go on",
+                    row.Type, row.Id);
+                messageLog.Add(MessageLogEvent.PublishFailed, row.Id, row.Type, queue, row.Payload, ex.Message);
+                await context.SaveChangesAsync(ct);
+                continue;
+            }
+
+            try
+            {
                 await publisher.PublishAsync(message, ct);
                 row.SentAt = DateTime.UtcNow;
                 row.LastError = null;

@@ -1,19 +1,8 @@
 @using Admin.Web.Hubs
 @using Admin.Web.Models.ViewModels
-@using Shared.Contracts.Enums
 @model OrderBoardViewModel
 @{
     ViewData["Title"] = "Live orders";
-
-    string SummaryGroupOf(OrderStatus status) => status switch
-    {
-        OrderStatus.Placed => "waiting",
-        OrderStatus.Accepted or OrderStatus.Preparing => "kitchen",
-        OrderStatus.OutForDelivery => "out",
-        _ => string.Empty
-    };
-
-    int CountOf(string group) => Model.Columns.Where(c => SummaryGroupOf(c.Status) == group).Sum(c => c.Orders.Count);
 }
 
 @section Styles {
@@ -34,9 +23,9 @@
         </span>
         <button type="button" class="kb-sound" id="kb-sound" hidden>Turn on sound</button>
         <p class="kb-summary" aria-live="polite">
-            <strong>@CountOf("waiting") waiting</strong>
-            · @CountOf("kitchen") in the kitchen
-            · @CountOf("out") out
+            <strong>@Model.WaitingCount waiting</strong>
+            · @Model.InKitchenCount in the kitchen
+            · @Model.OutCount out
         </p>
     </header>
 

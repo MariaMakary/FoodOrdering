@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Shared.Contracts.Formatting;
+using Shared.Contracts.Security;
 using Shared.Messaging;
 
 namespace Client.Web;
@@ -33,10 +34,11 @@ public static class ServiceExtensions
                 options.Password.RequireLowercase = true;
                 options.Password.RequireUppercase = true;
                 options.Password.RequireNonAlphanumeric = false;
-                options.Lockout.MaxFailedAccessAttempts = 5;
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+                options.Lockout.MaxFailedAccessAttempts = SignInLockout.MaxFailedAttempts;
+                options.Lockout.DefaultLockoutTimeSpan = SignInLockout.Duration;
             })
             .AddEntityFrameworkStores<ClientDbContext>()
+            .AddErrorDescriber<ClientIdentityErrorDescriber>()
             .AddDefaultTokenProviders()
             .AddClaimsPrincipalFactory<ClientClaimsPrincipalFactory>();
 

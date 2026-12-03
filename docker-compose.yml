@@ -75,7 +75,6 @@ services:
       Seed__DemoPassword: ${SEED_DEMO_PASSWORD:?}
       Seed__MenuPhotoBaseUrl: http://localhost:5002
       Stripe__SecretKey: ${STRIPE__SECRETKEY:-}
-      Stripe__PublishableKey: ${STRIPE__PUBLISHABLEKEY:-}
       Stripe__WebhookSecret: ${STRIPE__WEBHOOKSECRET:-}
       Ai__ApiKey: ${AI__APIKEY:-}
       Ai__Model: ${AI__MODEL:-}

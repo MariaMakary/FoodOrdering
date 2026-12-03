@@ -26,4 +26,11 @@ public class MenuIndexViewModel
     [DataType(DataType.Currency)]
     [Display(Name = "Max price")]
     public decimal? MaxPrice { get; set; }
+
+    public IReadOnlyList<MenuGroupViewModel> Groups => Categories
+        .Select(c => new MenuGroupViewModel(c, Dishes.Where(d => d.CategoryName == c.Name).ToList()))
+        .Where(g => g.Dishes.Count > 0)
+        .ToList();
 }
+
+public sealed record MenuGroupViewModel(MenuCategoryViewModel Category, IReadOnlyList<DishCardViewModel> Dishes);

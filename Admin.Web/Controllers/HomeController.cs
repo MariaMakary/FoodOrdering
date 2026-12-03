@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Admin.Web.Models;
+using Admin.Web.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;

@@ -128,12 +128,12 @@ public class DemoSeederTests(PostgresFixture postgres)
                 .AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["Seed:DemoPassword"] = "Demo1234",
-                    ["Seed:MenuPhotoBaseUrl"] = "http://localhost:5115",
-                    ["Seed:RestaurantTimeZone"] = "Asia/Beirut"
+                    ["Seed:MenuPhotoBaseUrl"] = "http://localhost:5115"
                 })
                 .Build())
             .AddDbContext<ClientDbContext>(options => options.UseNpgsql(connectionString))
             .AddClientIdentity()
+            .Configure<global::Client.Web.Options.RestaurantOptions>(o => o.TimeZone = "Asia/Beirut")
             .BuildServiceProvider();
         await ClientIdentitySeeder.SeedRolesAsync(services);
         return services;

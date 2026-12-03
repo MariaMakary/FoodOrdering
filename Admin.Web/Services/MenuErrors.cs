@@ -24,6 +24,8 @@ public static class MenuErrors
     public static readonly ServiceError PhotoWrongType =
         new(nameof(PhotoWrongType), "The photo must be a JPG or PNG image.");
 
-    public static readonly ServiceError PhotoTooLarge =
-        new(nameof(PhotoTooLarge), "The photo must be 2 MB or smaller.");
+    public const string PhotoTooLargeCode = "PhotoTooLarge";
+
+    public static ServiceError PhotoTooLarge(long maxBytes) =>
+        new(PhotoTooLargeCode, $"The photo must be {PhotoSize.Text(maxBytes)} or smaller.");
 }

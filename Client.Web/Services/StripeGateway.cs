@@ -10,6 +10,8 @@ public class StripeGateway(IStripeClient stripe, IOptions<StripeOptions> options
     public const string OrderIdKey = "order_id";
     public const string OrderNumberKey = "order_number";
     public const string PaidStatus = "paid";
+    public const string OpenStatus = "open";
+    public const string ResourceMissingCode = "resource_missing";
 
     private readonly StripeOptions _options = options.Value;
 
@@ -68,9 +70,25 @@ public class StripeGateway(IStripeClient stripe, IOptions<StripeOptions> options
             Session session = await new SessionService(stripe).GetAsync(sessionId, cancellationToken: ct);
             return ToCheckoutSession(session);
         }
+        catch (StripeException exception) when (exception.StripeError?.Code == ResourceMissingCode)
+        {
+            throw new PaymentSessionNotFoundException(sessionId, exception);
+        }
         catch (StripeException exception)
         {
             throw new PaymentGatewayException("Stripe could not return the checkout session.", exception);
+        }
+    }
+
+    public async Task ExpireCheckoutSessionAsync(string sessionId, CancellationToken ct = default)
+    {
+        try
+        {
+            await new SessionService(stripe).ExpireAsync(sessionId, cancellationToken: ct);
+        }
+        catch (StripeException exception)
+        {
+            throw new PaymentGatewayException("Stripe could not expire the checkout session.", exception);
         }
     }
 
@@ -108,5 +126,8 @@ public class StripeGateway(IStripeClient stripe, IOptions<StripeOptions> options
                 && session.Metadata.TryGetValue(OrderIdKey, out string? orderId)
                 && Guid.TryParse(orderId, out Guid parsed)
                 ? parsed
-                : null);
+                : null)
+        {
+            IsOpen = session.Status == OpenStatus
+        };
 }

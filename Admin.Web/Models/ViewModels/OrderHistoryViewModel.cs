@@ -6,9 +6,7 @@ namespace Admin.Web.Models.ViewModels;
 
 public class OrderHistoryViewModel
 {
-    public const int PageSize = 20;
     public const int SearchMaxLength = 100;
-    public const int PageLinkRadius = 2;
 
     public OrderStatus? Status { get; init; }
 
@@ -51,28 +49,10 @@ public class OrderHistoryViewModel
             route["search"] = Search;
         }
 
-        route["page"] = page.ToString(CultureInfo.InvariantCulture);
-        return route;
+        return PagerViewModel.WithPage(route, page);
     }
 
-    public IReadOnlyList<int?> PageLinks()
-    {
-        var links = new List<int?>();
-        for (int page = 1; page <= TotalPages; page++)
-        {
-            bool shown = page == 1 || page == TotalPages || Math.Abs(page - Page) <= PageLinkRadius;
-            if (shown)
-            {
-                links.Add(page);
-            }
-            else if (links.Count > 0 && links[^1] is not null)
-            {
-                links.Add(null);
-            }
-        }
-
-        return links;
-    }
+    public PagerViewModel Pager => new(Page, TotalPages, "Index", RouteFor);
 }
 
 public class OrderHistoryRowViewModel

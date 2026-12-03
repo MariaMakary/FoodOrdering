@@ -25,10 +25,10 @@ public class MessageLogService(
     {
         string? knownType = type is not null && MessageTypes.Contains(type) ? type : null;
         int totalCount = await log.CountAsync(knownType, direction, status, ct);
-        (int currentPage, int totalPages) = Paging(page, totalCount, MessageLogViewModel.PageSize);
+        Paging paging = Paging.Of(page, totalCount);
         List<MessageLog> rows = totalCount == 0
             ? []
-            : await log.GetPageAsync(knownType, direction, status, (currentPage - 1) * MessageLogViewModel.PageSize, MessageLogViewModel.PageSize, ct);
+            : await log.GetPageAsync(knownType, direction, status, paging.Skip, Paging.PageSize, ct);
         int deadLetterCount = await log.CountDeadLettersAsync(deadLetters.Queues, ct);
 
         return new MessageLogViewModel
@@ -36,8 +36,8 @@ public class MessageLogService(
             Type = knownType,
             Direction = direction,
             Status = status,
-            Page = currentPage,
-            TotalPages = totalPages,
+            Page = paging.Page,
+            TotalPages = paging.TotalPages,
             TotalCount = totalCount,
             DeadLetterCount = deadLetterCount,
             Types = MessageTypes,
@@ -49,17 +49,17 @@ public class MessageLogService(
     {
         (IReadOnlyList<ErrorQueueViewModel> queues, bool brokerAvailable) = await CountWaitingAsync(ct);
         int totalCount = await log.CountDeadLettersAsync(deadLetters.Queues, ct);
-        (int currentPage, int totalPages) = Paging(page, totalCount, DeadLetterViewModel.PageSize);
+        Paging paging = Paging.Of(page, totalCount);
         List<MessageLog> rows = totalCount == 0
             ? []
-            : await log.GetDeadLetterPageAsync(deadLetters.Queues, (currentPage - 1) * DeadLetterViewModel.PageSize, DeadLetterViewModel.PageSize, ct);
+            : await log.GetDeadLetterPageAsync(deadLetters.Queues, paging.Skip, Paging.PageSize, ct);
 
         return new DeadLetterViewModel
         {
             BrokerAvailable = brokerAvailable,
             Queues = queues,
-            Page = currentPage,
-            TotalPages = totalPages,
+            Page = paging.Page,
+            TotalPages = paging.TotalPages,
             TotalCount = totalCount,
             Rows = rows.Select(r => new DeadLetterRowViewModel
             {
@@ -146,12 +146,6 @@ public class MessageLogService(
         }
 
         return (queues, available);
-    }
-
-    private static (int Page, int TotalPages) Paging(int page, int totalCount, int pageSize)
-    {
-        int totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
-        return (Math.Clamp(page, 1, Math.Max(totalPages, 1)), totalPages);
     }
 
     private static MessageLogRowViewModel ToRow(MessageLog row) => new()

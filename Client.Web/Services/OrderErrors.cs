@@ -6,6 +6,9 @@ public static class OrderErrors
 {
     public const string UnavailableDishesCode = "UnavailableDishes";
 
+    public static readonly ServiceError CartChanged =
+        new(nameof(CartChanged), "Your cart changed while the order was being placed. Check My orders before you try again.");
+
     public static readonly ServiceError EmptyCart =
         new(nameof(EmptyCart), "Your cart is empty. Add a dish before checking out.");
 

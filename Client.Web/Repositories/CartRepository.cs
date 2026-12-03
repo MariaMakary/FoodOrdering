@@ -29,4 +29,18 @@ public class CartRepository(ClientDbContext context) : ICartRepository
     public void ClearItems(Cart cart) => context.CartItems.RemoveRange(cart.Items);
 
     public Task SaveChangesAsync(CancellationToken ct = default) => context.SaveChangesAsync(ct);
+
+    public async Task<bool> TrySaveChangesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await context.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException)
+        {
+            context.ChangeTracker.Clear();
+            return false;
+        }
+    }
 }
