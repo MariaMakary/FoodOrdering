@@ -17,4 +17,6 @@ public interface ICartRepository
     void ClearItems(Cart cart);
 
     Task SaveChangesAsync(CancellationToken ct = default);
+
+    Task<bool> TrySaveChangesAsync(CancellationToken ct = default);
 }

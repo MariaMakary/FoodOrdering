@@ -4,8 +4,6 @@ namespace Admin.Web.Models.ViewModels;
 
 public class MessageLogViewModel
 {
-    public const int PageSize = 20;
-
     public string? Type { get; init; }
     public MessageDirection? Direction { get; init; }
     public MessageLogStatus? Status { get; init; }
@@ -15,6 +13,27 @@ public class MessageLogViewModel
     public int DeadLetterCount { get; init; }
     public IReadOnlyList<string> Types { get; init; } = [];
     public IReadOnlyList<MessageLogRowViewModel> Rows { get; init; } = [];
+
+    public PagerViewModel Pager => new(Page, TotalPages, "Index", page =>
+    {
+        var route = new Dictionary<string, string>();
+        if (Type is not null)
+        {
+            route["type"] = Type;
+        }
+
+        if (Direction is not null)
+        {
+            route["direction"] = Direction.Value.ToString();
+        }
+
+        if (Status is not null)
+        {
+            route["status"] = Status.Value.ToString();
+        }
+
+        return PagerViewModel.WithPage(route, page);
+    });
 }
 
 public class MessageLogRowViewModel

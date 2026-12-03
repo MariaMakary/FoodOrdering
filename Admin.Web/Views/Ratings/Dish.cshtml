@@ -4,9 +4,9 @@
 @inject Shared.Contracts.Formatting.RestaurantTime Clock
 @{
     ViewData["Title"] = Model.DishName + " ratings";
-    string chartLabels = Json.Serialize(Model.StarBars.Select(b => b.Stars + " â˜…")).ToString()!;
+    string chartLabels = Json.Serialize(Model.StarBars.Select(b => b.Stars + " ★")).ToString()!;
     string chartCounts = Json.Serialize(Model.StarBars.Select(b => b.Count)).ToString()!;
-    string chartLabel = "Star split: " + string.Join(", ", Model.StarBars.Select(b => $"{b.Stars} {(b.Stars == 1 ? "star" : "stars")} {b.Count}"));
+    string chartLabel = "Star split: " + string.Join(", ", Model.StarBars.Select(b => $"{Plural.Count(b.Stars, "star")} {b.Count}"));
 }
 
 @section Styles {
@@ -14,24 +14,21 @@
 }
 
 <div class="rt-page">
-    <a class="rt-back" asp-action="Index">â† All ratings</a>
+    <a class="rt-back" asp-action="Index">← All ratings</a>
 
     <section class="rt-hero" aria-labelledby="dish-title">
         @if (Model.PhotoUrl is not null)
         {
-            <img class="rt-photo" src="@Model.PhotoUrl" alt="" width="96" height="96" />
+            <img class="rt-photo" src="@Model.PhotoUrl" alt="" width="96" height="96" data-fallback />
         }
-        else
-        {
-            <span class="rt-photo rt-photo-empty" aria-hidden="true">@Model.Initial</span>
-        }
+        <span class="rt-photo rt-photo-empty" aria-hidden="true" hidden="@(Model.PhotoUrl is not null)">@Model.Initial</span>
         <div class="rt-hero-body">
             <h1 id="dish-title" class="rt-dish-title">@Model.DishName</h1>
             @if (Model.HasRatings)
             {
                 <div class="rt-score">
                     <span class="rt-average">@Model.AverageText</span>
-                    <span class="rt-average-star" aria-hidden="true">â˜…</span>
+                    <span class="rt-average-star" aria-hidden="true">★</span>
                     <span class="visually-hidden">out of 5 stars</span>
                 </div>
                 <div class="rt-score-meta">
@@ -68,7 +65,7 @@
                     @foreach (var bar in Model.StarBars)
                     {
                         <li class="rt-bar">
-                            <span class="rt-bar-stars">@bar.Stars <span class="rt-pill-star" aria-hidden="true">â˜…</span><span class="visually-hidden">@(bar.Stars == 1 ? "star" : "stars")</span></span>
+                            <span class="rt-bar-stars">@bar.Stars <span class="rt-pill-star" aria-hidden="true">★</span><span class="visually-hidden">@Plural.Word(bar.Stars, "star")</span></span>
                             <span class="rt-bar-count">@bar.Count</span>
                             <span class="rt-bar-percent">@bar.Percent%</span>
                         </li>

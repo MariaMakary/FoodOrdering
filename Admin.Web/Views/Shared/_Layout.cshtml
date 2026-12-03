@@ -9,7 +9,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] · Wasel Kitchen</title>
     <link rel="icon" href="~/img/wasel-kitchen-logo.svg" type="image/svg+xml" />
-    <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin-badges.css" asp-append-version="true" />
@@ -27,10 +26,7 @@
                     <button type="button" class="menu-btn" data-bs-toggle="offcanvas" data-bs-target="#admin-sidebar" aria-controls="admin-sidebar" aria-label="Open the menu">
                         <partial name="_Icon" model="@("hamburger")" />
                     </button>
-                    <a class="admin-brand" asp-controller="Dashboard" asp-action="Index" aria-label="Wasel Kitchen, dashboard">
-                        <img src="~/img/wasel-kitchen-logo.svg" width="30" height="30" alt="" />
-                        <span class="admin-brand-name"><strong>Wasel</strong><small>Kitchen</small></span>
-                    </a>
+                    <partial name="_AdminBrand" model="(30, true)" />
                     <span class="role-badge ms-auto">@User.GetRoleName()</span>
                 </header>
                 <main class="admin-content" role="main">
@@ -47,7 +43,6 @@
             @RenderBody()
         </main>
     }
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @if (signedIn)

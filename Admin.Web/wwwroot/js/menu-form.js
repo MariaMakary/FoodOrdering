@@ -74,6 +74,24 @@
             error.textContent = text;
         }
 
+        function showOriginal() {
+            preview.hidden = !originalSrc;
+            if (originalSrc) {
+                preview.src = originalSrc;
+            }
+        }
+
+        preview.addEventListener("error", function () {
+            if (objectUrl && preview.src === objectUrl) {
+                showMessage("This file isn't a JPG or PNG image we can open.");
+                URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+                showOriginal();
+            } else {
+                preview.hidden = true;
+            }
+        });
+
         input.addEventListener("change", function () {
             if (objectUrl) {
                 URL.revokeObjectURL(objectUrl);
@@ -82,10 +100,7 @@
             showMessage("");
             const file = input.files && input.files[0];
             if (!file) {
-                preview.hidden = !originalSrc;
-                if (originalSrc) {
-                    preview.src = originalSrc;
-                }
+                showOriginal();
                 return;
             }
             if (!/^image\/(jpeg|png)$/.test(file.type)) {

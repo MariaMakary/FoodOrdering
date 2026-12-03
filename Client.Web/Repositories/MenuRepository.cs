@@ -51,6 +51,7 @@ public class MenuRepository(ClientDbContext context) : IMenuRepository
     public Task<List<Category>> GetCategoriesAsync(CancellationToken ct = default) =>
         context.Categories
             .AsNoTracking()
+            .Where(c => context.MenuItems.Any(m => m.CategoryId == c.Id && !m.IsDeleted))
             .OrderBy(c => c.SortOrder)
             .ThenBy(c => c.Name)
             .ToListAsync(ct);

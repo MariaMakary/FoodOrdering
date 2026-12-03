@@ -15,24 +15,18 @@ public class RatingService(IRatingRepository ratings, ILogger<RatingService> log
     {
         int? validStars = stars is >= MinStars and <= MaxStars ? stars : null;
         int totalCount = await ratings.CountAsync(dishId, validStars, ct);
-        int totalPages = (int)Math.Ceiling(totalCount / (double)RatingsListViewModel.PageSize);
-        int currentPage = Math.Clamp(page, 1, Math.Max(totalPages, 1));
+        Paging paging = Paging.Of(page, totalCount);
         List<Rating> rows = totalCount == 0
             ? []
-            : await ratings.GetPageAsync(
-                dishId,
-                validStars,
-                (currentPage - 1) * RatingsListViewModel.PageSize,
-                RatingsListViewModel.PageSize,
-                ct);
+            : await ratings.GetPageAsync(dishId, validStars, paging.Skip, Paging.PageSize, ct);
         List<MenuItem> dishes = await ratings.GetRatedDishesAsync(ct);
 
         return new RatingsListViewModel
         {
             DishId = dishId,
             Stars = validStars,
-            Page = currentPage,
-            TotalPages = totalPages,
+            Page = paging.Page,
+            TotalPages = paging.TotalPages,
             TotalCount = totalCount,
             Rows = rows.Select(ToRow).ToList(),
             Dishes = dishes.Select(d => new SelectListItem(d.Name, d.Id.ToString(), d.Id == dishId)).ToList()

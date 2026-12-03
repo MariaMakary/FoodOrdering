@@ -2,6 +2,12 @@ namespace Admin.Web.Services;
 
 public sealed record RestaurantDay(DateOnly Date, DateTime StartUtc, DateTime EndUtc)
 {
+    public static readonly DateOnly Earliest = new(2000, 1, 1);
+    public static readonly DateOnly Latest = new(2999, 12, 31);
+
+    public static DateOnly Clamp(DateOnly date) =>
+        date < Earliest ? Earliest : date > Latest ? Latest : date;
+
     public static RestaurantDay Today(TimeProvider time, TimeZoneInfo zone)
     {
         DateTime localNow = TimeZoneInfo.ConvertTimeFromUtc(time.GetUtcNow().UtcDateTime, zone);

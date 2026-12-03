@@ -1,11 +1,10 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Shared.Contracts.Formatting;
 
 namespace Admin.Web.Models.ViewModels;
 
 public class RatingsListViewModel
 {
-    public const int PageSize = 20;
-
     public Guid? DishId { get; init; }
     public int? Stars { get; init; }
     public int Page { get; init; } = 1;
@@ -18,7 +17,23 @@ public class RatingsListViewModel
 
     public string? SelectedDishName => Dishes.FirstOrDefault(d => d.Value == DishId?.ToString())?.Text;
 
-    public string CountText => TotalCount == 1 ? "1 rating" : $"{TotalCount} ratings";
+    public string CountText => Plural.Count(TotalCount, "rating");
+
+    public PagerViewModel Pager => new(Page, TotalPages, "Index", page =>
+    {
+        var route = new Dictionary<string, string>();
+        if (DishId is not null)
+        {
+            route["dishId"] = DishId.Value.ToString();
+        }
+
+        if (Stars is not null)
+        {
+            route["stars"] = Stars.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return PagerViewModel.WithPage(route, page);
+    });
 }
 
 public class RatingRowViewModel

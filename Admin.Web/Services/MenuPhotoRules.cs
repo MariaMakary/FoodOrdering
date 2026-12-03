@@ -9,7 +9,7 @@ public static class MenuPhotoRules
     {
         if (photo.Length > maxBytes)
         {
-            return ServiceResult<string>.Failure(MenuErrors.PhotoTooLarge);
+            return ServiceResult<string>.Failure(MenuErrors.PhotoTooLarge(maxBytes));
         }
 
         string nameExtension = Path.GetExtension(photo.FileName).ToLowerInvariant();

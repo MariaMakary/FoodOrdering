@@ -97,11 +97,14 @@ public abstract class RabbitMqConsumerBase<TMessage>(
             {
                 logger.LogWarning(exception, "Retry {Attempt}/{Max} for {MessageType} {MessageId}: {Error}",
                     attempt, maxAttempts, typeof(TMessage).Name, message.MessageId, $"{exception.GetType().Name}: {exception.GetBaseException().Message}");
-                await Task.Delay(connection.Settings.ConsumerRetryDelay, stoppingToken);
+                await Task.Delay(RetryDelayFor(attempt, connection.Settings.ConsumerRetryDelay), stoppingToken);
                 attempt++;
             }
         }
     }
+
+    public static TimeSpan RetryDelayFor(int attempt, TimeSpan firstDelay) =>
+        firstDelay * Math.Pow(2, Math.Max(0, attempt - 1));
 
     private async Task<bool> HandleOnceAsync(TMessage message, string payload, IServiceProvider services, CancellationToken ct)
     {

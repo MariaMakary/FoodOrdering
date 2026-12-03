@@ -59,7 +59,7 @@
     <section class="km-panel" aria-labelledby="log-title">
         <div class="km-panel-head">
             <h2 id="log-title" class="km-panel-title">Newest first</h2>
-            <span class="km-panel-meta">@Model.TotalCount.ToString(CultureInfo.InvariantCulture) @(Model.TotalCount == 1 ? "message" : "messages") · times are UTC</span>
+            <span class="km-panel-meta">@Plural.Count(Model.TotalCount, "message") · times are restaurant time</span>
         </div>
 
         @if (Model.Rows.Count == 0)
@@ -123,22 +123,7 @@
         }
     </section>
 
-    @if (Model.TotalPages > 1)
-    {
-        <nav class="km-pager" aria-label="Pages">
-            @if (Model.Page > 1)
-            {
-                <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-type="@Model.Type" asp-route-direction="@Model.Direction"
-                   asp-route-status="@Model.Status" asp-route-page="@(Model.Page - 1)">← Newer</a>
-            }
-            <span class="km-pager-text">Page @Model.Page of @Model.TotalPages</span>
-            @if (Model.Page < Model.TotalPages)
-            {
-                <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-type="@Model.Type" asp-route-direction="@Model.Direction"
-                   asp-route-status="@Model.Status" asp-route-page="@(Model.Page + 1)">Older →</a>
-            }
-        </nav>
-    }
+    <partial name="_Pager" model="Model.Pager" />
 </div>
 
 <div class="modal fade km-modal" id="message-payload-modal" tabindex="-1" aria-labelledby="message-payload-title" aria-hidden="true">

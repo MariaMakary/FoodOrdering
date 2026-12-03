@@ -46,7 +46,7 @@ public class ReportExportServiceTests
         IXLWorksheet summary = workbook.Worksheet("Summary");
         summary.Cell(1, 1).Style.Font.Bold.ShouldBeTrue();
         SummaryValue(summary, "Total orders").GetNumber().ShouldBe(expected.Summary.TotalOrders);
-        ((decimal)SummaryValue(summary, "Revenue (paid, delivered)").GetNumber()).ShouldBe(expected.Summary.Revenue);
+        ((decimal)SummaryValue(summary, Revenue.Title).GetNumber()).ShouldBe(expected.Summary.Revenue);
         ((decimal)SummaryValue(summary, "Average order value").GetNumber()).ShouldBe(expected.Summary.AverageOrderValue);
         SummaryValue(summary, "Cancellation rate").GetText().ShouldBe("50%");
 

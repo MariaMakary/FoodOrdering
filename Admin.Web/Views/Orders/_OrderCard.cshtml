@@ -2,10 +2,11 @@
 @using Admin.Web.Models.ViewModels
 @using Admin.Web.Services
 @model Admin.Web.Models.ViewModels.OrderCardViewModel
+@inject TimeProvider Time
 @{
     DateTime placedAt = DateTime.SpecifyKind(Model.PlacedAt, DateTimeKind.Utc);
-    int minutes = Math.Max(0, (int)(DateTime.UtcNow - placedAt).TotalMinutes);
-    bool late = minutes >= OrderCards.LateAfterMinutesOf(Model.Status);
+    int minutes = OrderCards.MinutesWaiting(Model.PlacedAt, Time.GetUtcNow());
+    bool late = OrderCards.IsLate(Model.Status, minutes);
     OrderActionsViewModel actions = OrderCards.ActionsOf(Model, Url.Action("Board", "Orders")!);
 }
 <article class="kb-ticket" id="order-@Model.Id"
@@ -44,7 +45,7 @@
     <div class="kb-foot">
         <div class="kb-foot-row">
             <span class="kb-total">@Money.Format(Model.Total)</span>
-            <span class="kb-pay" data-pay="@OrderCards.PayStateOf(Model.IsPaid, Model.PaymentMethod)">
+            <span class="kb-pay" data-pay="@PayStates.Of(Model.IsPaid, Model.PaymentMethod, Model.Status)">
                 <span class="kb-pay-paid">Paid</span>
                 <span class="kb-pay-cash">Cash</span>
                 <span class="kb-pay-awaiting">Awaiting payment</span>

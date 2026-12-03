@@ -63,7 +63,8 @@ public class MenuPhotoRulesTests
 
         ServiceResult<string> result = await MenuPhotoRules.GetExtensionAsync(Photo("burger.jpg", large), MaxBytes);
 
-        result.Error.ShouldBe(MenuErrors.PhotoTooLarge);
+        result.Error.ShouldBe(MenuErrors.PhotoTooLarge(MaxBytes));
+        result.Error!.Message.ShouldContain(PhotoSize.Text(MaxBytes));
     }
 
     private static FormFile Photo(string fileName, byte[] content) =>

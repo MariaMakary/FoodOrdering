@@ -26,11 +26,13 @@ public class PaymentServiceTests(PostgresFixture postgres)
     private readonly IStripeGateway _stripe = Substitute.For<IStripeGateway>();
 
     [Fact]
-    public async Task StartCheckoutAsync_ShouldKeepOnePaymentRowPerOrder_WhenTheCustomerTriesAgain()
+    public async Task StartCheckoutAsync_ShouldKeepOnePaymentRowPerOrder_WhenTheCustomerTriesAgainAfterTheFirstSessionClosed()
     {
         (string connectionString, Guid orderId) = await SeedOnlineOrderAsync();
         _stripe.CreateCheckoutSessionAsync(Arg.Any<StripeCheckoutRequest>(), Arg.Any<CancellationToken>())
             .Returns(Session(orderId, FirstSessionId, isPaid: false), Session(orderId, SecondSessionId, isPaid: false));
+        _stripe.GetCheckoutSessionAsync(FirstSessionId, Arg.Any<CancellationToken>())
+            .Returns(Session(orderId, FirstSessionId, isPaid: false) with { IsOpen = false });
 
         await using (ClientDbContext first = postgres.NewDbContext<ClientDbContext>(connectionString))
         {

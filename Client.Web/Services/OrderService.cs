@@ -43,7 +43,7 @@ public class OrderService(IOrderRepository orders, ICartRepository carts, IOutbo
         CancellationToken ct = default)
     {
         string? address = model.DeliveryType == DeliveryType.Delivery ? Clean(model.Address) : null;
-        if (model.DeliveryType == DeliveryType.Delivery && address is null)
+        if (model.DeliveryType == DeliveryType.Delivery && (address?.Length ?? 0) < CheckoutViewModel.AddressMinLength)
         {
             return ServiceResult<Guid>.Failure(OrderErrors.AddressRequired);
         }
@@ -77,7 +77,15 @@ public class OrderService(IOrderRepository orders, ICartRepository carts, IOutbo
         orders.Add(order);
         carts.ClearItems(cart);
         outbox.Add(ToMessage(order, customer, now));
-        await orders.SaveChangesAsync(ct);
+        try
+        {
+            await orders.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            orders.DiscardChanges();
+            return ServiceResult<Guid>.Failure(OrderErrors.CartChanged);
+        }
 
         return ServiceResult<Guid>.Success(order.Id);
     }

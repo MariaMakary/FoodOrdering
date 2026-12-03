@@ -11,10 +11,7 @@
 <body>
     <div class="auth-shell">
         <section class="auth-hero d-none d-lg-flex">
-            <span class="admin-brand">
-                <img src="~/img/wasel-kitchen-logo.svg" width="44" height="44" alt="" />
-                <span class="admin-brand-name"><strong>Wasel</strong><small>Kitchen</small></span>
-            </span>
+            <partial name="_AdminBrand" model="(44, false)" />
             <div class="auth-headline">
                 <p class="h1">Service starts at the pass.</p>
                 <p>New orders, the kitchen rail and today's numbers, for the whole team.</p>
@@ -40,7 +37,6 @@
             </div>
         </main>
     </div>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

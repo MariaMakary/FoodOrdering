@@ -1,5 +1,6 @@
 using System.Globalization;
 using Admin.Web.Models.Dtos;
+using Admin.Web.Models.ViewModels;
 using Admin.Web.Options;
 using Admin.Web.Repositories;
 using Microsoft.Extensions.Options;
@@ -19,6 +20,17 @@ public class ReportService(
     public async Task<ReportDataDto> GetReportAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default) =>
         (await GetExportAsync(from, to, ct)).Report;
 
+    public async Task<ReportsViewModel> GetPageAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default) =>
+        PageFor(await GetReportAsync(from, to, ct), DateOnly.FromDateTime(GetRestaurantNow()));
+
+    public static ReportsViewModel PageFor(ReportDataDto data, DateOnly today) => new()
+    {
+        From = data.From,
+        To = data.To,
+        Summary = data.Summary,
+        Periods = ReportPeriods.For(today, data.From, data.To)
+    };
+
     public async Task<ReportExportDto> GetExportAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default)
     {
         TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById(restaurant.Value.TimeZone);
@@ -31,7 +43,7 @@ public class ReportService(
         List<StatusChangeRow> changes = await reports.GetAcceptedAndReadyChangesAsync(fromUtc, toUtc, ct);
 
         List<ReportOrderRow> earning = orders
-            .Where(o => o.PaymentStatus == PaymentStatus.Paid && o.Status == OrderStatus.Delivered)
+            .Where(o => Revenue.Counts(o.PaymentStatus, o.Status))
             .ToList();
         List<DateOnly> days = Enumerable.Range(0, last.DayNumber - first.DayNumber + 1).Select(first.AddDays).ToList();
         ILookup<DateOnly, ReportOrderRow> ordersByDay = orders.ToLookup(o => RestaurantDay.LocalDateOf(o.PlacedAt, zone));
@@ -100,8 +112,8 @@ public class ReportService(
 
     public static (DateOnly From, DateOnly To) Range(DateOnly? from, DateOnly? to, DateOnly today)
     {
-        DateOnly last = to ?? today;
-        DateOnly first = from ?? last.AddDays(-(DefaultDays - 1));
+        DateOnly last = RestaurantDay.Clamp(to ?? today);
+        DateOnly first = RestaurantDay.Clamp(from ?? last.AddDays(-(DefaultDays - 1)));
         if (first > last)
         {
             (first, last) = (last, first);

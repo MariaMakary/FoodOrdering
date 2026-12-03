@@ -14,7 +14,7 @@
 <div class="mn-page">
     <header class="mn-head">
         <h1 class="mn-title">Menu</h1>
-        <span class="mn-counts"><strong>@Model.SoldOutCount sold out</strong> · @Model.DishCount @(Model.DishCount == 1 ? "dish" : "dishes")</span>
+        <span class="mn-counts"><strong>@Model.SoldOutCount sold out</strong> · @Plural.Count(Model.DishCount, "dish", "dishes")</span>
         @if (isAdmin)
         {
             <a class="btn btn-primary mn-head-action" asp-action="Create">+ New dish</a>
@@ -78,12 +78,9 @@
                     <a class="mn-row-main" asp-action="Details" asp-route-id="@item.Id">
                         @if (item.PhotoUrl is not null)
                         {
-                            <img class="mn-tile" src="@item.PhotoUrl" alt="" width="44" height="44" loading="lazy" />
+                            <img class="mn-tile" src="@item.PhotoUrl" alt="" width="44" height="44" loading="lazy" data-fallback />
                         }
-                        else
-                        {
-                            <span class="mn-tile mn-tint-@item.Tint" aria-hidden="true">@item.Initial</span>
-                        }
+                        <span class="mn-tile mn-tint-@item.Tint" aria-hidden="true" hidden="@(item.PhotoUrl is not null)">@item.Initial</span>
                         <span class="mn-dish">
                             <span class="mn-dish-name">@item.Name</span>
                             <span class="mn-dish-extras">@item.ExtrasText</span>

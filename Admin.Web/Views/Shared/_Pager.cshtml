@@ -1,0 +1,31 @@
+@model Admin.Web.Models.ViewModels.PagerViewModel
+
+@if (Model.TotalPages > 1)
+{
+    bool first = Model.Page == 1;
+    bool last = Model.Page == Model.TotalPages;
+    <nav class="pager" aria-label="Pages">
+        <ul class="pagination">
+            <li class="page-item @(first ? "disabled" : null)">
+                <a class="page-link" asp-action="@Model.Action" asp-all-route-data="@Model.RouteFor(Model.Page - 1)" aria-label="Previous page" aria-disabled="@(first ? "true" : null)" tabindex="@(first ? "-1" : null)">‹</a>
+            </li>
+            @foreach (int? link in Model.Links)
+            {
+                if (link is int p)
+                {
+                    <li class="page-item @(p == Model.Page ? "active" : null)">
+                        <a class="page-link" asp-action="@Model.Action" asp-all-route-data="@Model.RouteFor(p)" aria-current="@(p == Model.Page ? "page" : null)">@p</a>
+                    </li>
+                }
+                else
+                {
+                    <li class="page-item disabled"><span class="page-link" aria-hidden="true">…</span></li>
+                }
+            }
+            <li class="page-item @(last ? "disabled" : null)">
+                <a class="page-link" asp-action="@Model.Action" asp-all-route-data="@Model.RouteFor(Model.Page + 1)" aria-label="Next page" aria-disabled="@(last ? "true" : null)" tabindex="@(last ? "-1" : null)">›</a>
+            </li>
+        </ul>
+        <span class="pager-text">Page @Model.Page of @Model.TotalPages</span>
+    </nav>
+}

@@ -131,6 +131,22 @@ public class MenuRepositoryTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task GetCategoriesAsync_ShouldLeaveOutCategories_WhenAllTheirDishesAreDeleted()
+    {
+        await using ClientDbContext context = await SeedMenuAsync();
+        var desserts = new Category { Id = Guid.NewGuid(), Name = "Desserts", SortOrder = 4 };
+        MenuItem oldCake = NewDish(desserts, "Old Cake", 4.00m);
+        oldCake.IsDeleted = true;
+        context.Categories.Add(desserts);
+        context.MenuItems.Add(oldCake);
+        await context.SaveChangesAsync();
+
+        List<Category> categories = await new MenuRepository(context).GetCategoriesAsync();
+
+        categories.Select(c => c.Name).ShouldBe(["Burgers", "Salads", "Drinks"]);
+    }
+
+    [Fact]
     public async Task GetByIdAsync_ShouldReturnTheDishWithItsCategoryAndExtras()
     {
         await using ClientDbContext context = await SeedMenuAsync();

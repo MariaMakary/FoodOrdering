@@ -5,7 +5,9 @@
     string total = Money.Format(Model.Total);
 }
 
-<link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+@section Styles {
+    <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+}
 
 <section class="thanks-hero thanks-hero--failed">
     <span class="thanks-hero__check" aria-hidden="true">

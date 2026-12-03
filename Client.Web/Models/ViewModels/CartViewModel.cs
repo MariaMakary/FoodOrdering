@@ -8,5 +8,7 @@ public class CartViewModel
 
     public bool IsEmpty => Items.Count == 0;
 
+    public int ItemCount => Items.Sum(i => i.Quantity);
+
     public bool HasUnavailableItems => Items.Any(i => !i.IsAvailable);
 }

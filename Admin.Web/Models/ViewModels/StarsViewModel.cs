@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Admin.Web.Models.ViewModels;
 
-public sealed record StarsViewModel(double Value, bool Large = false)
+public sealed record StarsViewModel(double Value)
 {
     public const int MaxStars = 5;
 

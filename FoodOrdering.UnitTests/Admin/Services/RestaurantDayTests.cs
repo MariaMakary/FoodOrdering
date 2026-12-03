@@ -41,6 +41,16 @@ public class RestaurantDayTests
         today.StartUtc.ShouldBeLessThan(today.EndUtc);
         (today.EndUtc - today.StartUtc).ShouldBeLessThanOrEqualTo(TimeSpan.FromHours(24));
     }
+
+    [Theory]
+    [InlineData(1, 1, 1, 2000, 1, 1)]
+    [InlineData(9999, 12, 31, 2999, 12, 31)]
+    [InlineData(2026, 12, 2, 2026, 12, 2)]
+    public void Clamp_ShouldKeepTheDayInTheSupportedRange_WhenGivenAnyDay(int y, int m, int d, int ey, int em, int ed)
+    {
+        RestaurantDay.Clamp(new DateOnly(y, m, d)).ShouldBe(new DateOnly(ey, em, ed));
+        Should.NotThrow(() => RestaurantDay.StartOfDayUtc(RestaurantDay.Clamp(new DateOnly(y, m, d)).AddDays(1), Beirut));
+    }
 }
 
 public sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider

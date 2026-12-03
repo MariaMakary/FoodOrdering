@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Admin.Web.Models.Dtos;
 using Admin.Web.Reports.Pdf;
+using Admin.Web.Services;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 using Shouldly;
@@ -34,7 +35,7 @@ public class ReportDocumentTests
         IReadOnlyList<string[]> rows = ReportDocument.SummaryRows(report);
 
         rows.Select(r => r[0]).ShouldBe(
-            ["Total orders", "Revenue (paid, delivered orders)", "Average order value", "Average prep time", "Cancellation rate"]);
+            ["Total orders", Revenue.Title, "Average order value", "Average prep time", "Cancellation rate"]);
         rows.Select(r => r[1]).ShouldBe(["1,234", "$4,567.50", "$18.25", "14.5 min", "8.3%"]);
     }
 

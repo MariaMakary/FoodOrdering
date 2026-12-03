@@ -306,19 +306,6 @@
     --status-dot: var(--peel);
 }
 
-.km-pager {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-}
-
-.km-pager-text {
-    font: 600 14px/1 var(--text);
-    color: var(--char-2);
-    font-variant-numeric: tabular-nums;
-}
-
 .km-warning {
     margin: 0;
     padding: 12px 16px;

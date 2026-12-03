@@ -6,23 +6,20 @@
 @{
     ViewData["Title"] = $"Order {Model.OrderNumber}";
     bool pickup = Model.DeliveryType == DeliveryType.Pickup;
-    bool stopped = Model.Status is OrderStatus.Rejected or OrderStatus.Cancelled;
-    bool final = stopped || Model.Status == OrderStatus.Delivered;
+    bool stopped = OrderTimeline.IsStopped(Model.Status);
+    bool final = OrderTimeline.IsFinal(Model.Status);
 
     string statusText = OrderStatusTexts.HeadlineOf(Model.Status, Model.DeliveryType);
     string statusHint = OrderStatusTexts.DetailsHintOf(Model.Status, Model.DeliveryType);
 
-    List<OrderStatus> steps = stopped
-        ? [OrderStatus.Placed, Model.Status]
-        : pickup
-            ? [OrderStatus.Placed, OrderStatus.Accepted, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.Delivered]
-            : [OrderStatus.Placed, OrderStatus.Accepted, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.OutForDelivery, OrderStatus.Delivered];
-    int currentStep = steps.IndexOf(Model.Status);
+    IReadOnlyList<OrderTimelineStep> steps = OrderTimeline.Build(Model.Status, Model.DeliveryType, Model.StatusHistory);
 
     string? eta = Model.EstimatedDeliveryTime is { } etaValue ? RestaurantTime.Iso(etaValue) : null;
 }
 
-<link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+@section Styles {
+    <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+}
 
 <a class="ck-back" asp-action="Index">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
@@ -37,7 +34,7 @@
         </p>
     </div>
     <div data-order-id="@Model.Id">
-        <partial name="_StatusBadge" model="Model.Status" />
+        <partial name="_StatusBadge" model="(Model.Status, Model.DeliveryType)" />
     </div>
 </header>
 
@@ -66,20 +63,14 @@
         </div>
 
         <ol class="order-timeline" aria-label="Order progress">
-            @for (int i = 0; i < steps.Count; i++)
+            @foreach (OrderTimelineStep step in steps)
             {
-                OrderStatus step = steps[i];
-                OrderStatusHistoryViewModel? reached = Model.StatusHistory.LastOrDefault(h => h.Status == step);
-                string state = i < currentStep || (i == currentStep && Model.Status == OrderStatus.Delivered)
-                    ? "is-done"
-                    : i == currentStep ? "is-current" : "is-pending";
-                string tone = step is OrderStatus.Rejected or OrderStatus.Cancelled ? "is-stopped" : "";
-                <li id="step-@step" class="order-timeline__step @state @tone" data-step="@step" aria-current="@(i == currentStep ? "step" : null)">
+                <li id="step-@step.Status" class="order-timeline__step @step.State @(step.IsStopped ? "is-stopped" : "")" data-step="@step.Status" aria-current="@(step.IsCurrent ? "step" : null)">
                     <span class="order-timeline__dot" aria-hidden="true"></span>
-                    <span class="order-timeline__name">@OrderStatusTexts.StepNameOf(step, Model.DeliveryType)</span>
-                    @if (reached is not null)
+                    <span class="order-timeline__name">@OrderStatusTexts.LabelOf(step.Status, Model.DeliveryType)</span>
+                    @if (step.ReachedAt is { } reachedAt)
                     {
-                        <time class="order-timeline__time" datetime="@RestaurantTime.Iso(reached.ChangedAt)">@Clock.Time(reached.ChangedAt)</time>
+                        <time class="order-timeline__time" datetime="@RestaurantTime.Iso(reachedAt)">@Clock.Time(reachedAt)</time>
                     }
                     else
                     {
@@ -124,33 +115,7 @@
             <partial name="_PaymentBadge" model="(Model.PaymentStatus, Model.DeliveryType, Model.Status)" />
         </div>
         <div class="order-ticket__perforation" aria-hidden="true"></div>
-        <ul class="order-lines">
-            @foreach (OrderItemViewModel item in Model.Items)
-            {
-                <li>
-                    <span class="order-lines__qty">@(item.Quantity)×</span>
-                    <span>
-                        @item.Name
-                        @if (item.Extras.Count > 0)
-                        {
-                            <span class="order-lines__extras">@string.Join(", ", item.Extras.Select(e => e.Name))</span>
-                        }
-                    </span>
-                    <span class="order-lines__price">@Money.Format(item.LineTotal)</span>
-                </li>
-            }
-        </ul>
-        <div class="order-total">
-            <span>Total</span>
-            <span class="order-total__value">@Money.Format(Model.Total)</span>
-        </div>
-        <div class="order-where">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
-            <div>
-                <strong>@(pickup ? "Pickup" : "Delivery")</strong>
-                <span>@(pickup ? "Collect it at the counter" : Model.Address)</span>
-            </div>
-        </div>
+        <partial name="_OrderLines" model="(Model.Items, Model.Total, Model.DeliveryType, Model.Address)" />
         @if (!string.IsNullOrWhiteSpace(Model.Notes))
         {
             <div class="order-where order-notes">
@@ -166,13 +131,4 @@
 
 @section Scripts {
     <partial name="_OrderTrackingScripts" />
-    <script>
-        document.querySelectorAll("form[data-confirm]").forEach((form) => {
-            form.addEventListener("submit", (event) => {
-                if (!confirm(form.dataset.confirm)) {
-                    event.preventDefault();
-                }
-            });
-        });
-    </script>
 }

@@ -41,7 +41,7 @@
             <h2 id="failed-title" class="km-panel-title">Failed messages, newest first</h2>
             @if (Model.TotalCount > 0)
             {
-                <span class="km-panel-meta">@Model.TotalCount.ToString(CultureInfo.InvariantCulture) not requeued yet · times are UTC</span>
+                <span class="km-panel-meta">@Model.TotalCount.ToString(CultureInfo.InvariantCulture) not requeued yet · times are restaurant time</span>
             }
         </div>
 
@@ -71,20 +71,7 @@
         }
     </section>
 
-    @if (Model.TotalPages > 1)
-    {
-        <nav class="km-pager" aria-label="Pages">
-            @if (Model.Page > 1)
-            {
-                <a class="btn btn-outline-secondary btn-sm" asp-action="DeadLetters" asp-route-page="@(Model.Page - 1)">← Newer</a>
-            }
-            <span class="km-pager-text">Page @Model.Page of @Model.TotalPages</span>
-            @if (Model.Page < Model.TotalPages)
-            {
-                <a class="btn btn-outline-secondary btn-sm" asp-action="DeadLetters" asp-route-page="@(Model.Page + 1)">Older →</a>
-            }
-        </nav>
-    }
+    <partial name="_Pager" model="Model.Pager" />
 
     <p class="km-footnote">Requeue sends the message straight back to its own queue (not to every app) and logs it as "Requeued". If it fails again, it comes back here.</p>
 </div>

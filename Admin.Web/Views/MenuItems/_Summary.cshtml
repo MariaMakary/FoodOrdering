@@ -3,12 +3,9 @@
 <div class="mn-panel-head @(Model.IsAvailable ? null : "is-sold-out")">
     @if (Model.PhotoUrl is not null)
     {
-        <img class="mn-tile mn-tile-lg" src="@Model.PhotoUrl" alt="@Model.Name" width="96" height="96" />
+        <img class="mn-tile mn-tile-lg" src="@Model.PhotoUrl" alt="@Model.Name" width="96" height="96" data-fallback />
     }
-    else
-    {
-        <span class="mn-tile mn-tile-lg mn-tint-@Model.Tint" aria-hidden="true">@Model.Initial</span>
-    }
+    <span class="mn-tile mn-tile-lg mn-tint-@Model.Tint" aria-hidden="true" hidden="@(Model.PhotoUrl is not null)">@Model.Initial</span>
     <div>
         <h1 class="mn-panel-title">@Model.Name</h1>
         <p class="mn-panel-sub">

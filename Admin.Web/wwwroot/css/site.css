@@ -60,14 +60,6 @@ h1, h2, h3, .h1, .h2, .h3 {
   letter-spacing: -0.02em;
 }
 
-.font-mono {
-  font-family: var(--mono);
-}
-
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
 .btn {
   display: inline-flex;
   align-items: center;
@@ -720,4 +712,49 @@ h1, h2, h3, .h1, .h2, .h3 {
 
 .btn.is-busy {
   cursor: progress;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.pager .pagination {
+  --bs-pagination-color: var(--char);
+  --bs-pagination-bg: var(--bs-white);
+  --bs-pagination-border-color: var(--ring);
+  --bs-pagination-hover-color: var(--char);
+  --bs-pagination-hover-bg: var(--well);
+  --bs-pagination-hover-border-color: var(--ring);
+  --bs-pagination-focus-color: var(--char);
+  --bs-pagination-focus-bg: var(--well);
+  --bs-pagination-focus-box-shadow: 0 0 0 3px var(--basil);
+  --bs-pagination-active-color: var(--bs-white);
+  --bs-pagination-active-bg: var(--char);
+  --bs-pagination-active-border-color: var(--char);
+  --bs-pagination-disabled-color: var(--ash);
+  --bs-pagination-disabled-bg: var(--napkin);
+  --bs-pagination-disabled-border-color: var(--ring);
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.pager .page-item .page-link {
+  display: grid;
+  margin: 0;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font: 700 14px/1 var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pager-text {
+  font: 500 13px/1 var(--text);
+  color: var(--ash);
 }

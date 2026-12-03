@@ -1,4 +1,5 @@
 using System.Globalization;
+using Shared.Contracts.Formatting;
 
 namespace Admin.Web.Services;
 
@@ -20,6 +21,6 @@ public static class ReportFormat
     public static string DayCount(DateOnly from, DateOnly to)
     {
         int days = to.DayNumber - from.DayNumber + 1;
-        return days == 1 ? "1 day" : $"{days} days";
+        return Plural.Count(days, "day");
     }
 }

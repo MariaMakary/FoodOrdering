@@ -16,6 +16,9 @@ public static class CartErrors
     public static readonly ServiceError InvalidQuantity =
         new(nameof(InvalidQuantity), $"The quantity must be between 1 and {CartLimits.MaxQuantity}.");
 
+    public static readonly ServiceError CartBusy =
+        new(nameof(CartBusy), "Your cart changed at the same moment. Please try again.");
+
     public static readonly ServiceError CartItemNotFound =
         new(nameof(CartItemNotFound), "This item is no longer in your cart.");
 }

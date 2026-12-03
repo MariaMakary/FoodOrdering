@@ -27,6 +27,7 @@ public class CartServiceTests
         _burger.Extras = [_cheese, _bacon];
 
         _menu.GetByIdAsync(_burger.Id, Arg.Any<CancellationToken>()).Returns(_burger);
+        _carts.TrySaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
     }
 
     [Fact]
@@ -95,7 +96,35 @@ public class CartServiceTests
         addedItem.MenuItemId.ShouldBe(_burger.Id);
         addedItem.Quantity.ShouldBe(2);
         addedItem.Extras.Select(e => e.MenuItemExtraId).ShouldBe([_cheese.Id]);
-        await _carts.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _carts.Received(1).TrySaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AddItemAsync_ShouldReadTheCartAgainAndAddToIt_WhenAnotherRequestCreatedTheCartFirst()
+    {
+        Cart createdMeanwhile = NewCart();
+        _carts.GetByCustomerAsync(_customerId, Arg.Any<CancellationToken>()).Returns((Cart?)null, createdMeanwhile);
+        _carts.TrySaveChangesAsync(Arg.Any<CancellationToken>()).Returns(false, true);
+        var addedItems = new List<CartItem>();
+        _carts.AddItem(Arg.Do<CartItem>(addedItems.Add));
+
+        ServiceResult result = await _service.AddItemAsync(_customerId, NewAdd(1));
+
+        result.Succeeded.ShouldBeTrue();
+        _carts.Received(1).Add(Arg.Any<Cart>());
+        addedItems.Last().CartId.ShouldBe(createdMeanwhile.Id);
+    }
+
+    [Fact]
+    public async Task AddItemAsync_ShouldAskToTryAgain_WhenTheCartKeepsChanging()
+    {
+        _carts.GetByCustomerAsync(_customerId, Arg.Any<CancellationToken>()).Returns((Cart?)null);
+        _carts.TrySaveChangesAsync(Arg.Any<CancellationToken>()).Returns(false);
+
+        ServiceResult result = await _service.AddItemAsync(_customerId, NewAdd(1));
+
+        result.Error.ShouldBe(CartErrors.CartBusy);
+        await _carts.Received(CartService.MaxSaveAttempts).TrySaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -112,7 +141,7 @@ public class CartServiceTests
         existing.Quantity.ShouldBe(3);
         _carts.DidNotReceive().AddItem(Arg.Any<CartItem>());
         _carts.DidNotReceive().Add(Arg.Any<Cart>());
-        await _carts.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _carts.Received(1).TrySaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -163,7 +192,7 @@ public class CartServiceTests
         ServiceResult result = await _service.AddItemAsync(_customerId, NewAdd(1));
 
         result.Error.ShouldBe(CartErrors.DishNotFound);
-        await _carts.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _carts.DidNotReceive().TrySaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -174,7 +203,7 @@ public class CartServiceTests
         ServiceResult result = await _service.AddItemAsync(_customerId, NewAdd(1));
 
         result.Error.ShouldBe(CartErrors.DishUnavailable);
-        await _carts.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _carts.DidNotReceive().TrySaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -184,7 +213,7 @@ public class CartServiceTests
 
         result.Error.ShouldBe(CartErrors.InvalidExtras);
         _carts.DidNotReceive().AddItem(Arg.Any<CartItem>());
-        await _carts.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _carts.DidNotReceive().TrySaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -196,7 +225,7 @@ public class CartServiceTests
         ServiceResult result = await _service.AddItemAsync(_customerId, NewAdd(quantity));
 
         result.Error.ShouldBe(CartErrors.InvalidQuantity);
-        await _carts.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _carts.DidNotReceive().TrySaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

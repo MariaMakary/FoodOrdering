@@ -75,6 +75,12 @@ public static class OrderCards
         _ => int.MaxValue
     };
 
+    public static int MinutesWaiting(DateTime placedAtUtc, DateTimeOffset now) =>
+        Math.Max(0, (int)(now.UtcDateTime - DateTime.SpecifyKind(placedAtUtc, DateTimeKind.Utc)).TotalMinutes);
+
+    public static bool IsLate(OrderStatus status, int minutesWaiting) =>
+        minutesWaiting >= LateAfterMinutesOf(status);
+
     public static string? NextActionLabelOf(OrderStatus current, DeliveryType deliveryType) =>
         OrderStatusRules.GetNextStatus(current, deliveryType) switch
         {
@@ -116,8 +122,4 @@ public static class OrderCards
         NextActionLabel = NextActionLabelOf(status, deliveryType),
         IsFinal = OrderStatusRules.IsFinal(status)
     };
-
-    public static string PayStateOf(bool isPaid, PaymentMethod paymentMethod) => isPaid
-        ? "Paid"
-        : paymentMethod == PaymentMethod.Cash ? "Cash" : "Awaiting";
 }

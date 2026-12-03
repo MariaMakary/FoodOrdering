@@ -17,4 +17,7 @@ public class CategoryViewModel
 
     [ValidateNever]
     public int DishCount { get; set; }
+
+    [ValidateNever]
+    public bool HasOldDishes { get; set; }
 }

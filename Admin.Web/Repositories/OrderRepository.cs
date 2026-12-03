@@ -75,15 +75,12 @@ public class OrderRepository(AdminDbContext context) : IOrderRepository
 
         if (filter.Search is not null)
         {
-            string pattern = "%" + EscapeLike(filter.Search) + "%";
+            string pattern = LikePattern.Contains(filter.Search);
             query = query.Where(o => EF.Functions.ILike(o.OrderNumber, pattern) || EF.Functions.ILike(o.CustomerName, pattern));
         }
 
         return query;
     }
-
-    private static string EscapeLike(string text) =>
-        text.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 
     public void AddHistory(OrderStatusHistory history) => context.OrderStatusHistory.Add(history);
 

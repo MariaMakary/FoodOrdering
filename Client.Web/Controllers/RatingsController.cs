@@ -23,7 +23,7 @@ public class RatingsController(IRatingService ratings, IAccountService accounts)
         return View(result.Value);
     }
 
-    [HttpPost("Ratings/Create")]
+    [HttpPost("Ratings/Create/{orderId:guid}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(RateOrderViewModel model, CancellationToken ct)
     {

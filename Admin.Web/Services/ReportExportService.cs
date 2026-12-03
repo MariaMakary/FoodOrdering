@@ -85,7 +85,7 @@ public class ReportExportService(IReportService reports) : IReportExportService
         yield return ("From", Day(report.From));
         yield return ("To", Day(report.To));
         yield return ("Total orders", summary.TotalOrders);
-        yield return ("Revenue (paid, delivered)", summary.Revenue);
+        yield return (Revenue.Title, summary.Revenue);
         yield return ("Average order value", summary.AverageOrderValue);
         yield return ("Average prep time (minutes)", summary.AveragePrepMinutes is null ? "-" : summary.AveragePrepMinutes.Value);
         yield return ("Cancellation rate", Math.Round(summary.CancellationRate * 100, 1) + "%");

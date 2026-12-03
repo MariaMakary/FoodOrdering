@@ -15,7 +15,7 @@
         <p class="text-secondary mb-0">Order @Model.OrderNumber · Give each dish 1 to 5 stars. Skip any dish and rate it later.</p>
     </header>
 
-    <form asp-controller="Ratings" asp-action="Create" method="post" novalidate>
+    <form asp-controller="Ratings" asp-action="Create" asp-route-orderId="@Model.OrderId" method="post" novalidate>
         <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
         <input type="hidden" asp-for="OrderId" />
         <input type="hidden" asp-for="OrderNumber" />
@@ -33,12 +33,9 @@
                     <div class="rate-dish__photo">
                         @if (dish.PhotoUrl is not null)
                         {
-                            <img src="@dish.PhotoUrl" alt="" loading="lazy" />
+                            <img src="@dish.PhotoUrl" alt="" loading="lazy" data-fallback />
                         }
-                        else
-                        {
-                            <span aria-hidden="true">@dish.Name[..1]</span>
-                        }
+                        <span aria-hidden="true" hidden="@(dish.PhotoUrl is not null)">@dish.Name[..1]</span>
                     </div>
 
                     <div class="rate-dish__body">
@@ -51,9 +48,9 @@
                                 {
                                     string id = $"{group}-star-{stars}";
                                     <input type="radio" id="@id" name="Dishes[@i].Stars" value="@stars" checked="@(dish.Stars == stars)" />
-                                    <label for="@id" title="@(stars == 1 ? "1 star" : $"{stars} stars")">
+                                    <label for="@id" title="@Plural.Count(stars, "star")">
                                         <span aria-hidden="true">★</span>
-                                        <span class="visually-hidden">@(stars == 1 ? "1 star" : $"{stars} stars")</span>
+                                        <span class="visually-hidden">@Plural.Count(stars, "star")</span>
                                     </label>
                                 }
                             </div>

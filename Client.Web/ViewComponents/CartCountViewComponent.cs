@@ -14,7 +14,7 @@ public class CartCountViewComponent(ICartService cart) : ViewComponent
         if (UserClaimsPrincipal.IsInRole(ClientRoles.Customer))
         {
             CartViewModel items = await cart.GetCartAsync(UserClaimsPrincipal.GetCustomerId(), HttpContext.RequestAborted);
-            count = items.Items.Sum(i => i.Quantity);
+            count = items.ItemCount;
         }
 
         return View(count);

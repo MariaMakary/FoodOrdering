@@ -25,7 +25,7 @@
             <a class="rt-pill" asp-action="Index" asp-route-dishId="@Model.DishId" aria-current="@(Model.Stars is null ? "page" : null)">All stars</a>
             @for (int s = StarsViewModel.MaxStars; s >= 1; s--)
             {
-                <a class="rt-pill" asp-action="Index" asp-route-dishId="@Model.DishId" asp-route-stars="@s" aria-current="@(Model.Stars == s ? "page" : null)" aria-label="@s @(s == 1 ? "star" : "stars")">@s <span class="rt-pill-star" aria-hidden="true">★</span></a>
+                <a class="rt-pill" asp-action="Index" asp-route-dishId="@Model.DishId" asp-route-stars="@s" aria-current="@(Model.Stars == s ? "page" : null)" aria-label="@Plural.Count(s, "star")">@s <span class="rt-pill-star" aria-hidden="true">★</span></a>
             }
         </nav>
         <form class="rt-dish-filter" method="get" asp-action="Index">
@@ -65,7 +65,7 @@
                             <th scope="col">Stars</th>
                             <th scope="col">Comment</th>
                             <th scope="col">Customer</th>
-                            <th scope="col" class="text-end">Rated (UTC)</th>
+                            <th scope="col" class="text-end">Rated</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -94,25 +94,5 @@
         }
     </section>
 
-    @if (Model.TotalPages > 1)
-    {
-        <nav class="rt-pager" aria-label="Pages">
-            <span class="rt-pager-text">Page @Model.Page of @Model.TotalPages</span>
-            <ul class="pagination">
-                <li class="page-item @(Model.Page == 1 ? "disabled" : null)">
-                    <a class="page-link" asp-action="Index" asp-route-dishId="@Model.DishId" asp-route-stars="@Model.Stars" asp-route-page="@(Model.Page - 1)" aria-disabled="@(Model.Page == 1 ? "true" : null)">Previous</a>
-                </li>
-                @for (int p = 1; p <= Model.TotalPages; p++)
-                {
-                    <li class="page-item @(p == Model.Page ? "active" : null)">
-                        <a class="page-link" aria-current="@(p == Model.Page ? "page" : null)"
-                           asp-action="Index" asp-route-dishId="@Model.DishId" asp-route-stars="@Model.Stars" asp-route-page="@p">@p</a>
-                    </li>
-                }
-                <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : null)">
-                    <a class="page-link" asp-action="Index" asp-route-dishId="@Model.DishId" asp-route-stars="@Model.Stars" asp-route-page="@(Model.Page + 1)" aria-disabled="@(Model.Page == Model.TotalPages ? "true" : null)">Next</a>
-                </li>
-            </ul>
-        </nav>
-    }
+    <partial name="_Pager" model="Model.Pager" />
 </div>

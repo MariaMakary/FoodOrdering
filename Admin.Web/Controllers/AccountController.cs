@@ -2,6 +2,7 @@ using Admin.Web.Models.ViewModels;
 using Admin.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Contracts.Security;
 using SignInResult = Microsoft.AspNetCore.Identity.SignInResult;
 
 namespace Admin.Web.Controllers;
@@ -9,7 +10,7 @@ namespace Admin.Web.Controllers;
 public class AccountController(IAccountService accounts) : Controller
 {
     public const string WrongCredentialsMessage = "Wrong email or password.";
-    public const string LockedOutMessage = "Too many failed attempts. Try again in 5 minutes.";
+    public static readonly string LockedOutMessage = SignInLockout.Message;
     public const string DisabledMessage = "This account is disabled. Ask an admin to turn it back on.";
 
     [HttpGet]

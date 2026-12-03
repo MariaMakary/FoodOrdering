@@ -66,6 +66,7 @@ public class AccountServiceTests(PostgresFixture postgres)
         IdentityResult result = await RegisterAsync(services, NewRegistration("SARA@example.com"));
 
         result.Succeeded.ShouldBeFalse();
+        result.Errors.Select(e => e.Description).Distinct().ShouldBe([ClientIdentityErrorDescriber.EmailTakenMessage]);
         await using ClientDbContext context = postgres.NewDbContext<ClientDbContext>(connectionString);
         (await context.Users.CountAsync()).ShouldBe(1);
     }

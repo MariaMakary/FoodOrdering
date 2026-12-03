@@ -27,20 +27,15 @@ public class OrderService(
         string? cleanSearch = CleanSearch(search);
         var filter = new OrderHistoryFilter(
             status,
-            from is DateOnly first ? RestaurantDay.StartOfDayUtc(first, clock.Zone) : null,
-            to is DateOnly last ? RestaurantDay.StartOfDayUtc(last.AddDays(1), clock.Zone) : null,
+            from is DateOnly first ? RestaurantDay.StartOfDayUtc(RestaurantDay.Clamp(first), clock.Zone) : null,
+            to is DateOnly last ? RestaurantDay.StartOfDayUtc(RestaurantDay.Clamp(last).AddDays(1), clock.Zone) : null,
             cleanSearch);
 
         int totalCount = await orders.CountHistoryAsync(filter, ct);
-        int totalPages = (int)Math.Ceiling(totalCount / (double)OrderHistoryViewModel.PageSize);
-        int currentPage = Math.Clamp(page, 1, Math.Max(totalPages, 1));
+        Paging paging = Paging.Of(page, totalCount);
         List<Order> rows = totalCount == 0
             ? []
-            : await orders.GetHistoryPageAsync(
-                filter,
-                (currentPage - 1) * OrderHistoryViewModel.PageSize,
-                OrderHistoryViewModel.PageSize,
-                ct);
+            : await orders.GetHistoryPageAsync(filter, paging.Skip, Paging.PageSize, ct);
 
         return new OrderHistoryViewModel
         {
@@ -48,8 +43,8 @@ public class OrderService(
             From = from,
             To = to,
             Search = cleanSearch,
-            Page = currentPage,
-            TotalPages = totalPages,
+            Page = paging.Page,
+            TotalPages = paging.TotalPages,
             TotalCount = totalCount,
             Rows = rows.Select(OrderDetailsMapping.ToRow).ToList()
         };

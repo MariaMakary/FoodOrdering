@@ -286,6 +286,26 @@ public class MenuServiceTests(PostgresFixture postgres)
         result.Error.ShouldBe(MenuErrors.CategoryHasOldDishes);
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task GetCategoryAsync_ShouldSayWhetherOldDishesBlockTheDelete_WhenTheCategoryHasNoActiveDishes(
+        bool withDeletedDish, bool expected)
+    {
+        string connectionString = await postgres.CreateMigratedDatabaseAsync<AdminDbContext>();
+        Category drinks = await SeedCategoryAsync(connectionString, "Drinks", 6);
+        if (withDeletedDish)
+        {
+            await SeedDishInAsync(connectionString, drinks.Id, "Old Lemonade", deleted: true);
+        }
+
+        await using AdminDbContext context = postgres.NewDbContext<AdminDbContext>(connectionString);
+        CategoryViewModel? model = await NewService(context).GetCategoryAsync(drinks.Id);
+
+        model!.DishCount.ShouldBe(0);
+        model.HasOldDishes.ShouldBe(expected);
+    }
+
     [Fact]
     public async Task DeleteCategoryAsync_ShouldDeleteTheCategory_WhenItHasNoDishes()
     {

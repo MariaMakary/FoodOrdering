@@ -35,7 +35,9 @@ public class MenuService(
             return null;
         }
 
-        return ToViewModel(category, await categories.CountDishesAsync(id, includeDeleted: false, ct));
+        CategoryViewModel model = ToViewModel(category, await categories.CountDishesAsync(id, includeDeleted: false, ct));
+        model.HasOldDishes = model.DishCount == 0 && await categories.CountDishesAsync(id, includeDeleted: true, ct) > 0;
+        return model;
     }
 
     public async Task<ServiceResult<Guid>> CreateCategoryAsync(CategoryViewModel model, CancellationToken ct = default)

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Admin.Web.Services;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -6,8 +7,6 @@ namespace Admin.Web.Models.ViewModels;
 
 public class MenuItemFormViewModel
 {
-    private const long BytesPerMegabyte = 1024 * 1024;
-
     public Guid? Id { get; set; }
 
     [Required]
@@ -38,9 +37,7 @@ public class MenuItemFormViewModel
     [ValidateNever]
     public long MaxPhotoBytes { get; set; }
 
-    public string MaxPhotoText => MaxPhotoBytes >= BytesPerMegabyte && MaxPhotoBytes % BytesPerMegabyte == 0
-        ? $"{MaxPhotoBytes / BytesPerMegabyte} MB"
-        : $"{Math.Ceiling(MaxPhotoBytes / 1024m)} KB";
+    public string MaxPhotoText => PhotoSize.Text(MaxPhotoBytes);
 
     [ValidateNever]
     public string? PhotoUrl { get; set; }

@@ -77,6 +77,22 @@ public class OrderDetailsTextsTests
     }
 
     [Fact]
+    public void Payment_ShouldSayTheOrderNeedsARefund_WhenAPaidOrderWasCancelled()
+    {
+        var order = new AdminOrderDetailsViewModel
+        {
+            Status = OrderStatus.Cancelled,
+            PaymentMethod = PaymentMethod.Online,
+            PaymentStatus = PaymentStatus.Paid,
+            PaidAmount = 27m,
+            PaidAt = Now.AddMinutes(-8)
+        };
+
+        OrderDetailsTexts.Payment(order, Beirut, Now)
+            .ShouldBe(new OrderPaymentSummary("Online", "Paid $27.00 at 20:34 · needs refund", PayStates.Refund));
+    }
+
+    [Fact]
     public void Payment_ShouldSayAwaitingPayment_WhenAnOnlineOrderIsNotPaid()
     {
         var order = new AdminOrderDetailsViewModel { PaymentMethod = PaymentMethod.Online, PaymentStatus = PaymentStatus.Unpaid };

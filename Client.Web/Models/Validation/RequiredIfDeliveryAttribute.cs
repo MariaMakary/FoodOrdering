@@ -11,10 +11,12 @@ public sealed class RequiredIfDeliveryAttribute(string deliveryTypeProperty) : V
 
     public string DeliveryTypeProperty { get; } = deliveryTypeProperty;
 
+    public int MinimumLength { get; init; } = 1;
+
     protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
     {
         object? deliveryType = validationContext.ObjectType.GetProperty(DeliveryTypeProperty)?.GetValue(validationContext.ObjectInstance);
-        if (deliveryType is DeliveryType.Delivery && string.IsNullOrWhiteSpace(value as string))
+        if (deliveryType is DeliveryType.Delivery && ((value as string)?.Trim().Length ?? 0) < MinimumLength)
         {
             string[] members = validationContext.MemberName is null ? [] : [validationContext.MemberName];
             return new ValidationResult(FormatErrorMessage(validationContext.DisplayName), members);
@@ -29,5 +31,6 @@ public sealed class RequiredIfDeliveryAttribute(string deliveryTypeProperty) : V
         context.Attributes.TryAdd($"data-val-{ClientRuleName}", FormatErrorMessage(context.ModelMetadata.GetDisplayName()));
         context.Attributes.TryAdd($"data-val-{ClientRuleName}-other", DeliveryTypeProperty);
         context.Attributes.TryAdd($"data-val-{ClientRuleName}-value", DeliveryType.Delivery.ToString());
+        context.Attributes.TryAdd($"data-val-{ClientRuleName}-min", MinimumLength.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 }

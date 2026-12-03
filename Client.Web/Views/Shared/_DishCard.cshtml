@@ -4,12 +4,9 @@
     <div class="dish-card__photo">
         @if (Model.PhotoUrl is not null)
         {
-            <img src="@Model.PhotoUrl" alt="@Model.Name" loading="lazy" />
+            <img src="@Model.PhotoUrl" alt="@Model.Name" loading="lazy" data-fallback />
         }
-        else
-        {
-            <span class="dish-card__placeholder" aria-hidden="true">@Model.Name[..1]</span>
-        }
+        <span class="dish-card__placeholder" aria-hidden="true" hidden="@(Model.PhotoUrl is not null)">@Model.Name[..1]</span>
         <span class="price-sticker">@Money.Format(Model.Price)</span>
         @if (!Model.IsAvailable)
         {

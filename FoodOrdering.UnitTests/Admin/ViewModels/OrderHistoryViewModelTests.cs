@@ -51,27 +51,4 @@ public class OrderHistoryViewModelTests
         new OrderHistoryViewModel { To = new DateOnly(2026, 11, 30) }.IsFiltered.ShouldBeTrue();
     }
 
-    [Fact]
-    public void PageLinks_ShouldListEveryPage_WhenThereAreFewPages()
-    {
-        new OrderHistoryViewModel { Page = 2, TotalPages = 5 }.PageLinks().ShouldBe([1, 2, 3, 4, 5]);
-    }
-
-    [Fact]
-    public void PageLinks_ShouldShowGapsAroundTheCurrentPage_WhenThereAreManyPages()
-    {
-        new OrderHistoryViewModel { Page = 10, TotalPages = 20 }.PageLinks().ShouldBe([1, null, 8, 9, 10, 11, 12, null, 20]);
-    }
-
-    [Fact]
-    public void PageLinks_ShouldShowOneGap_WhenOnTheFirstPage()
-    {
-        new OrderHistoryViewModel { Page = 1, TotalPages = 8 }.PageLinks().ShouldBe([1, 2, 3, null, 8]);
-    }
-
-    [Fact]
-    public void PageLinks_ShouldBeEmpty_WhenThereAreNoPages()
-    {
-        new OrderHistoryViewModel { TotalPages = 0 }.PageLinks().ShouldBeEmpty();
-    }
 }

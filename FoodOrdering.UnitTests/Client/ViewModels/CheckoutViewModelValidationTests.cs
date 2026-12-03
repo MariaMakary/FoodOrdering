@@ -38,6 +38,24 @@ public class CheckoutViewModelValidationTests
         Validate(new CheckoutViewModel { DeliveryType = DeliveryType.Delivery, Address = "Hamra Street 12, Beirut" }).ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("a")]
+    [InlineData(" Hamr ")]
+    public void Validate_ShouldAskForTheFullAddress_WhenTheAddressIsTooShort(string address)
+    {
+        List<ValidationResult> errors = Validate(new CheckoutViewModel { DeliveryType = DeliveryType.Delivery, Address = address });
+
+        ValidationResult error = errors.ShouldHaveSingleItem();
+        error.ErrorMessage.ShouldBe(CheckoutViewModel.AddressRequiredMessage);
+        error.MemberNames.ShouldBe([nameof(CheckoutViewModel.Address)]);
+    }
+
+    [Fact]
+    public void Validate_ShouldPass_WhenTheOrderIsPickedUpWithAShortLeftoverAddress()
+    {
+        Validate(new CheckoutViewModel { DeliveryType = DeliveryType.Pickup, Address = "a" }).ShouldBeEmpty();
+    }
+
     [Fact]
     public void Validate_ShouldRefuseTheAddress_WhenItIsLongerThan500Characters()
     {
@@ -67,6 +85,7 @@ public class CheckoutViewModelValidationTests
         attributes["data-val-requiredifdelivery"].ShouldBe(CheckoutViewModel.AddressRequiredMessage);
         attributes["data-val-requiredifdelivery-other"].ShouldBe(nameof(CheckoutViewModel.DeliveryType));
         attributes["data-val-requiredifdelivery-value"].ShouldBe(nameof(DeliveryType.Delivery));
+        attributes["data-val-requiredifdelivery-min"].ShouldBe("1");
     }
 
     private static List<ValidationResult> Validate(CheckoutViewModel model)

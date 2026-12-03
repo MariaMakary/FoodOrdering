@@ -80,35 +80,13 @@ public class ReportsControllerTests
     }
 
     [Fact]
-    public async Task Index_ShouldShowTheRangeTheServiceUsedAndMarkTheMatchingPeriod()
+    public async Task Index_ShouldShowTheServicePage_WhenOpened()
     {
-        var from = new DateOnly(2026, 11, 26);
-        var to = new DateOnly(2026, 12, 2);
-        var summary = new ReportSummaryDto { TotalOrders = 7 };
-        _reports.GetReportAsync(null, null, Arg.Any<CancellationToken>())
-            .Returns(new ReportDataDto { From = from, To = to, Summary = summary });
-        _reports.GetRestaurantNow().Returns(new DateTime(2026, 12, 2, 9, 0, 0));
+        var page = new ReportsViewModel { From = new DateOnly(2026, 11, 26), To = new DateOnly(2026, 12, 2) };
+        _reports.GetPageAsync(null, null, Arg.Any<CancellationToken>()).Returns(page);
 
         IActionResult result = await new ReportsController(_reports, _exports).Index(null, null, CancellationToken.None);
 
-        ReportsViewModel model = result.ShouldBeOfType<ViewResult>().Model.ShouldBeOfType<ReportsViewModel>();
-        model.From.ShouldBe(from);
-        model.To.ShouldBe(to);
-        model.Summary.ShouldBeSameAs(summary);
-        model.Periods.Count.ShouldBe(3);
-        model.Periods.Single(p => p.IsSelected).Label.ShouldBe(ReportPeriods.Last7Days);
-    }
-
-    [Fact]
-    public async Task Index_ShouldMarkNoPeriod_WhenTheRangeIsCustom()
-    {
-        var from = new DateOnly(2026, 10, 5);
-        var to = new DateOnly(2026, 10, 9);
-        _reports.GetReportAsync(from, to, Arg.Any<CancellationToken>()).Returns(new ReportDataDto { From = from, To = to });
-        _reports.GetRestaurantNow().Returns(new DateTime(2026, 12, 2, 9, 0, 0));
-
-        IActionResult result = await new ReportsController(_reports, _exports).Index(from, to, CancellationToken.None);
-
-        result.ShouldBeOfType<ViewResult>().Model.ShouldBeOfType<ReportsViewModel>().Periods.ShouldAllBe(p => !p.IsSelected);
+        result.ShouldBeOfType<ViewResult>().Model.ShouldBeSameAs(page);
     }
 }
